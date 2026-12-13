@@ -60,6 +60,7 @@ h2 { margin: 0 0 8px; font-weight: 400; font-size: 20px; }
 #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
 #hud > *, #controls > *, #dpad > * { pointer-events: auto; }
 #hud[hidden] { display: none; }
+.hbtn.view { left: calc(10px + var(--safe-l) + var(--u) + 8px); font-size: 20px; }
 .hbtn {
   position: absolute; top: 10px; left: calc(10px + var(--safe-l)); width: var(--u); height: var(--u);
   font-size: 22px; color: #fff; background: rgba(60, 60, 60, 0.55); border: 2px solid rgba(255, 255, 255, 0.35);
@@ -126,3 +127,36 @@ h2 { margin: 0 0 8px; font-weight: 400; font-size: 20px; }
 @media (orientation: portrait) {
   #rotate { display: flex; }
 }
+
+/* 十字線＋ボタン方式（14 の 7章） */
+#crosshair { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 28px; color: #fff; text-shadow: 0 0 2px #000; pointer-events: none; display: none; }
+.pad.act { display: none; width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border-radius: 50%; font-size: 15px; }
+.pad.act.break { right: calc(18px + var(--safe-r) + var(--u) * 1.7); bottom: calc(26px + var(--safe-b) + var(--u) * 0.9); background: rgba(160, 60, 50, 0.55); }
+.pad.act.place { right: calc(18px + var(--safe-r) + var(--u) * 0.1); bottom: calc(26px + var(--safe-b) + var(--u) * 1.7); background: rgba(60, 110, 170, 0.55); }
+body.crosshair #crosshair, body.crosshair .pad.act { display: flex; }
+
+/* キャラ選択・作成（S-17, S-18） */
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn.small { min-width: 120px; font-size: 16px; min-height: 44px; }
+.btn.go { background: #4f8f33; }
+.btn.danger { background: #a33a2f; }
+#charlist { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 92vw; }
+.card { width: 150px; padding: 10px; background: rgba(0, 0, 0, 0.35); border: 2px solid #777; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.card.last { border-color: #5bbf3a; }
+.card img { width: 72px; height: 96px; image-rendering: pixelated; }
+.card .nm { font-size: 15px; }
+.card .ops { display: flex; gap: 6px; }
+.card .ops button { min-width: 0; min-height: 44px; padding: 4px 10px; font-size: 14px; }
+.card .play { min-width: 120px; }
+.editwrap { display: flex; gap: 16px; align-items: center; max-height: 96vh; }
+#preview { width: min(34vw, 260px); height: min(80vh, 320px); background: rgba(0, 0, 0, 0.25); border: 2px solid #777; }
+.form { display: flex; flex-direction: column; gap: 6px; max-height: 92vh; overflow-y: auto; touch-action: pan-y; padding-right: 4px; }
+.form label { font-size: 15px; }
+#cname { font-family: var(--font); font-size: 16px; height: 40px; width: 220px; margin-left: 6px; background: #000; color: #fff; border: 2px solid #a0a0a0; -webkit-user-select: text; user-select: text; }
+.opt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.opt > span { width: 5.5em; font-size: 14px; text-align: left; }
+.sw { width: 34px; height: 34px; border: 2px solid #222; padding: 0; }
+.sw.sel { outline: 3px solid #fff; }
+.chip { font-family: var(--font); font-size: 14px; min-height: 34px; padding: 0 10px; background: #555; color: #fff; border: 2px solid #222; }
+.chip.sel { background: #5bbf3a; }
+.msg { min-height: 1.2em; font-size: 14px; color: #ffd34d; margin: 0; }

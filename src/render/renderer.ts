@@ -35,6 +35,11 @@ export class Renderer {
     this.scene.fog = new THREE.Fog(sky, CHUNK * (B.world.renderDistance - 1.5), CHUNK * (B.world.renderDistance + 0.2));
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
     this.camera.rotation.order = 'YXZ';
+    // キャラ用の光（地形は頂点の色で明るさを付けているので、光の影響を受けない）
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.0));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+    sun.position.set(0.5, 1, 0.3);
+    this.scene.add(sun);
 
     this.atlasCanvas = buildAtlasCanvas();
     this.atlas = new THREE.CanvasTexture(this.atlasCanvas);

@@ -15,9 +15,15 @@ export interface TouchCallbacks {
   selectSlot(i: number): void;
   openInventory(): void;
   pause(): void;
+  /** 十字線＋ボタン方式：[壊す] を押している間 true */
+  breakButton(down: boolean): void;
+  /** 十字線＋ボタン方式：[置く] */
+  placeButton(): void;
 }
 
-type Role = 'move' | 'jump' | 'sneak' | 'look' | 'ui';
+export type ControlMode = 'tap' | 'crosshair';
+
+type Role = 'move' | 'jump' | 'sneak' | 'look' | 'ui' | 'break' | 'place';
 
 interface Finger {
   role: Role;
@@ -43,6 +49,7 @@ export class TouchInput {
   readonly root: HTMLElement;
   private dpad: HTMLElement;
   private sneakBtn: HTMLElement;
+  mode: ControlMode = 'tap';
 
   constructor(private surface: HTMLElement, private cb: TouchCallbacks) {
     this.root = document.getElementById('controls')!;
@@ -54,6 +61,14 @@ export class TouchInput {
     document.addEventListener('contextmenu', stop);
     document.addEventListener('gesturestart', stop as EventListener);
     document.addEventListener('dblclick', stop);
+    // iPhone：CSS だけでは長押しの虫めがね・メニューが止まらないので、ゲーム画面と操作ボタンの上では
+    // touchstart / touchmove の標準の動きを止める（14 の 7章、R-65, R-66）。メニュー画面のボタンは止めない
+    const stopTouch = (e: TouchEvent) => {
+      const tgt = e.target as Element;
+      if (tgt === this.surface || tgt.closest?.('#controls')) e.preventDefault();
+    };
+    document.addEventListener('touchstart', stopTouch, { passive: false });
+    document.addEventListener('touchmove', stopTouch, { passive: false });
 
     document.addEventListener('pointerdown', (e) => this.down(e), { passive: false });
     window.addEventListener('pointermove', (e) => this.move(e));
@@ -98,6 +113,8 @@ export class TouchInput {
     const dir = el.dataset.dir!;
     if (dir === 'jump') return { role: 'jump', dir };
     if (dir === 'sneak') return { role: 'sneak', dir };
+    if (dir === 'break') return { role: 'break', dir };
+    if (dir === 'place') return { role: 'place', dir };
     return { role: 'move', dir };
   }
 
@@ -114,7 +131,13 @@ export class TouchInput {
     const f: Finger = { role, dir, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, startT: performance.now(), state: 'pending', timer: null };
     this.fingers.set(e.pointerId, f);
     try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* 無視 */ }
-    if (role === 'look') {
+    if (role === 'break') {
+      this.cb.breakButton(true);
+    } else if (role === 'place') {
+      this.cb.placeButton();
+    } else if (role === 'look' && this.mode === 'crosshair') {
+      f.state = 'look'; // 十字線方式では右側の指は見回すだけ
+    } else if (role === 'look') {
       f.timer = window.setTimeout(() => {
         if (f.state === 'pending') {
           f.state = 'hold';
@@ -190,6 +213,7 @@ export class TouchInput {
       if (f.state === 'hold') this.cb.holdEnd();
     } else if (f.role === 'move') this.setDir(f.dir!, false);
     else if (f.role === 'jump') this.jump = false;
+    else if (f.role === 'break') this.cb.breakButton(false);
   }
 
   /** 電話の着信などで指の情報が途切れたら、その指の操作をすべて止める */
@@ -201,6 +225,7 @@ export class TouchInput {
     if (f.role === 'look' && f.state === 'hold') this.cb.holdEnd();
     if (f.role === 'move') this.setDir(f.dir!, false);
     if (f.role === 'jump') this.jump = false;
+    if (f.role === 'break') this.cb.breakButton(false);
   }
 
   releaseAll() {

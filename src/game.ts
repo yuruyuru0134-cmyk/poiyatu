@@ -16,6 +16,9 @@ import { progressPerTick } from './gameplay/breaking';
 import { computeExplosion } from './gameplay/explosion';
 import { Sfx } from './audio/sfx';
 import { Hud, type Slot } from './ui/hud';
+import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
+import { animateCharacter, buildCharacter, buildHeldItem, type CharacterParts } from './render/characterModel';
+import { ViewModel } from './render/viewmodel';
 
 const WATER = blockId('water');
 const SAND = blockId('sand');
@@ -58,15 +61,30 @@ export class Game {
   private fpsTime = 0;
   fps = 0;
   private lowFpsTime = 0;
+  settings: Settings = loadSettings();
+  avatar: CharacterParts;
+  viewModel: ViewModel;
+  private avatarHeld: THREE.Object3D | null = null;
+  private avatarHeldKey: string | null | undefined = undefined;
+  private walk = 0;
+  private walkSpeed = 0;
+  /** 腕振りの進み（0 は振っていない） */
+  private swing = 0;
+  private breakBtn = false;
 
-  constructor(private canvas: HTMLCanvasElement, readonly seed: string) {
+  constructor(private canvas: HTMLCanvasElement, readonly seed: string, readonly character: CharacterDef) {
     this.world = new World(seed);
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
+    this.avatar = buildCharacter(character);
+    this.renderer.scene.add(this.avatar.root);
+    this.viewModel = new ViewModel(this.renderer, character);
     this.hud = new Hud(this);
     this.input = new TouchInput(canvas, {
-      tap: (x, y) => this.use(x, y),
+      tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
+      breakButton: (down) => { this.breakBtn = down; if (!down) { this.breaking = null; this.renderer.hideTarget(); } },
+      placeButton: () => this.use(window.innerWidth / 2, window.innerHeight / 2),
       holdStart: (x, y) => { this.hold = { x, y }; },
       holdMove: (x, y) => { this.hold = { x, y }; },
       holdEnd: () => { this.hold = null; this.breaking = null; this.renderer.hideTarget(); },
@@ -75,6 +93,7 @@ export class Game {
       openInventory: () => this.hud.toggleInventory(),
       pause: () => this.hud.togglePause(),
     });
+    this.setControl(this.settings.control);
     window.addEventListener('resize', () => this.resize());
     this.resize();
     // 別アプリに切り替えたら一時停止（04 の 4章）
@@ -86,6 +105,25 @@ export class Game {
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.resize(w, h);
+    this.viewModel.resize(w / h);
+  }
+
+  /** 視点の切り替え（14 の 5章）。選んだ視点は保存する */
+  toggleView() {
+    this.settings.view = this.settings.view === 'first' ? 'third' : 'first';
+    saveSettings(this.settings);
+    this.hud.toast(this.settings.view === 'first' ? 'キャラ目線' : 'キャラが見える視点', 900);
+  }
+
+  /** 操作方式の切り替え（14 の 7章） */
+  setControl(mode: 'tap' | 'crosshair') {
+    this.settings.control = mode;
+    this.input.mode = mode;
+    saveSettings(this.settings);
+    this.hold = null;
+    this.breakBtn = false;
+    this.breaking = null;
+    document.body.classList.toggle('crosshair', mode === 'crosshair');
   }
 
   /** 最初の読み込み：スポーン周りのチャンクを作る */
@@ -147,7 +185,13 @@ export class Game {
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction;
     const o = this.renderer.camera.position;
-    return this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, B.player.reach);
+    const p = this.player;
+    const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
+    const hit = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, B.player.reach + camDist);
+    if (!hit) return null;
+    // 届く距離はキャラの目から測る（三人称でも 4.5マス）
+    const eyeDist = Math.hypot(hit.x + 0.5 - p.x, hit.y + 0.5 - p.eyeY(), hit.z + 0.5 - p.z);
+    return eyeDist <= B.player.reach + 0.87 ? hit : null;
   }
 
   /** タップ：置く・使う（爆弾に着火） */
@@ -156,6 +200,7 @@ export class Game {
     this.sfx.resume();
     const hit = this.pick(sx, sy);
     if (!hit) return;
+    this.swing = 0.01;
     const key = this.heldKey();
     const def = key ? item(key) : undefined;
     const target = block(hit.id);
@@ -305,8 +350,10 @@ export class Game {
 
     // 長押し中：狙ったブロックを壊し続ける（13 の 2.1、2.2）
     if (this.breakDelay > 0) this.breakDelay--;
-    if (this.hold && this.breakDelay === 0) {
-      const hit = this.pick(this.hold.x, this.hold.y);
+    const aim = this.settings.control === 'crosshair' ? (this.breakBtn ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : null) : this.hold;
+    if (aim && this.swing === 0) this.swing = 0.01; // 壊している間は腕を振り続ける
+    if (aim && this.breakDelay === 0) {
+      const hit = this.pick(aim.x, aim.y);
       if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
@@ -346,9 +393,53 @@ export class Game {
 
   private updateCamera(dt: number) {
     const cam = this.renderer.camera;
+    const p = this.player;
     const [sx, sy] = this.effects.shakeOffset(dt);
-    cam.position.set(this.player.x + sx, this.player.eyeY() + sy, this.player.z);
-    cam.rotation.set(this.player.pitch, this.player.yaw, 0);
+    cam.rotation.set(p.pitch, p.yaw, 0);
+    const ex = p.x, ey = p.eyeY(), ez = p.z;
+    if (this.settings.view === 'first') {
+      cam.position.set(ex + sx, ey + sy, ez);
+    } else {
+      // 後ろへ 4マス。壁があれば手前まで近づける（14 の 5章）
+      const back = new THREE.Vector3(0, 0, 1).applyEuler(cam.rotation);
+      const want = B.camera.thirdPersonDistance;
+      const hit = this.world.raycast(ex, ey + B.camera.thirdPersonHeight, ez, back.x, back.y, back.z, want);
+      const dist = hit ? Math.max(0.3, hit.dist - 0.3) : want;
+      cam.position.set(ex + back.x * dist + sx, ey + B.camera.thirdPersonHeight + back.y * dist + sy, ez + back.z * dist);
+    }
+    // キャラの位置と向き・動き
+    const a = this.avatar;
+    a.root.visible = this.settings.view === 'third';
+    a.root.position.set(p.x, p.y, p.z);
+    a.root.rotation.y = p.yaw;
+    a.head.rotation.x = -p.pitch * 0.6;
+    a.root.scale.y = p.sneaking ? 0.93 : 1;
+    animateCharacter(a, this.walk, this.walkSpeed, this.swing);
+  }
+
+  /** 歩きの動き・腕振り・持ち物の表示を進める */
+  private updateAnimation(dt: number) {
+    const p = this.player;
+    const v = Math.hypot(p.vx, p.vz);
+    this.walkSpeed += ((p.onGround ? Math.min(1, v / B.player.walkSpeed) : 0) - this.walkSpeed) * Math.min(1, dt * 10);
+    this.walk += v * dt;
+    if (this.swing > 0) {
+      this.swing += dt / 0.25;
+      if (this.swing >= 1) this.swing = 0;
+    }
+    const key = this.heldKey();
+    this.viewModel.setItem(key);
+    this.viewModel.update(dt, this.swing, this.walk, this.walkSpeed);
+    if (key !== this.avatarHeldKey) {
+      if (this.avatarHeld) this.avatar.hand.remove(this.avatarHeld);
+      this.avatarHeld = buildHeldItem(this.renderer, key);
+      this.avatarHeldKey = key;
+      if (this.avatarHeld) {
+        if (this.avatarHeld instanceof THREE.Group) { this.avatarHeld.scale.setScalar(0.9); this.avatarHeld.rotation.set(0, Math.PI / 2, -0.8); this.avatarHeld.position.set(0, -0.05, -0.15); }
+        else { this.avatarHeld.position.set(0, -0.08, -0.08); }
+        this.avatar.hand.add(this.avatarHeld);
+      }
+    }
   }
 
   private frame() {
@@ -382,9 +473,11 @@ export class Game {
       this.streamChunks();
     }
     this.renderer.updateChunks(this.world, B.world.chunksPerFrame);
+    this.updateAnimation(dt);
     this.updateCamera(dt);
     this.entities.frame(now / 1000);
     this.renderer.render();
+    if (this.settings.view === 'first') this.viewModel.render();
   }
 
   /** テスト・確認用 */

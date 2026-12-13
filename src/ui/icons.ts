@@ -31,6 +31,11 @@ const ICONS: Record<string, Draw> = {
 };
 
 export function toolIconURL(key: string, size = 48): string | null {
+  return toolIconCanvas(key, size)?.toDataURL() ?? null;
+}
+
+/** 道具のアイコンを canvas で返す（手に持つ物の表示にも使う） */
+export function toolIconCanvas(key: string, size = 48): HTMLCanvasElement | null {
   const d = ICONS[key];
   if (!d) return null;
   const cv = document.createElement('canvas');
@@ -38,5 +43,5 @@ export function toolIconURL(key: string, size = 48): string | null {
   const ctx = cv.getContext('2d')!;
   const s = size / 16;
   d((x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x * s, y * s, s, s); });
-  return cv.toDataURL();
+  return cv;
 }

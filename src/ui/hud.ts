@@ -24,6 +24,14 @@ export class Hud {
   constructor(private game: Game) {
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
     document.getElementById('btn-inv')!.addEventListener('click', () => this.toggleInventory());
+    document.getElementById('btn-view')!.addEventListener('click', () => this.game.toggleView());
+    const ctl = this.pauseEl.querySelector('[data-act="control"]') as HTMLElement;
+    const ctlLabel = () => { ctl.textContent = `操作方式：${this.game.settings.control === 'tap' ? 'タップで操作' : '十字線＋ボタン'}`; };
+    ctl.addEventListener('click', () => {
+      this.game.setControl(this.game.settings.control === 'tap' ? 'crosshair' : 'tap');
+      ctlLabel();
+    });
+    ctlLabel();
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
     this.pauseEl.querySelector('[data-act="new"]')!.addEventListener('click', () => { location.hash = ''; location.reload(); });
     this.pauseEl.querySelector('[data-act="help"]')!.addEventListener('click', () => {

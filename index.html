@@ -24,6 +24,37 @@
       <p class="note">素材はすべてオリジナル。Mojang・Microsoft とは関係のない個人制作です。</p>
     </section>
 
+    <section id="charselect" class="screen" hidden>
+      <h2>キャラを選ぶ</h2>
+      <div id="charlist"></div>
+      <div class="row">
+        <button class="btn" data-act="new">＋ 新しく作る</button>
+        <button class="btn" data-act="back">戻る</button>
+      </div>
+    </section>
+
+    <section id="charedit" class="screen" hidden>
+      <div class="editwrap">
+        <canvas id="preview"></canvas>
+        <div class="form">
+          <label>名前 <input id="cname" maxlength="12" autocomplete="off" /></label>
+          <div id="opts"></div>
+          <div class="row">
+            <button class="btn small" data-act="random">おまかせ</button>
+            <button class="btn small" data-act="cancel">戻る</button>
+            <button class="btn small go" data-act="save">保存して遊ぶ</button>
+          </div>
+          <p class="msg" id="charmsg"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="confirm" class="screen dim" hidden>
+      <div class="panel"><p id="confirm-text"></p>
+        <div class="row"><button class="btn small" data-act="no">やめる</button><button class="btn small danger" data-act="yes">消す</button></div>
+      </div>
+    </section>
+
     <section id="loading" class="screen" hidden>
       <p data-t="loading.generating"></p>
       <div class="bar"><i id="loadbar"></i></div>
@@ -31,6 +62,8 @@
 
     <div id="hud" hidden>
       <button id="btn-pause" class="hbtn" data-ui="pause" aria-label="ポーズ">⏸</button>
+      <button id="btn-view" class="hbtn view" data-ui="view" aria-label="視点の切り替え">👁</button>
+      <div id="crosshair">＋</div>
       <div id="fps"></div>
       <div id="toast"></div>
       <div id="controls">
@@ -44,6 +77,8 @@
           <div class="pad down" data-dir="down">▼</div>
         </div>
         <div class="pad jump" data-dir="jump">ジャンプ</div>
+        <div class="pad act break" data-dir="break">壊す</div>
+        <div class="pad act place" data-dir="place">置く</div>
       </div>
       <div id="bottom">
         <div id="hotbar"></div>
@@ -53,6 +88,7 @@
 
     <section id="pause" class="screen dim" hidden>
       <button class="btn" data-act="resume" data-t="pause.resume"></button>
+      <button class="btn" data-act="control"></button>
       <button class="btn" data-act="help" data-t="pause.help"></button>
       <p class="help" data-t="help.body" hidden></p>
       <button class="btn" data-act="new" data-t="pause.newworld"></button>
