@@ -1,5 +1,5 @@
 /* 見た目の基本ルール（03 UI設計書 2章のデザイントークン） */
-@import '@fontsource/dotgothic16/400.css';
+/* フォント：試作版は Google Fonts から読む（M5 でオフライン用に同梱する） */
 
 :root {
   --font: 'DotGothic16', system-ui, sans-serif;
