@@ -1,0 +1,9 @@
+[
+  { "key": "iron_pickaxe", "name": "鉄のツルハシ", "maxStack": 1, "tool": { "type": "pickaxe", "tier": "iron", "speed": 6, "durability": 250 } },
+  { "key": "iron_hammer", "name": "鉄のハンマー", "maxStack": 1, "tool": { "type": "hammer", "tier": "iron", "speed": 2.4, "durability": 500, "area": 3 } },
+  { "key": "igniter", "name": "着火具", "maxStack": 1, "igniter": true, "tool": { "type": "none", "tier": "none", "speed": 1, "durability": 64 } },
+  { "key": "iron_shovel", "name": "鉄のシャベル", "maxStack": 1, "tool": { "type": "shovel", "tier": "iron", "speed": 6, "durability": 250 } },
+  { "key": "iron_axe", "name": "鉄の斧", "maxStack": 1, "tool": { "type": "axe", "tier": "iron", "speed": 6, "durability": 250 } },
+  { "key": "coal", "name": "石炭", "maxStack": 64 },
+  { "key": "raw_iron", "name": "鉄の原石", "maxStack": 64 }
+]

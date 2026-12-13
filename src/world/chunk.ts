@@ -1,0 +1,30 @@
+// チャンク：世界を 16×16×128 ブロックずつに区切った箱（04 技術設計書 3章）
+import { CHUNK, HEIGHT } from '../core/balance';
+
+export class Chunk {
+  readonly blocks = new Uint8Array(CHUNK * CHUNK * HEIGHT);
+  /** プレイヤーが変更したか（保存対象になる） */
+  modified = false;
+  /** 形の作り直しが必要か */
+  dirty = true;
+
+  constructor(readonly cx: number, readonly cz: number) {}
+
+  static index(x: number, y: number, z: number): number {
+    return (y * CHUNK + z) * CHUNK + x;
+  }
+
+  get(x: number, y: number, z: number): number {
+    if (y < 0 || y >= HEIGHT) return 0;
+    return this.blocks[Chunk.index(x, y, z)];
+  }
+
+  set(x: number, y: number, z: number, id: number): void {
+    if (y < 0 || y >= HEIGHT) return;
+    this.blocks[Chunk.index(x, y, z)] = id;
+  }
+}
+
+export function chunkKey(cx: number, cz: number): string {
+  return cx + ',' + cz;
+}

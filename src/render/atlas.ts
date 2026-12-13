@@ -1,0 +1,170 @@
+// ブロックの絵柄（テクスチャ）をプログラムで描いて1枚の画像（アトラス）にまとめる。
+// すべてオリジナル。本家の画像は使わない・まねない（11 素材制作仕様書 1章）
+import { makeRng, type Rand } from '../core/rng';
+
+export const TILE = 16;
+export const COLS = 16;
+export const ROWS = 4;
+
+export const TILE_NAMES = [
+  'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
+  'leaves', 'sand', 'gravel', 'water', 'coal_ore', 'iron_ore', 'glass', 'bedrock',
+  'bomb_top', 'bomb_small', 'bomb_mid', 'bomb_big', 'table_top', 'table_side', 'chest_side', 'chest_top',
+  'crack0', 'crack1', 'crack2', 'crack3', 'crack4', 'crack5', 'crack6', 'crack7', 'crack8', 'crack9',
+] as const;
+
+export function tileIndex(name: string): number {
+  const i = (TILE_NAMES as readonly string[]).indexOf(name);
+  if (i < 0) throw new Error('unknown tile ' + name);
+  return i;
+}
+
+/** アトラスの中でのタイルの位置（UV 座標 0〜1）。にじみ防止に半ドット内側を使う */
+export function tileUV(i: number): [number, number, number, number] {
+  const col = i % COLS;
+  const row = Math.floor(i / COLS);
+  const W = COLS * TILE;
+  const H = ROWS * TILE;
+  const e = 0.5;
+  const u0 = (col * TILE + e) / W;
+  const u1 = ((col + 1) * TILE - e) / W;
+  // 画像の上が v=1
+  const v1 = 1 - (row * TILE + e) / H;
+  const v0 = 1 - ((row + 1) * TILE - e) / H;
+  return [u0, v0, u1, v1];
+}
+
+type RGBA = [number, number, number, number];
+
+function hex(h: string, a = 255): RGBA {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, a];
+}
+function vary(c: RGBA, r: Rand, amt: number): RGBA {
+  const k = 1 + (r() * 2 - 1) * amt;
+  return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k), c[3]];
+}
+
+class Painter {
+  constructor(private img: ImageData, private ox: number, private oy: number) {}
+  px(x: number, y: number, c: RGBA) {
+    if (x < 0 || y < 0 || x >= TILE || y >= TILE) return;
+    const i = ((this.oy + y) * this.img.width + this.ox + x) * 4;
+    this.img.data[i] = c[0];
+    this.img.data[i + 1] = c[1];
+    this.img.data[i + 2] = c[2];
+    this.img.data[i + 3] = c[3];
+  }
+  fill(f: (x: number, y: number) => RGBA | null) {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const c = f(x, y);
+      if (c) this.px(x, y, c);
+    }
+  }
+}
+
+function paint(name: string, p: Painter, r: Rand) {
+  const noisy = (base: string, amt: number) => p.fill(() => vary(hex(base), r, amt));
+  switch (name) {
+    case 'dirt': noisy('#7b5535', 0.18); p.fill((x, y) => (r() < 0.07 ? hex('#5a3c24') : null)); break;
+    case 'grass_top': noisy('#62ad3c', 0.16); p.fill(() => (r() < 0.08 ? hex('#4f9a2f') : null)); break;
+    case 'grass_side':
+      noisy('#7b5535', 0.18);
+      for (let x = 0; x < TILE; x++) {
+        const d = 3 + Math.floor(r() * 3);
+        for (let y = 0; y < d; y++) p.px(x, y, vary(hex('#62ad3c'), r, 0.15));
+      }
+      break;
+    case 'stone': noisy('#8c8d90', 0.1); p.fill(() => (r() < 0.12 ? hex('#76777b') : null)); break;
+    case 'cobblestone': {
+      noisy('#7d7e82', 0.12);
+      p.fill((x, y) => ((x + (y >> 2) * 3) % 5 === 0 || y % 4 === 0 ? hex('#5a5b5f') : null));
+      break;
+    }
+    case 'log_side': p.fill((x) => vary(hex(x % 4 === 0 ? '#4f3520' : '#6e4b2c'), r, 0.12)); break;
+    case 'log_top': p.fill((x, y) => {
+      const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+      return vary(hex(d > 6.5 ? '#5a3c22' : Math.floor(d) % 2 ? '#b88d58' : '#a47a48'), r, 0.06);
+    }); break;
+    case 'planks': p.fill((x, y) => vary(hex(y % 4 === 3 ? '#7a5631' : (x + (y >> 2) * 5) % 8 === 0 ? '#8d6639' : '#b58852'), r, 0.07)); break;
+    case 'leaves': p.fill(() => (r() < 0.18 ? [0, 0, 0, 0] : vary(hex('#3e8c2f'), r, 0.25))); break;
+    case 'sand': noisy('#e2d29b', 0.06); p.fill(() => (r() < 0.06 ? hex('#cdbb82') : null)); break;
+    case 'gravel': p.fill(() => vary(hex(['#8a8580', '#6f6a66', '#a19c96'][Math.floor(r() * 3)]), r, 0.08)); break;
+    case 'water': p.fill((x, y) => vary(hex((x + y * 2) % 7 === 0 ? '#5b8ff0' : '#3d6fd6', 190), r, 0.04)); break;
+    case 'coal_ore':
+      paint('stone', p, r);
+      for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#26262a')); p.px(cx + 1, cy, hex('#36363b')); p.px(cx, cy + 1, hex('#36363b')); }
+      break;
+    case 'iron_ore':
+      paint('stone', p, r);
+      for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#d9a777')); p.px(cx + 1, cy, hex('#c08a5a')); p.px(cx, cy + 1, hex('#e6bc90')); }
+      break;
+    case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
+    case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
+    // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない
+    case 'bomb_top': p.fill((x, y) => {
+      const d = Math.hypot(x - 7.5, y - 7.5);
+      return d < 2 ? hex('#d8c070') : d < 3 ? hex('#5a4a30') : vary(hex('#3a3b40'), r, 0.06);
+    }); break;
+    case 'bomb_small': case 'bomb_mid': case 'bomb_big': {
+      const band = name === 'bomb_small' ? '#2fb5a8' : name === 'bomb_mid' ? '#f0a020' : '#9a4de0';
+      const bandH = name === 'bomb_small' ? 2 : name === 'bomb_mid' ? 4 : 6;
+      p.fill((x, y) => {
+        if (y === 0 || y === 15) return hex('#222326');
+        if (Math.abs(y - 7.5) < bandH / 2 + 0.5) return vary(hex(band), r, 0.05);
+        return vary(hex(x % 5 === 0 ? '#2c2d31' : '#3a3b40'), r, 0.05);
+      });
+      // 「！」マーク（大きさで威力がわかる）
+      for (let y = 5; y <= 9; y++) if (y !== 9 - 0) p.px(7, y, hex('#ffffff'));
+      p.px(7, 11, hex('#ffffff'));
+      break;
+    }
+    case 'table_top': paint('planks', p, r); p.fill((x, y) => (x === 5 || x === 10 || y === 5 || y === 10 ? hex('#5e3f22') : null)); break;
+    case 'table_side': paint('planks', p, r); for (let i = 3; i < 13; i++) p.px(i, 3, hex('#4a4a50')); for (let i = 3; i < 13; i++) p.px(8, i, hex('#6b4a2c')); break;
+    case 'chest_side': p.fill((x, y) => (y === 6 || y === 7 ? hex('#3b2714') : vary(hex('#9a6a36'), r, 0.06))); p.px(7, 7, hex('#d8d0b0')); p.px(8, 7, hex('#d8d0b0')); break;
+    case 'chest_top': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#5a3c1f') : vary(hex('#a3733d'), r, 0.06))); break;
+    default:
+      if (name.startsWith('crack')) {
+        const stage = Number(name.slice(5));
+        p.fill(() => [0, 0, 0, 0]);
+        const cr = makeRng('crack');
+        const lines = 2 + stage * 2;
+        for (let l = 0; l < lines; l++) {
+          let x = 8, y = 8;
+          const len = 3 + stage;
+          const ang = cr() * Math.PI * 2;
+          for (let k = 0; k < len; k++) {
+            x += Math.cos(ang) + (cr() - 0.5);
+            y += Math.sin(ang) + (cr() - 0.5);
+            p.px(Math.round(x), Math.round(y), [20, 20, 20, 220]);
+          }
+        }
+      }
+  }
+}
+
+/** アトラス画像を作る（ブラウザでのみ動く） */
+export function buildAtlasCanvas(): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = COLS * TILE;
+  cv.height = ROWS * TILE;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(cv.width, cv.height);
+  TILE_NAMES.forEach((name, i) => {
+    const p = new Painter(img, (i % COLS) * TILE, Math.floor(i / COLS) * TILE);
+    paint(name, p, makeRng('tex:' + name));
+  });
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
+/** 1タイルを小さな画像として取り出す（ホットバーのアイコン用） */
+export function tileDataURL(atlas: HTMLCanvasElement, name: string, size = 48): string {
+  const i = tileIndex(name);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(atlas, (i % COLS) * TILE, Math.floor(i / COLS) * TILE, TILE, TILE, 0, 0, size, size);
+  return cv.toDataURL();
+}

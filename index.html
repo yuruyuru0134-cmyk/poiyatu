@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#3a3b40" />
+    <title>POIYATU（仮）</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="flash"></div>
+
+    <section id="title" class="screen">
+      <h1 data-t="app.title"></h1>
+      <p class="sub" data-t="app.subtitle"></p>
+      <input id="seed" inputmode="numeric" autocomplete="off" />
+      <button id="btn-play" class="btn big" data-t="title.play"></button>
+      <p class="note">素材はすべてオリジナル。Mojang・Microsoft とは関係のない個人制作です。</p>
+    </section>
+
+    <section id="loading" class="screen" hidden>
+      <p data-t="loading.generating"></p>
+      <div class="bar"><i id="loadbar"></i></div>
+    </section>
+
+    <div id="hud" hidden>
+      <button id="btn-pause" class="hbtn" data-ui="pause" aria-label="ポーズ">⏸</button>
+      <div id="fps"></div>
+      <div id="toast"></div>
+      <div id="controls">
+        <div id="dpad">
+          <div class="pad up" data-dir="up">▲</div>
+          <div class="pad upleft" data-dir="upleft">◤</div>
+          <div class="pad upright" data-dir="upright">◥</div>
+          <div class="pad left" data-dir="left">◀</div>
+          <div class="pad center" data-dir="sneak">◆</div>
+          <div class="pad right" data-dir="right">▶</div>
+          <div class="pad down" data-dir="down">▼</div>
+        </div>
+        <div class="pad jump" data-dir="jump">ジャンプ</div>
+      </div>
+      <div id="bottom">
+        <div id="hotbar"></div>
+        <button id="btn-inv" class="slot more" data-ui="inv" aria-label="インベントリ">…</button>
+      </div>
+    </div>
+
+    <section id="pause" class="screen dim" hidden>
+      <button class="btn" data-act="resume" data-t="pause.resume"></button>
+      <button class="btn" data-act="help" data-t="pause.help"></button>
+      <p class="help" data-t="help.body" hidden></p>
+      <button class="btn" data-act="new" data-t="pause.newworld"></button>
+    </section>
+
+    <section id="inventory" class="screen dim" hidden>
+      <div class="panel">
+        <h2 data-t="inv.title"></h2>
+        <div class="list"></div>
+        <p class="tip">（クラフトは M3 で入ります。画面をタップで閉じる）</p>
+      </div>
+    </section>
+
+    <section id="rotate" class="screen"><p data-t="orient.rotate"></p></section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

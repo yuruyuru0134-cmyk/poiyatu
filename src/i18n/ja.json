@@ -1,0 +1,16 @@
+{
+  "app.title": "POIYATU（仮）",
+  "app.subtitle": "試作版 v0.1（M0〜M2＋爆弾）",
+  "title.play": "遊ぶ",
+  "title.seed": "シード値（空欄ならランダム）",
+  "loading.generating": "ワールドを生成しています…",
+  "pause.resume": "ゲームに戻る",
+  "pause.newworld": "新しいワールドで始め直す",
+  "pause.help": "操作のしかた",
+  "orient.rotate": "端末を横向きにしてください",
+  "pickup": "拾った：{name} ×{count}",
+  "inv.title": "拾った物",
+  "inv.empty": "まだ何も拾っていません",
+  "help.body": "左下の十字キー：移動（▲を2回すばやく押すと走る）／中央◆：しゃがむ／右下：ジャンプ／画面をなぞる：見回す／長押し：壊す／タップ：置く・爆弾に着火（着火具を持って）",
+  "notice.prototype": "試作版です。保存・体力・クラフトはまだありません"
+}

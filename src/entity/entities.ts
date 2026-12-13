@@ -1,0 +1,152 @@
+// 落とし物・着火した爆弾（13 の 2.3、4.2、4.5）
+import * as THREE from 'three';
+import { B } from '../core/balance';
+import { block, blockId, isSolid, item } from '../core/registry';
+import type { Renderer } from '../render/renderer';
+import type { World } from '../world/world';
+
+const D = B.drops;
+
+export interface ItemEntity {
+  key: string;
+  count: number;
+  x: number; y: number; z: number;
+  vx: number; vy: number; vz: number;
+  age: number;
+  mesh: THREE.Mesh;
+}
+
+export interface PrimedBomb {
+  blockId: number;
+  power: number;
+  fuse: number;
+  total: number;
+  x: number; y: number; z: number;
+  vy: number;
+  mesh: THREE.Mesh;
+  mat: THREE.MeshBasicMaterial;
+}
+
+const NON_BLOCK_COLORS: Record<string, number> = { coal: 0x2a2a2e, raw_iron: 0xc8986a };
+
+export class Entities {
+  items: ItemEntity[] = [];
+  bombs: PrimedBomb[] = [];
+  private geoCache = new Map<string, THREE.BufferGeometry>();
+  private plainMats = new Map<string, THREE.MeshBasicMaterial>();
+
+  constructor(private r: Renderer) {}
+
+  private itemMesh(key: string): THREE.Mesh {
+    const def = item(key);
+    if (def?.placeBlock) {
+      let g = this.geoCache.get(key);
+      if (!g) {
+        g = this.r.boxWithUV(0.25, this.r.blockFaceUVs(block(blockId(def.placeBlock))!.textures));
+        this.geoCache.set(key, g);
+      }
+      return new THREE.Mesh(g, this.r.itemMat);
+    }
+    let m = this.plainMats.get(key);
+    if (!m) {
+      m = new THREE.MeshBasicMaterial({ color: NON_BLOCK_COLORS[key] ?? 0xffffff });
+      this.plainMats.set(key, m);
+    }
+    return new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), m);
+  }
+
+  /** 落とし物を出す。近くに同じ物があれば1つの山にまとめる（13 の 4.5） */
+  dropItem(key: string, count: number, x: number, y: number, z: number, burst = 1) {
+    for (const it of this.items) {
+      if (it.key === key && Math.abs(it.x - x) < D.mergeRadius && Math.abs(it.y - y) < D.mergeRadius && Math.abs(it.z - z) < D.mergeRadius) {
+        it.count += count;
+        it.age = Math.min(it.age, 20);
+        return;
+      }
+    }
+    if (this.items.length >= D.maxEntities) {
+      // 上限を超えたら、いちばん古いものを近くの同じアイテムに合体させる（無ければ消す）
+      const old = this.items.shift()!;
+      this.r.scene.remove(old.mesh);
+      const near = this.items.find((o) => o.key === old.key && Math.hypot(o.x - old.x, o.z - old.z) < 6);
+      if (near) near.count += old.count;
+    }
+    const mesh = this.itemMesh(key);
+    const a = Math.random() * Math.PI * 2;
+    const sp = (0.5 + Math.random() * 1.5) * burst;
+    const it: ItemEntity = { key, count, x, y, z, vx: Math.cos(a) * sp, vy: 2 + Math.random() * 2 * burst, vz: Math.sin(a) * sp, age: 0, mesh };
+    mesh.position.set(x, y, z);
+    this.r.scene.add(mesh);
+    this.items.push(it);
+  }
+
+  ignite(id: number, x: number, y: number, z: number, fuseTicks: number) {
+    const def = block(id)!;
+    const mat = new THREE.MeshBasicMaterial({ map: this.r.atlas, color: 0xffffff });
+    const mesh = new THREE.Mesh(this.r.boxWithUV(0.98, this.r.blockFaceUVs(def.textures)), mat);
+    mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+    this.r.scene.add(mesh);
+    this.bombs.push({ blockId: id, power: def.explosive!.power, fuse: fuseTicks, total: fuseTicks, x: x + 0.5, y, z: z + 0.5, vy: 3, mesh, mat });
+  }
+
+  /** 1ティック分の処理。爆発する爆弾を返す */
+  tick(world: World, px: number, py: number, pz: number, onPickup: (key: string, count: number) => void): PrimedBomb[] {
+    const dt = 1 / B.ticksPerSecond;
+    const boom: PrimedBomb[] = [];
+    for (let i = this.bombs.length - 1; i >= 0; i--) {
+      const b = this.bombs[i];
+      b.fuse--;
+      // 重力で落ちる
+      b.vy -= 20 * dt;
+      const ny = b.y + b.vy * dt;
+      if (isSolid(world.get(Math.floor(b.x), Math.floor(ny), Math.floor(b.z)))) { b.vy = 0; b.y = Math.floor(ny) + 1; } else b.y = ny;
+      if (b.fuse <= 0) {
+        this.r.scene.remove(b.mesh);
+        b.mesh.geometry.dispose();
+        b.mat.dispose();
+        this.bombs.splice(i, 1);
+        boom.push(b);
+      }
+    }
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i];
+      it.age++;
+      it.vy -= 20 * dt;
+      it.vx *= 0.9; it.vz *= 0.9;
+      const nx = it.x + it.vx * dt, ny = it.y + it.vy * dt, nz = it.z + it.vz * dt;
+      if (!isSolid(world.get(Math.floor(nx), Math.floor(it.y), Math.floor(it.z)))) it.x = nx; else it.vx = 0;
+      if (!isSolid(world.get(Math.floor(it.x), Math.floor(it.y), Math.floor(nz)))) it.z = nz; else it.vz = 0;
+      if (!isSolid(world.get(Math.floor(it.x), Math.floor(ny - 0.12), Math.floor(it.z)))) it.y = ny; else { it.vy = 0; it.y = Math.floor(ny - 0.12) + 1.12; }
+      // 拾う：体の中心から 1.5マス以内（拾える状態になるまで少し待つ）
+      const d = Math.hypot(it.x - px, it.y - (py + 0.9), it.z - pz);
+      if (it.age > 10 && d < D.pickupRadius) {
+        onPickup(it.key, it.count);
+        this.r.scene.remove(it.mesh);
+        this.items.splice(i, 1);
+        continue;
+      }
+      if (it.age > D.despawnTicks) {
+        this.r.scene.remove(it.mesh);
+        this.items.splice(i, 1);
+      }
+    }
+    return boom;
+  }
+
+  /** 毎フレーム：見た目だけ動かす（回転・点滅） */
+  frame(time: number) {
+    for (const it of this.items) {
+      it.mesh.position.set(it.x, it.y + Math.sin(time * 3 + it.x) * 0.05, it.z);
+      it.mesh.rotation.y = time * 1.5 + it.z;
+    }
+    for (const b of this.bombs) {
+      b.mesh.position.set(b.x, b.y + 0.5, b.z);
+      // 残り時間が少ないほど速く点滅する
+      const rate = 2 + (1 - b.fuse / b.total) * 10;
+      const on = Math.sin(time * rate * Math.PI) > 0;
+      b.mat.color.setScalar(on ? 2.2 : 1);
+      const s = 1 + (b.fuse < 10 ? (10 - b.fuse) * 0.015 : 0);
+      b.mesh.scale.setScalar(s);
+    }
+  }
+}

@@ -1,0 +1,118 @@
+// 世界全体：チャンクの読み込み・ブロックの読み書き・狙う場所の計算（レイキャスト）
+import { CHUNK, HEIGHT } from '../core/balance';
+import { AIR, isSolid } from '../core/registry';
+import { Chunk, chunkKey } from './chunk';
+import { TerrainGenerator } from './terrain';
+
+export interface RayHit {
+  x: number;
+  y: number;
+  z: number;
+  /** 当たった面の外向き（置くときはこの向きの隣に置く） */
+  nx: number;
+  ny: number;
+  nz: number;
+  id: number;
+  dist: number;
+}
+
+export class World {
+  readonly chunks = new Map<string, Chunk>();
+  readonly gen: TerrainGenerator;
+  /** ブロックが変わったときに呼ぶ（描画の作り直し・効果などに使う） */
+  onChange: ((x: number, y: number, z: number, oldId: number, newId: number) => void) | null = null;
+
+  constructor(readonly seed: string) {
+    this.gen = new TerrainGenerator(seed);
+  }
+
+  getChunk(cx: number, cz: number): Chunk | undefined {
+    return this.chunks.get(chunkKey(cx, cz));
+  }
+
+  ensureChunk(cx: number, cz: number): Chunk {
+    const k = chunkKey(cx, cz);
+    let c = this.chunks.get(k);
+    if (!c) {
+      c = this.gen.generate(cx, cz);
+      this.chunks.set(k, c);
+      // 隣のチャンクの境目の面を描き直す
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = this.getChunk(cx + dx, cz + dz);
+        if (n) n.dirty = true;
+      }
+    }
+    return c;
+  }
+
+  get(x: number, y: number, z: number): number {
+    if (y < 0 || y >= HEIGHT) return AIR;
+    const cx = Math.floor(x / CHUNK);
+    const cz = Math.floor(z / CHUNK);
+    const c = this.getChunk(cx, cz);
+    if (!c) return AIR;
+    return c.get(x - cx * CHUNK, y, z - cz * CHUNK);
+  }
+
+  set(x: number, y: number, z: number, id: number): void {
+    if (y < 0 || y >= HEIGHT) return;
+    const cx = Math.floor(x / CHUNK);
+    const cz = Math.floor(z / CHUNK);
+    const c = this.getChunk(cx, cz);
+    if (!c) return;
+    const lx = x - cx * CHUNK;
+    const lz = z - cz * CHUNK;
+    const old = c.get(lx, y, lz);
+    if (old === id) return;
+    c.set(lx, y, lz, id);
+    c.modified = true;
+    c.dirty = true;
+    // チャンクの端なら隣も作り直す（13 の 2.3）
+    if (lx === 0) this.markDirty(cx - 1, cz);
+    if (lx === CHUNK - 1) this.markDirty(cx + 1, cz);
+    if (lz === 0) this.markDirty(cx, cz - 1);
+    if (lz === CHUNK - 1) this.markDirty(cx, cz + 1);
+    this.onChange?.(x, y, z, old, id);
+  }
+
+  private markDirty(cx: number, cz: number) {
+    const c = this.getChunk(cx, cz);
+    if (c) c.dirty = true;
+  }
+
+  /** その列でいちばん上の固いブロックの高さ */
+  surfaceY(x: number, z: number): number {
+    for (let y = HEIGHT - 1; y > 0; y--) if (isSolid(this.get(x, y, z))) return y;
+    return 0;
+  }
+
+  /** 目から伸ばした線が最初に当たるブロックを探す（DDA 方式） */
+  raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, maxDist: number): RayHit | null {
+    let x = Math.floor(ox);
+    let y = Math.floor(oy);
+    let z = Math.floor(oz);
+    const stepX = dx > 0 ? 1 : -1;
+    const stepY = dy > 0 ? 1 : -1;
+    const stepZ = dz > 0 ? 1 : -1;
+    const tDeltaX = dx !== 0 ? Math.abs(1 / dx) : Infinity;
+    const tDeltaY = dy !== 0 ? Math.abs(1 / dy) : Infinity;
+    const tDeltaZ = dz !== 0 ? Math.abs(1 / dz) : Infinity;
+    let tMaxX = dx !== 0 ? (dx > 0 ? x + 1 - ox : ox - x) * tDeltaX : Infinity;
+    let tMaxY = dy !== 0 ? (dy > 0 ? y + 1 - oy : oy - y) * tDeltaY : Infinity;
+    let tMaxZ = dz !== 0 ? (dz > 0 ? z + 1 - oz : oz - z) * tDeltaZ : Infinity;
+    let nx = 0, ny = 0, nz = 0;
+    let t = 0;
+    while (t <= maxDist) {
+      const id = this.get(x, y, z);
+      if (id !== AIR && isSolid(id)) return { x, y, z, nx, ny, nz, id, dist: t };
+      if (tMaxX < tMaxY && tMaxX < tMaxZ) {
+        x += stepX; t = tMaxX; tMaxX += tDeltaX; nx = -stepX; ny = 0; nz = 0;
+      } else if (tMaxY < tMaxZ) {
+        y += stepY; t = tMaxY; tMaxY += tDeltaY; nx = 0; ny = -stepY; nz = 0;
+      } else {
+        z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ; nx = 0; ny = 0; nz = -stepZ;
+      }
+    }
+    return null;
+  }
+}

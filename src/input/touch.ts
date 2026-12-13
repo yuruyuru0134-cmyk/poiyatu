@@ -1,0 +1,211 @@
+// タッチ操作（10 タッチ操作詳細設計書）
+// ・指が最初に触れた場所で役割を決め、離すまで変えない
+// ・ボタンに触れた指は、ずらしても視点を動かさない
+// ・見回しの指：すぐ離す＝タップ／動かす＝見回し／動かさず押し続ける＝長押し（壊す）
+import { B } from '../core/balance';
+
+const T = B.touch;
+
+export interface TouchCallbacks {
+  tap(x: number, y: number): void;
+  holdStart(x: number, y: number): void;
+  holdMove(x: number, y: number): void;
+  holdEnd(): void;
+  look(dxPx: number, dyPx: number): void;
+  selectSlot(i: number): void;
+  openInventory(): void;
+  pause(): void;
+}
+
+type Role = 'move' | 'jump' | 'sneak' | 'look' | 'ui';
+
+interface Finger {
+  role: Role;
+  startX: number;
+  startY: number;
+  lastX: number;
+  lastY: number;
+  startT: number;
+  state: 'pending' | 'look' | 'hold';
+  timer: number | null;
+  dir?: string;
+}
+
+export class TouchInput {
+  forward = 0;
+  strafe = 0;
+  jump = false;
+  sneak = false;
+  sprint = false;
+  private fingers = new Map<number, Finger>();
+  private lastUpTap = 0;
+  private keys = new Set<string>();
+  readonly root: HTMLElement;
+  private dpad: HTMLElement;
+  private sneakBtn: HTMLElement;
+
+  constructor(private surface: HTMLElement, private cb: TouchCallbacks) {
+    this.root = document.getElementById('controls')!;
+    this.dpad = this.root.querySelector('#dpad') as HTMLElement;
+    this.sneakBtn = this.root.querySelector('[data-dir="sneak"]') as HTMLElement;
+
+    // iPhone の長押しメニュー・文字選択・拡大を止める（10 の 1章）
+    const stop = (e: Event) => e.preventDefault();
+    document.addEventListener('contextmenu', stop);
+    document.addEventListener('gesturestart', stop as EventListener);
+    document.addEventListener('dblclick', stop);
+
+    document.addEventListener('pointerdown', (e) => this.down(e), { passive: false });
+    window.addEventListener('pointermove', (e) => this.move(e));
+    window.addEventListener('pointerup', (e) => this.up(e));
+    window.addEventListener('pointercancel', (e) => this.cancel(e));
+
+    // キーボード（PC での確認用。正式対応はしない）
+    window.addEventListener('keydown', (e) => {
+      this.keys.add(e.code);
+      if (/^Digit[1-9]$/.test(e.code)) cb.selectSlot(Number(e.code.slice(5)) - 1);
+      if (e.code === 'KeyE') cb.openInventory();
+      if (e.code === 'Escape') cb.pause();
+      this.fromKeys();
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      this.fromKeys();
+    });
+  }
+
+  private fromKeys() {
+    const k = this.keys;
+    if (!k.size && !this.fingers.size) {
+      this.forward = 0; this.strafe = 0; this.jump = false;
+      return;
+    }
+    if (k.size) {
+      this.forward = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
+      this.strafe = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+      this.jump = k.has('Space');
+      this.sprint = k.has('ShiftLeft') ? false : k.has('ControlLeft') ? true : this.sprint && this.forward > 0;
+      if (k.has('ShiftLeft')) this.sneak = true;
+      else if (!this.sneakToggled) this.sneak = false;
+    }
+  }
+  private sneakToggled = false;
+
+  private roleAt(target: Element | null): { role: Role; dir?: string } {
+    const el = target?.closest('[data-dir],[data-ui]') as HTMLElement | null;
+    if (!el) return { role: 'look' };
+    if (el.dataset.ui) return { role: 'ui' };
+    const dir = el.dataset.dir!;
+    if (dir === 'jump') return { role: 'jump', dir };
+    if (dir === 'sneak') return { role: 'sneak', dir };
+    return { role: 'move', dir };
+  }
+
+  private down(e: PointerEvent) {
+    const tgt = e.target as Element;
+    if (tgt.closest?.('.screen')) return; // メニュー画面の上の操作は無視
+    if (tgt !== this.surface && !tgt.closest?.('#controls')) return;
+    const { role, dir } = this.roleAt(tgt);
+    if (role === 'ui') return; // ホットバーなどは各ボタン自身が処理する
+    e.preventDefault();
+    // 同じ役割に2本目の指が来たら無視する
+    for (const f of this.fingers.values()) if (f.role === role && role !== 'look') return;
+    if (role === 'look') for (const f of this.fingers.values()) if (f.role === 'look') return;
+    const f: Finger = { role, dir, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, startT: performance.now(), state: 'pending', timer: null };
+    this.fingers.set(e.pointerId, f);
+    try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* 無視 */ }
+    if (role === 'look') {
+      f.timer = window.setTimeout(() => {
+        if (f.state === 'pending') {
+          f.state = 'hold';
+          this.cb.holdStart(f.lastX, f.lastY);
+        }
+      }, T.holdMs);
+    } else if (role === 'move') {
+      this.setDir(dir!, true);
+    } else if (role === 'jump') {
+      this.jump = true;
+    } else if (role === 'sneak') {
+      this.sneakToggled = !this.sneakToggled;
+      this.sneak = this.sneakToggled;
+      this.sneakBtn.classList.toggle('on', this.sneak);
+    }
+  }
+
+  private setDir(dir: string, on: boolean) {
+    const v = on ? 1 : 0;
+    if (dir === 'up' || dir === 'upleft' || dir === 'upright') {
+      if (on) {
+        const now = performance.now();
+        // ▲ を2回すばやく押すと走る（10 の 5章）
+        this.sprint = now - this.lastUpTap < T.doubleTapMs;
+        this.lastUpTap = now;
+      } else this.sprint = false;
+      this.forward = v;
+      this.strafe = dir === 'upleft' ? -v : dir === 'upright' ? v : 0;
+    } else if (dir === 'down') this.forward = -v;
+    else if (dir === 'left') this.strafe = -v;
+    else if (dir === 'right') this.strafe = v;
+    this.dpad.querySelectorAll('[data-dir]').forEach((el) => el.classList.toggle('on', on && (el as HTMLElement).dataset.dir === dir));
+  }
+
+  private move(e: PointerEvent) {
+    const f = this.fingers.get(e.pointerId);
+    if (!f) return;
+    e.preventDefault();
+    const dx = e.clientX - f.lastX;
+    const dy = e.clientY - f.lastY;
+    f.lastX = e.clientX;
+    f.lastY = e.clientY;
+    if (f.role === 'move') {
+      // 十字キーの上で指をすべらせたら、方向を切り替える
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('#dpad [data-dir]') as HTMLElement | null;
+      const nd = el?.dataset.dir;
+      if (nd && nd !== f.dir && nd !== 'sneak') {
+        this.setDir(f.dir!, false);
+        f.dir = nd;
+        this.setDir(nd, true);
+      }
+      return;
+    }
+    if (f.role !== 'look') return; // ボタンの指は視点を動かさない
+    if (f.state === 'pending') {
+      if (Math.hypot(e.clientX - f.startX, e.clientY - f.startY) > T.tapMovePx) {
+        f.state = 'look';
+        if (f.timer) clearTimeout(f.timer);
+      }
+    }
+    if (f.state === 'look') this.cb.look(dx, dy);
+    else if (f.state === 'hold') this.cb.holdMove(e.clientX, e.clientY); // 長押し中は狙いだけ動かす
+  }
+
+  private up(e: PointerEvent) {
+    const f = this.fingers.get(e.pointerId);
+    if (!f) return;
+    this.fingers.delete(e.pointerId);
+    if (f.timer) clearTimeout(f.timer);
+    if (f.role === 'look') {
+      // 長押しになる前に離したらタップ（判定の時間は実機で調整）
+      if (f.state === 'pending') this.cb.tap(f.lastX, f.lastY);
+      if (f.state === 'hold') this.cb.holdEnd();
+    } else if (f.role === 'move') this.setDir(f.dir!, false);
+    else if (f.role === 'jump') this.jump = false;
+  }
+
+  /** 電話の着信などで指の情報が途切れたら、その指の操作をすべて止める */
+  private cancel(e: PointerEvent) {
+    const f = this.fingers.get(e.pointerId);
+    if (!f) return;
+    this.fingers.delete(e.pointerId);
+    if (f.timer) clearTimeout(f.timer);
+    if (f.role === 'look' && f.state === 'hold') this.cb.holdEnd();
+    if (f.role === 'move') this.setDir(f.dir!, false);
+    if (f.role === 'jump') this.jump = false;
+  }
+
+  releaseAll() {
+    for (const [id] of this.fingers) this.cancel({ pointerId: id } as PointerEvent);
+    this.forward = this.strafe = 0;
+    this.jump = false;
+  }
+}

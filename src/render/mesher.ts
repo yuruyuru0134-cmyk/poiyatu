@@ -1,0 +1,138 @@
+// メッシュ作成：ブロックの並び → 3D の形（04 技術設計書 3.2）
+// ・隣にブロックがある面は描かない ・角に影（アンビエントオクルージョン）をつける
+import { CHUNK, HEIGHT } from '../core/balance';
+import { AIR, allBlocks, block } from '../core/registry';
+import { tileIndex, tileUV } from './atlas';
+import type { World } from '../world/world';
+
+export interface MeshData {
+  positions: Float32Array;
+  uvs: Float32Array;
+  colors: Float32Array;
+  indices: Uint32Array;
+}
+
+// ブロック番号 → 面ごとのタイル番号 [上, 下, 横]
+const faceTiles: [number, number, number][] = [];
+for (const b of allBlocks()) {
+  const t = b.textures;
+  const side = tileIndex(t.side ?? t.all!);
+  faceTiles[b.id] = [tileIndex(t.top ?? t.all ?? t.side!), tileIndex(t.bottom ?? t.all ?? t.side!), side];
+}
+const WATER = allBlocks().find((b) => b.key === 'water')!.id;
+
+// 6方向の面：法線、4つの角、面の明るさ（向きで変える）
+const FACES = [
+  { n: [1, 0, 0], c: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], shade: 0.8, tile: 2 },
+  { n: [-1, 0, 0], c: [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]], shade: 0.8, tile: 2 },
+  { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], shade: 1.0, tile: 0 },
+  { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], shade: 0.5, tile: 1 },
+  { n: [0, 0, 1], c: [[1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]], shade: 0.65, tile: 2 },
+  { n: [0, 0, -1], c: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]], shade: 0.65, tile: 2 },
+] as const;
+// 横の面は v（上下）の向きを合わせる：角0=下、角1=上
+const UVCORNER = [[0, 0], [0, 1], [1, 1], [1, 0]];
+
+const P = CHUNK + 2; // 隣の1列も含めた幅
+
+/** 隣のチャンクの1列も含めて、一度に配列へ写す（毎回 World に聞くと遅いため） */
+function padded(world: World, cx: number, cz: number): Uint8Array {
+  const out = new Uint8Array(P * P * HEIGHT);
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = world.getChunk(cx + dx, cz + dz);
+      if (!c) continue;
+      const x0 = dx < 0 ? CHUNK - 1 : 0, x1 = dx > 0 ? 0 : CHUNK - 1;
+      const z0 = dz < 0 ? CHUNK - 1 : 0, z1 = dz > 0 ? 0 : CHUNK - 1;
+      for (let y = 0; y < HEIGHT; y++)
+        for (let lz = z0; lz <= z1; lz++)
+          for (let lx = x0; lx <= x1; lx++) {
+            const px = lx + dx * CHUNK + 1;
+            const pz = lz + dz * CHUNK + 1;
+            out[(y * P + pz) * P + px] = c.blocks[(y * CHUNK + lz) * CHUNK + lx];
+          }
+    }
+  return out;
+}
+
+export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: MeshData; water: MeshData } {
+  const vox = padded(world, cx, cz);
+  const at = (x: number, y: number, z: number) => (y < 0 || y >= HEIGHT ? AIR : vox[(y * P + (z + 1)) * P + (x + 1)]);
+  const occ = (x: number, y: number, z: number) => {
+    const id = at(x, y, z);
+    if (id === AIR) return 0;
+    const b = block(id);
+    return b && b.solid && !b.transparent ? 1 : 0;
+  };
+
+  const out = { opaque: newBuf(), water: newBuf() };
+
+  for (let y = 0; y < HEIGHT; y++)
+    for (let z = 0; z < CHUNK; z++)
+      for (let x = 0; x < CHUNK; x++) {
+        const id = at(x, y, z);
+        if (id === AIR) continue;
+        const def = block(id);
+        if (!def) continue;
+        const isWater = id === WATER;
+        const buf = isWater ? out.water : out.opaque;
+        for (const f of FACES) {
+          const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
+          const nid = at(nx, ny, nz);
+          if (nid === id && def.transparent) continue; // 同じ透明ブロック同士の間は描かない
+          if (nid !== AIR) {
+            const nd = block(nid);
+            if (nd && !nd.transparent) continue; // 隣が中身の詰まったブロックなら見えない
+            if (isWater && nid !== AIR && !nd?.transparent) continue;
+          }
+          if (isWater && f.n[1] !== 1 && nid !== AIR) continue;
+          const tile = faceTiles[id][f.tile];
+          const [u0, v0, u1, v1] = tileUV(tile);
+          const base = buf.pos.length / 3;
+          const aos: number[] = [];
+          for (let k = 0; k < 4; k++) {
+            const c = f.c[k];
+            const vx = x + c[0], vy = y + c[1], vz = z + c[2];
+            buf.pos.push(cx * CHUNK + vx, isWater && f.n[1] === 1 ? vy - 0.1 : vy, cz * CHUNK + vz);
+            const uv = UVCORNER[k];
+            buf.uv.push(uv[0] ? u1 : u0, uv[1] ? v1 : v0);
+            // 角の影：その角に接する3つのマスを調べる
+            let ao = 3;
+            if (!def.transparent) {
+              const a = f.n.map((v, i) => (v !== 0 ? 0 : c[i] === 1 ? 1 : -1));
+              const ax = [0, 1, 2].filter((i) => f.n[i] === 0);
+              const s1 = [nx, ny, nz];
+              const s2 = [nx, ny, nz];
+              const cr = [nx, ny, nz];
+              s1[ax[0]] += a[ax[0]];
+              s2[ax[1]] += a[ax[1]];
+              cr[ax[0]] += a[ax[0]];
+              cr[ax[1]] += a[ax[1]];
+              const o1 = occ(s1[0], s1[1], s1[2]);
+              const o2 = occ(s2[0], s2[1], s2[2]);
+              const o3 = occ(cr[0], cr[1], cr[2]);
+              ao = o1 && o2 ? 0 : 3 - (o1 + o2 + o3);
+            }
+            aos.push(ao);
+            const l = f.shade * (0.55 + 0.15 * ao);
+            buf.col.push(l, l, l);
+          }
+          // 影の向きで四角の分け方を変えると、すじが出にくい
+          if (aos[0] + aos[2] > aos[1] + aos[3]) buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          else buf.idx.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+        }
+      }
+  return { opaque: finish(out.opaque), water: finish(out.water) };
+}
+
+function newBuf() {
+  return { pos: [] as number[], uv: [] as number[], col: [] as number[], idx: [] as number[] };
+}
+function finish(b: ReturnType<typeof newBuf>): MeshData {
+  return {
+    positions: new Float32Array(b.pos),
+    uvs: new Float32Array(b.uv),
+    colors: new Float32Array(b.col),
+    indices: new Uint32Array(b.idx),
+  };
+}

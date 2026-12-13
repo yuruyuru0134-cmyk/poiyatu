@@ -1,0 +1,394 @@
+// ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
+import * as THREE from 'three';
+import { B, CHUNK, TPS } from './core/balance';
+import { AIR, block, blockId, item } from './core/registry';
+import { rngFor, randInt } from './core/rng';
+import { t } from './core/i18n';
+import { World } from './world/world';
+import { chunkKey } from './world/chunk';
+import { hutOrigins } from './world/structures';
+import { Renderer } from './render/renderer';
+import { Effects } from './render/effects';
+import { Player } from './entity/player';
+import { Entities, type PrimedBomb } from './entity/entities';
+import { TouchInput } from './input/touch';
+import { progressPerTick } from './gameplay/breaking';
+import { computeExplosion } from './gameplay/explosion';
+import { Sfx } from './audio/sfx';
+import { Hud, type Slot } from './ui/hud';
+
+const WATER = blockId('water');
+const SAND = blockId('sand');
+const GRAVEL = blockId('gravel');
+
+interface QueuedBlast { blocks: [number, number, number][]; power: number; cx: number; cy: number; cz: number; done: number; broken: { id: number; x: number; y: number; z: number }[] }
+
+export class Game {
+  world: World;
+  renderer: Renderer;
+  effects: Effects;
+  player = new Player();
+  entities: Entities;
+  input: TouchInput;
+  sfx = new Sfx();
+  hud: Hud;
+  slots: Slot[] = [
+    { key: 'iron_pickaxe', count: 1, dur: 250 },
+    { key: 'iron_hammer', count: 1, dur: 500 },
+    { key: 'igniter', count: 1, dur: 64 },
+    { key: 'bomb_small', count: Infinity },
+    { key: 'bomb', count: Infinity },
+    { key: 'bomb_big', count: Infinity },
+    { key: 'planks', count: Infinity },
+    { key: 'cobblestone', count: Infinity },
+    { key: 'glass', count: Infinity },
+  ];
+  selected = 0;
+  picked = new Map<string, number>();
+  paused = false;
+  tickCount = 0;
+  private acc = 0;
+  private last = performance.now();
+  private raycaster = new THREE.Raycaster();
+  private hold: { x: number; y: number } | null = null;
+  private breaking: { x: number; y: number; z: number; progress: number } | null = null;
+  private breakDelay = 0;
+  private blasts: QueuedBlast[] = [];
+  private fpsFrames = 0;
+  private fpsTime = 0;
+  fps = 0;
+  private lowFpsTime = 0;
+
+  constructor(private canvas: HTMLCanvasElement, readonly seed: string) {
+    this.world = new World(seed);
+    this.renderer = new Renderer(canvas);
+    this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
+    this.entities = new Entities(this.renderer);
+    this.hud = new Hud(this);
+    this.input = new TouchInput(canvas, {
+      tap: (x, y) => this.use(x, y),
+      holdStart: (x, y) => { this.hold = { x, y }; },
+      holdMove: (x, y) => { this.hold = { x, y }; },
+      holdEnd: () => { this.hold = null; this.breaking = null; this.renderer.hideTarget(); },
+      look: (dx, dy) => this.look(dx, dy),
+      selectSlot: (i) => this.select(i),
+      openInventory: () => this.hud.toggleInventory(),
+      pause: () => this.hud.togglePause(),
+    });
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+    // 別アプリに切り替えたら一時停止（04 の 4章）
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { this.input.releaseAll(); if (!this.paused) this.hud.togglePause(); }
+    });
+  }
+
+  resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.renderer.resize(w, h);
+  }
+
+  /** 最初の読み込み：スポーン周りのチャンクを作る */
+  async load(progress: (p: number) => void) {
+    const R = B.world.renderDistance;
+    const list: [number, number][] = [];
+    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) list.push([dx, dz]);
+    list.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+    for (let i = 0; i < list.length; i++) {
+      this.world.ensureChunk(list[i][0], list[i][1]);
+      if (i % 6 === 0) { progress(i / list.length * 0.6); await new Promise((r) => setTimeout(r)); }
+    }
+    // スポーン地点：小屋があれば入口の前、無ければ原点付近の地面の上（09 の 5章）
+    const hut = hutOrigins.get('0,0');
+    if (hut) { this.player.x = hut[0] + 3.5; this.player.z = hut[2] - 2.5; this.player.yaw = Math.PI; }
+    else { this.player.x = 8.5; this.player.z = 8.5; }
+    this.player.y = this.world.surfaceY(Math.floor(this.player.x), Math.floor(this.player.z)) + 1;
+    this.player.pitch = -0.15;
+    this.updateCamera(0);
+    let n = 0;
+    while (this.renderer.updateChunks(this.world, 8) > 0) {
+      n += 8;
+      progress(0.6 + Math.min(0.4, (n / list.length) * 0.4));
+      await new Promise((r) => setTimeout(r));
+    }
+    progress(1);
+  }
+
+  start() {
+    this.last = performance.now();
+    const loop = () => {
+      requestAnimationFrame(loop);
+      this.frame();
+    };
+    requestAnimationFrame(loop);
+  }
+
+  select(i: number) {
+    if (i < 0 || i >= this.slots.length) return;
+    this.selected = i;
+    this.breaking = null;
+    this.hud.renderHotbar();
+  }
+
+  heldKey(): string | null {
+    const s = this.slots[this.selected];
+    return s && s.count > 0 ? s.key : null;
+  }
+
+  private look(dx: number, dy: number) {
+    const k = (B.touch.lookDegPerPx * Math.PI) / 180;
+    this.player.yaw -= dx * k;
+    this.player.pitch = Math.max(-1.553, Math.min(1.553, this.player.pitch - dy * k)); // ±89°
+  }
+
+  /** 画面の点から伸ばした線で狙う（タップで操作モード） */
+  private pick(sx: number, sy: number) {
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const d = this.raycaster.ray.direction;
+    const o = this.renderer.camera.position;
+    return this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, B.player.reach);
+  }
+
+  /** タップ：置く・使う（爆弾に着火） */
+  private use(sx: number, sy: number) {
+    if (this.paused) return;
+    this.sfx.resume();
+    const hit = this.pick(sx, sy);
+    if (!hit) return;
+    const key = this.heldKey();
+    const def = key ? item(key) : undefined;
+    const target = block(hit.id);
+    // 着火具を持って爆弾をタップ → 着火（13 の 4.2）
+    if (def?.igniter && target?.explosive) {
+      this.world.set(hit.x, hit.y, hit.z, AIR);
+      this.entities.ignite(hit.id, hit.x, hit.y, hit.z, target.explosive.fuseTicks);
+      this.sfx.fuse();
+      this.wearTool(1);
+      return;
+    }
+    if (def?.placeBlock) {
+      const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
+      const cur = this.world.get(px, py, pz);
+      if (cur !== AIR && cur !== WATER) return;
+      if (this.player.overlapsBlock(px, py, pz)) return; // 自分の体と重なる場所には置けない
+      this.world.set(px, py, pz, blockId(def.placeBlock));
+      this.sfx.place();
+    }
+  }
+
+  private wearTool(n: number) {
+    const s = this.slots[this.selected];
+    if (s.dur === undefined) return;
+    s.dur -= n;
+    if (s.dur <= 0) {
+      s.count = 0;
+      this.hud.toast(`${item(s.key)?.name ?? s.key} が壊れた`);
+    }
+    this.hud.renderHotbar();
+  }
+
+  /** 1個（ハンマーなら 3×3）壊す。落とし物を出し、まわりへの影響を処理する（13 の 2.3） */
+  private breakAt(x: number, y: number, z: number, nx: number, ny: number, nz: number) {
+    const key = this.heldKey();
+    const def = key ? item(key) : undefined;
+    const center = this.world.get(x, y, z);
+    const cdef = block(center);
+    if (!cdef) return;
+    const cells: [number, number, number][] = [[x, y, z]];
+    if (def?.tool?.area && !this.player.sneaking) {
+      // 狙った面に平行な 3×3。狙った1マスより硬いものは壊さない
+      cells.length = 0;
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++) {
+          const p: [number, number, number] = nx !== 0 ? [x, y + a, z + b] : ny !== 0 ? [x + a, y, z + b] : [x + a, y + b, z];
+          const id = this.world.get(p[0], p[1], p[2]);
+          const d = block(id);
+          if (id === AIR || !d || d.hardness < 0 || d.hardness > cdef.hardness || id === WATER) continue;
+          cells.push(p);
+        }
+    }
+    let broken = 0;
+    for (const [bx, by, bz] of cells) {
+      const id = this.world.get(bx, by, bz);
+      const d = block(id);
+      if (!d || id === AIR) continue;
+      this.world.set(bx, by, bz, AIR);
+      this.effects.blockBreak(id, bx, by, bz);
+      for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+      broken++;
+      this.afterRemoved(bx, by, bz);
+    }
+    if (broken) this.sfx.breakBlock();
+    if (def?.tool && def.tool.type !== 'none') this.wearTool(broken);
+  }
+
+  /** ブロックが消えたあと：上の砂・砂利を落とす（試作版：一気に下まで落とす） */
+  private afterRemoved(x: number, y: number, z: number) {
+    let yy = y + 1;
+    while (true) {
+      const id = this.world.get(x, yy, z);
+      if (id !== SAND && id !== GRAVEL) break;
+      let ty = yy - 1;
+      while (ty > 0 && (this.world.get(x, ty - 1, z) === AIR || this.world.get(x, ty - 1, z) === WATER)) ty--;
+      if (this.world.get(x, ty, z) !== AIR && this.world.get(x, ty, z) !== WATER) break;
+      this.world.set(x, yy, z, AIR);
+      this.world.set(x, ty, z, id);
+      yy++;
+    }
+  }
+
+  private explode(b: PrimedBomb) {
+    const r = rngFor(this.seed, 'boom', this.tickCount, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+    const cy = b.y + 0.5;
+    const blocks = computeExplosion(this.world, b.x, cy, b.z, b.power, r, WATER);
+    this.blasts.push({ blocks, power: b.power, cx: b.x, cy, cz: b.z, done: 0, broken: [] });
+    const p = this.player;
+    const dist = Math.hypot(p.x - b.x, p.y + 0.9 - cy, p.z - b.z);
+    this.sfx.explosion(b.power, dist);
+    this.effects.explosion(b.x, cy, b.z, b.power, dist);
+    // 吹き飛ばし（ダメージは M4 で体力と一緒に入れる）
+    const radius = b.power * 2;
+    if (dist < radius) {
+      const f = (1 - dist / radius) * b.power * 3 * B.explosion.knockback;
+      const l = dist || 1;
+      p.push(((p.x - b.x) / l) * f, Math.max(2, ((p.y + 0.9 - cy) / l) * f + 3), ((p.z - b.z) / l) * f);
+    }
+    // 近くの落とし物と着火済みの爆弾も飛ばす
+    for (const it of this.entities.items) {
+      const d = Math.hypot(it.x - b.x, it.y - cy, it.z - b.z);
+      if (d < radius) { const f = (1 - d / radius) * 8; it.vx += ((it.x - b.x) / (d || 1)) * f; it.vy += f * 0.6; it.vz += ((it.z - b.z) / (d || 1)) * f; }
+    }
+  }
+
+  /** 爆発で壊れるブロックを、1ティックに上限まで処理する（13 の 4.5） */
+  private processBlasts() {
+    let budget = B.explosion.blocksPerTick;
+    while (budget > 0 && this.blasts.length) {
+      const q = this.blasts[0];
+      const r = rngFor(this.seed, 'chain', this.tickCount, q.done);
+      while (budget > 0 && q.done < q.blocks.length) {
+        const [x, y, z] = q.blocks[q.done++];
+        budget--;
+        const id = this.world.get(x, y, z);
+        if (id === AIR || id === WATER) continue;
+        const d = block(id);
+        if (!d) continue;
+        this.world.set(x, y, z, AIR);
+        q.broken.push({ id, x, y, z });
+        if (d.explosive) {
+          // 誘爆：導火線は 0.5〜1.5秒のランダム（13 の 4.2）
+          this.entities.ignite(id, x, y, z, randInt(r, B.explosion.chainFuseMin, B.explosion.chainFuseMax));
+          continue;
+        }
+        // 爆発で壊れたブロックは全部落とす（13 の 1章）
+        for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, x + 0.5, y + 0.5, z + 0.5, 1.5);
+      }
+      if (q.done >= q.blocks.length) {
+        this.effects.explosionDebris(q.broken, q.cx, q.cy, q.cz, q.power);
+        for (const b of q.broken) this.afterRemoved(b.x, b.y, b.z);
+        this.blasts.shift();
+      }
+    }
+  }
+
+  private tick() {
+    this.tickCount++;
+    const p = this.player;
+    const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count) => {
+      this.picked.set(key, (this.picked.get(key) ?? 0) + count);
+      this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count }));
+      this.hud.renderInventory();
+    });
+    for (const b of boom) this.explode(b);
+    this.processBlasts();
+
+    // 長押し中：狙ったブロックを壊し続ける（13 の 2.1、2.2）
+    if (this.breakDelay > 0) this.breakDelay--;
+    if (this.hold && this.breakDelay === 0) {
+      const hit = this.pick(this.hold.x, this.hold.y);
+      if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }
+      if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
+        this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
+      }
+      this.breaking.progress += progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater });
+      if (this.breaking.progress >= 1) {
+        this.breakAt(hit.x, hit.y, hit.z, hit.nx, hit.ny, hit.nz);
+        this.breaking = null;
+        this.breakDelay = B.breaking.delayTicks;
+        this.renderer.hideTarget();
+      } else this.renderer.showTarget(hit.x, hit.y, hit.z, this.breaking.progress);
+    }
+  }
+
+  /** プレイヤーの周りのチャンクを読み込み、遠いものを外す */
+  private streamChunks() {
+    const R = B.world.renderDistance;
+    const pcx = Math.floor(this.player.x / CHUNK);
+    const pcz = Math.floor(this.player.z / CHUNK);
+    let made = 0;
+    outer: for (let r = 0; r <= R + 1; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          if (!this.world.getChunk(pcx + dx, pcz + dz)) {
+            this.world.ensureChunk(pcx + dx, pcz + dz);
+            if (++made >= B.world.chunksPerFrame) break outer;
+          }
+        }
+    for (const c of [...this.world.chunks.values()]) {
+      if (Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) > R + 2 && !c.modified) {
+        this.world.chunks.delete(chunkKey(c.cx, c.cz));
+        this.renderer.removeChunkMesh(chunkKey(c.cx, c.cz));
+      }
+    }
+  }
+
+  private updateCamera(dt: number) {
+    const cam = this.renderer.camera;
+    const [sx, sy] = this.effects.shakeOffset(dt);
+    cam.position.set(this.player.x + sx, this.player.eyeY() + sy, this.player.z);
+    cam.rotation.set(this.player.pitch, this.player.yaw, 0);
+  }
+
+  private frame() {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    // fps の計測と、重いときの解像度の自動調整（04 の 4章）
+    this.fpsFrames++;
+    this.fpsTime += dt;
+    if (this.fpsTime >= 1) {
+      this.fps = Math.round(this.fpsFrames / this.fpsTime);
+      this.fpsFrames = 0;
+      this.fpsTime = 0;
+      this.hud.setFps(this.fps);
+      if (this.fps < 26) this.lowFpsTime++; else this.lowFpsTime = 0;
+      if (this.lowFpsTime >= 2 && this.renderer.pixelRatio > 0.6) {
+        this.renderer.setPixelRatio(Math.max(0.6, this.renderer.pixelRatio - 0.2));
+        this.effects.quality = Math.max(0.3, this.effects.quality - 0.2);
+        this.lowFpsTime = 0;
+      }
+    }
+    if (!this.paused) {
+      this.acc += dt;
+      while (this.acc >= 1 / TPS) {
+        this.acc -= 1 / TPS;
+        this.tick();
+      }
+      const inp = this.input;
+      this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: inp.sneak, sprint: inp.sprint }, dt);
+      this.effects.update(dt);
+      this.streamChunks();
+    }
+    this.renderer.updateChunks(this.world, B.world.chunksPerFrame);
+    this.updateCamera(dt);
+    this.entities.frame(now / 1000);
+    this.renderer.render();
+  }
+
+  /** テスト・確認用 */
+  debugState() {
+    return { x: this.player.x, y: this.player.y, z: this.player.z, fps: this.fps, chunks: this.world.chunks.size, meshes: this.renderer.meshCount(), items: this.entities.items.length, bombs: this.entities.bombs.length, tick: this.tickCount };
+  }
+}
