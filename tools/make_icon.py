@@ -71,14 +71,15 @@ for i,k in enumerate('ABC'):
     t=Image.open(f'/tmp/cand_{k}.png'); sheet.paste(t,(40+i*296,20))
 sheet.save('/tmp/icon_candidates.png')
 
-# 採用：A。public/ に各サイズを書き出す
+# 採用：C（2026-12-15 に A から変更）。public/ に各サイズを書き出す
 import os
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public'); os.makedirs(out,exist_ok=True)
-bg=bgs['A']
+ADOPT, src = 'C', c
+bg=bgs[ADOPT]
 def full(size,name,pad=0):
     # pad：まわりの余白（マス）。丸く切り抜かれる端末向け（maskable）は内側 80% に収める
     n=32+pad*2
-    base=Image.new('RGBA',(n,n),bg); base.alpha_composite(a,(pad,pad))
+    base=Image.new('RGBA',(n,n),bg); base.alpha_composite(src,(pad,pad))
     base.resize((size,size),Image.NEAREST).save(f'{out}/{name}')
 full(180,'apple-touch-icon.png'); full(192,'icon-192.png'); full(512,'icon-512.png')
 full(512,'icon-maskable-512.png',pad=5)
