@@ -1,0 +1,16 @@
+{
+  "name": "POIYATU（仮）",
+  "short_name": "POIYATU",
+  "description": "スマホ・タブレットで遊べるブロック建築サバイバルゲーム（試作版）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2b2c30",
+  "theme_color": "#2e6e4a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
