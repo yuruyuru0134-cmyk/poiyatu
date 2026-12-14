@@ -1,0 +1,89 @@
+// 保存データの形（08 データ仕様書 5章）。画面や IndexedDB と切り離して、テストできるようにしている
+import type { Slot } from '../ui/hud';
+
+/** 保存形式の版。形を変えたら上げて、古い版を直す処理を足す（08 の 5.2） */
+export const FORMAT_VERSION = 1;
+
+export interface WorldInfo {
+  worldId: string;
+  formatVersion: number;
+  name: string;
+  seed: string;
+  createdAt: string;
+  lastPlayedAt: string;
+  /** 中身を取り出したチェスト（"x,y,z"） */
+  lootedChests: string[];
+}
+
+export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }
+
+export interface PlayerSave {
+  x: number; y: number; z: number; yaw: number; pitch: number;
+  hp: number; air: number;
+  selected: number;
+  /** count が -1 は「いくらでも使える」（JSON は Infinity を保存できないため） */
+  slots: SavedSlot[];
+  picked: [string, number][];
+  spawn: { x: number; y: number; z: number; yaw: number };
+}
+
+export function newWorldId(now = new Date(), rand = Math.random): string {
+  const d = now.toISOString().slice(0, 10).replace(/-/g, '');
+  return `w_${d}_${Math.floor(rand() * 36 ** 4).toString(36).padStart(4, '0')}`;
+}
+
+export function encodeSlots(slots: Slot[]): SavedSlot[] {
+  return slots.map((s) => ({ ...s, count: s.count === Infinity ? -1 : s.count }));
+}
+
+export function decodeSlots(saved: SavedSlot[]): Slot[] {
+  return saved.map((s) => ({ ...s, count: s.count === -1 ? Infinity : s.count }));
+}
+
+/** 読み込んでよい版か。新しすぎる（アプリが古い）ときは壊さずに止める */
+export function versionCheck(v: number): 'ok' | 'too_new' {
+  return v > FORMAT_VERSION ? 'too_new' : 'ok';
+}
+
+// ---- 書き出しファイル（.poiworld）：JSON を gzip で圧縮したもの（08 の 6章） ----
+export interface PoiWorldFile {
+  type: 'poiworld';
+  formatVersion: number;
+  world: WorldInfo;
+  player: PlayerSave | null;
+  /** "cx:cz" → ブロック（base64） */
+  chunks: Record<string, string>;
+}
+
+function toB64(u: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function fromB64(b: string): Uint8Array {
+  const s = atob(b);
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+
+async function pipe(data: Uint8Array, stream: GenericTransformStream): Promise<Uint8Array> {
+  const out = new Blob([data as BlobPart]).stream().pipeThrough(stream as unknown as TransformStream<Uint8Array, Uint8Array>);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+
+export async function encodeFile(world: WorldInfo, player: PlayerSave | null, chunks: Map<string, Uint8Array>): Promise<Uint8Array> {
+  const file: PoiWorldFile = { type: 'poiworld', formatVersion: FORMAT_VERSION, world, player, chunks: {} };
+  for (const [k, v] of chunks) file.chunks[k] = toB64(v);
+  return pipe(new TextEncoder().encode(JSON.stringify(file)), new CompressionStream('gzip'));
+}
+
+export async function decodeFile(data: Uint8Array): Promise<{ world: WorldInfo; player: PlayerSave | null; chunks: Map<string, Uint8Array> }> {
+  const json = new TextDecoder().decode(await pipe(data, new DecompressionStream('gzip')));
+  const f = JSON.parse(json) as PoiWorldFile;
+  if (f.type !== 'poiworld' || !f.world) throw new Error('POIYATU のワールドファイルではありません');
+  if (versionCheck(f.formatVersion) === 'too_new') throw new Error('新しい版で作られたファイルです。アプリを更新してください');
+  const chunks = new Map<string, Uint8Array>();
+  for (const [k, v] of Object.entries(f.chunks)) chunks.set(k, fromB64(v));
+  return { world: f.world, player: f.player, chunks };
+}

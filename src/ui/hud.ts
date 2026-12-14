@@ -61,7 +61,27 @@ export class Hud {
     });
     ctlLabel();
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
-    this.pauseEl.querySelector('[data-act="new"]')!.addEventListener('click', () => { location.hash = ''; location.reload(); });
+    // 保存して終了：保存できたらタイトルに戻る（04 の 5章）
+    this.pauseEl.querySelector('[data-act="quit"]')!.addEventListener('click', async () => {
+      if (await this.game.saveNow()) location.reload();
+    });
+    // ワールドを書き出す（機種変更用の .poiworld ファイル）
+    this.pauseEl.querySelector('[data-act="export"]')!.addEventListener('click', async () => {
+      try {
+        const blob = await this.game.exportFile();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${this.game.info.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.poiworld`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        this.toast(t('save.exported'), 1500);
+      } catch (e) {
+        console.error(e);
+        this.toast(t('save.failed'), 3500);
+      }
+    });
     this.pauseEl.querySelector('[data-act="help"]')!.addEventListener('click', () => {
       const h = this.pauseEl.querySelector('.help') as HTMLElement;
       h.hidden = !h.hidden;
@@ -172,7 +192,7 @@ export class Hud {
     const g = this.game;
     g.paused = !g.paused;
     this.pauseEl.hidden = !g.paused;
-    if (g.paused) g.input.releaseAll();
+    if (g.paused) { g.input.releaseAll(); void g.saveNow(); } // ポーズしたら保存（04 の 5章）
   }
 
   toggleInventory() {

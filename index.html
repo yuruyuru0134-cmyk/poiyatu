@@ -19,8 +19,13 @@
     <section id="title" class="screen">
       <h1 data-t="app.title"></h1>
       <p class="sub" data-t="app.subtitle"></p>
-      <input id="seed" inputmode="numeric" autocomplete="off" />
-      <button id="btn-play" class="btn big" data-t="title.play"></button>
+      <div id="worlds"></div>
+      <div class="row">
+        <input id="seed" inputmode="numeric" autocomplete="off" />
+        <button id="btn-play" class="btn big" data-t="title.play"></button>
+      </div>
+      <button id="btn-import" class="btn small" data-t="title.import"></button>
+      <input id="import-file" type="file" accept=".poiworld,application/gzip" hidden />
       <p class="note">素材はすべてオリジナル。Mojang・Microsoft とは関係のない個人制作です。</p>
     </section>
 
@@ -100,7 +105,8 @@
       <button class="btn" data-act="control"></button>
       <button class="btn" data-act="help" data-t="pause.help"></button>
       <p class="help" data-t="help.body" hidden></p>
-      <button class="btn" data-act="new" data-t="pause.newworld"></button>
+      <button class="btn" data-act="export" data-t="pause.export"></button>
+      <button class="btn" data-act="quit" data-t="pause.quit"></button>
     </section>
 
     <section id="inventory" class="screen dim" hidden>

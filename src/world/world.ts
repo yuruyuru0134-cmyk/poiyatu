@@ -23,6 +23,8 @@ export class World {
   onChange: ((x: number, y: number, z: number, oldId: number, newId: number) => void) | null = null;
   /** チャンクを新しく作ったときに呼ぶ（湧き水を流し始める） */
   onChunkLoaded: ((c: Chunk) => void) | null = null;
+  /** 保存から読み込んだチャンク（"cx:cz" → ブロック） */
+  saved = new Map<string, Uint8Array>();
 
   constructor(readonly seed: string) {
     this.gen = new TerrainGenerator(seed);
@@ -37,6 +39,9 @@ export class World {
     let c = this.chunks.get(k);
     if (!c) {
       c = this.gen.generate(cx, cz);
+      // 保存してあるチャンクは、作り直したあとで保存した中身に置きかえる（04 の 3章：変えたチャンクだけ保存）
+      const saved = this.saved.get(cx + ':' + cz);
+      if (saved && saved.length === c.blocks.length) { c.blocks.set(saved); c.modified = true; }
       this.chunks.set(k, c);
       // 隣のチャンクの境目の面を描き直す
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -69,7 +74,7 @@ export class World {
     const old = c.get(lx, y, lz);
     if (old === id) return;
     c.set(lx, y, lz, id);
-    if (!natural) c.modified = true;
+    if (!natural) { c.modified = true; c.saveDirty = true; }
     c.dirty = true;
     // チャンクの端なら隣も作り直す（13 の 2.3）
     if (lx === 0) this.markDirty(cx - 1, cz);

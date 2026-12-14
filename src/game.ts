@@ -5,6 +5,7 @@ import { AIR, block, blockId, isLiquid, item } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { World } from './world/world';
+import type { Chunk } from './world/chunk';
 import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
 import { Renderer } from './render/renderer';
@@ -19,6 +20,8 @@ import { FluidSim } from './gameplay/fluid';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { Mobs, MOB_NAMES, type Mob } from './entity/mobs';
+import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
+import { loadWorld, saveWorld } from './save/store';
 import { Sfx } from './audio/sfx';
 import { Hud, type Slot } from './ui/hud';
 import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
@@ -88,8 +91,21 @@ export class Game {
   dead = false;
   private spawnPoint = { x: 0, y: 80, z: 0, yaw: 0 };
 
-  constructor(private canvas: HTMLCanvasElement, readonly seed: string, readonly character: CharacterDef) {
-    this.world = new World(seed);
+  readonly seed: string;
+  /** 保存（04 の 5章） */
+  private saving = false;
+  private lastSaveTick = 0;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    readonly info: WorldInfo,
+    readonly character: CharacterDef,
+    private saved: { player: PlayerSave | null; chunks: Map<string, Uint8Array> } | null = null,
+  ) {
+    this.seed = info.seed;
+    this.world = new World(info.seed);
+    if (saved) this.world.saved = saved.chunks;
+    for (const k of info.lootedChests) this.lootedChests.add(k);
     this.water = new WaterFlow(this.world, WATER);
     this.fluid = new FluidSim(this.world, SEA, B.water.flowDelayTicks, (x, y, z) => this.water.opened(x, y, z));
     // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
@@ -173,9 +189,12 @@ export class Game {
   async load(progress: (p: number) => void) {
     const R = B.world.renderDistance;
     const [scx, scz] = this.world.gen.spawnChunk();
+    // 続きから遊ぶときは、前回いた場所のまわりを読み込む
+    const sp = this.saved?.player;
+    const [ccx, ccz] = sp ? [Math.floor(sp.x / CHUNK), Math.floor(sp.z / CHUNK)] : [scx, scz];
     const list: [number, number][] = [];
-    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) list.push([scx + dx, scz + dz]);
-    list.sort((a, b) => Math.hypot(a[0] - scx, a[1] - scz) - Math.hypot(b[0] - scx, b[1] - scz));
+    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) list.push([ccx + dx, ccz + dz]);
+    list.sort((a, b) => Math.hypot(a[0] - ccx, a[1] - ccz) - Math.hypot(b[0] - ccx, b[1] - ccz));
     for (let i = 0; i < list.length; i++) {
       this.world.ensureChunk(list[i][0], list[i][1]);
       if (i % 6 === 0) { progress(i / list.length * 0.6); await new Promise((r) => setTimeout(r)); }
@@ -187,6 +206,7 @@ export class Game {
     this.player.y = this.world.surfaceY(Math.floor(this.player.x), Math.floor(this.player.z)) + 1;
     this.player.pitch = -0.15;
     this.spawnPoint = { x: this.player.x, y: this.player.y, z: this.player.z, yaw: this.player.yaw };
+    if (sp) this.applyPlayer(sp);
     this.updateCamera(0);
     let n = 0;
     while (this.renderer.updateChunks(this.world, 8) > 0) {
@@ -197,7 +217,71 @@ export class Game {
     progress(1);
   }
 
+  private applyPlayer(sp: PlayerSave) {
+    const p = this.player;
+    p.x = sp.x; p.y = sp.y; p.z = sp.z; p.yaw = sp.yaw; p.pitch = sp.pitch;
+    this.spawnPoint = { ...sp.spawn };
+    this.health.reset();
+    if (sp.hp > 0) { this.health.hp = sp.hp; this.health.air = sp.air; } // やられたまま保存されていたら、体力満タンで戻す
+    else { p.x = sp.spawn.x; p.y = sp.spawn.y; p.z = sp.spawn.z; p.yaw = sp.spawn.yaw; }
+    const slots = decodeSlots(sp.slots);
+    if (slots.length === this.slots.length) this.slots = slots;
+    this.selected = Math.min(sp.selected, this.slots.length - 1);
+    this.picked = new Map(sp.picked);
+  }
+
+  private playerSave(): PlayerSave {
+    const p = this.player;
+    return {
+      x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
+      hp: this.health.hp, air: this.health.air,
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [...this.picked],
+      spawn: { ...this.spawnPoint },
+    };
+  }
+
+  /** 保存する（自動保存・ポーズ・別アプリへの切り替え・保存して終了。04 の 5章）。変えたチャンクだけ書く */
+  async saveNow(show = false): Promise<boolean> {
+    if (this.saving) return false;
+    this.saving = true;
+    this.lastSaveTick = this.tickCount;
+    const changed = new Map<string, Uint8Array>();
+    const marked: Chunk[] = [];
+    for (const c of this.world.chunks.values()) {
+      if (!c.saveDirty) continue;
+      changed.set(c.cx + ':' + c.cz, c.blocks.slice());
+      c.saveDirty = false;
+      marked.push(c);
+    }
+    this.info.lastPlayedAt = new Date().toISOString();
+    this.info.lootedChests = [...this.lootedChests];
+    try {
+      await saveWorld(this.info, this.playerSave(), changed);
+      for (const [k, v] of changed) this.world.saved.set(k, v);
+      if (show) this.hud.toast(t('save.done'), 1200);
+      return true;
+    } catch (e) {
+      for (const c of marked) c.saveDirty = true; // 次の保存でもう一度書く
+      console.error(e);
+      this.hud.toast(t('save.failed'), 3500);
+      return false;
+    } finally {
+      this.saving = false;
+    }
+  }
+
+  /** 機種変更用のファイル（.poiworld）を作る（04 の 5章、08 の 6章） */
+  async exportFile(): Promise<Blob> {
+    await this.saveNow();
+    const { player, chunks } = await loadWorld(this.info.worldId);
+    return new Blob([(await encodeFile(this.info, player, chunks)) as BlobPart], { type: 'application/gzip' });
+  }
+
   start() {
+    // 別アプリに切り替えたり画面を閉じたりしたら、止めて保存する
+    const away = () => { if (!this.paused && !this.dead) this.hud.togglePause(); void this.saveNow(); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away(); });
+    window.addEventListener('pagehide', away);
     this.last = performance.now();
     const loop = () => {
       requestAnimationFrame(loop);
@@ -525,6 +609,7 @@ export class Game {
 
   private tick() {
     this.tickCount++;
+    if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
     const p = this.player;
     // 体力：溺れる・落下・自然回復（16 の 2章）
     const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z)));

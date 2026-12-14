@@ -176,3 +176,12 @@ body.crosshair #crosshair, body.crosshair .pad.act { display: flex; }
 .slot.broken { filter: grayscale(1) brightness(0.6); }
 .slot.broken::after { content: '壊'; position: absolute; left: 2px; top: 0; font-size: 12px; color: #ff8a7a; text-shadow: 1px 1px 0 #000; }
 .panel .row.usable { cursor: pointer; background: rgba(91, 191, 58, 0.25); }
+/* タイトルの「続きから遊ぶ」一覧（03 の S-02） */
+#title { overflow-y: auto; justify-content: flex-start; padding-top: 16px; padding-bottom: 16px; }
+#worlds { width: min(560px, 92vw); display: flex; flex-direction: column; gap: 6px; }
+#worlds h2 { margin: 4px 0; font-size: 18px; }
+#worlds .world { display: flex; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.35); padding: 6px 8px; border-radius: 4px; }
+#worlds .winfo { flex: 1; display: flex; flex-direction: column; text-align: left; min-width: 0; }
+#worlds .winfo span { font-size: 12px; opacity: 0.8; }
+#worlds .btn.small { min-width: 76px; }
+#title .row input { min-width: 0; }

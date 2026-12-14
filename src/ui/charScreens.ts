@@ -31,7 +31,7 @@ export function portraitURL(c: CharacterDef): string {
   return cv.toDataURL();
 }
 
-function confirmDialog(text: string): Promise<boolean> {
+export function confirmDialog(text: string): Promise<boolean> {
   const el = $('confirm');
   $('confirm-text').textContent = text;
   el.hidden = false;
@@ -102,7 +102,7 @@ export function chooseCharacter(): Promise<CharacterDef | null> {
   });
 }
 
-function confirmDialogInfo(text: string): Promise<void> {
+export function confirmDialogInfo(text: string): Promise<void> {
   const el = $('confirm');
   const yes = el.querySelector('[data-act="yes"]') as HTMLButtonElement;
   const no = el.querySelector('[data-act="no"]') as HTMLButtonElement;

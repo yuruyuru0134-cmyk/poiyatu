@@ -226,5 +226,9 @@
       "width": 0.8,
       "height": 1.3
     }
+  },
+  "save": {
+    "_note": "04 の 5章",
+    "autoSaveTicks": 600
   }
 }
