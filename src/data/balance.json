@@ -195,7 +195,7 @@
     "maxHostile": 12,
     "despawnDist": 64,
     "zombieShare": 0.6,
-    "attackReach": 4,
+    "attackReach": 5,
     "invulnTicks": 10,
     "toolWear": 2,
     "knockback": 5,

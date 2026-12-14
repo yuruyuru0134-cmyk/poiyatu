@@ -250,8 +250,8 @@ export class Mobs {
     let best: { mob: Mob; dist: number } | null = null;
     for (const m of this.list) {
       const { w, h } = this.size(m.kind);
-      const hw = w / 2 + 0.1; // 少し大きめに当てやすく
-      const min = [m.x - hw, m.y, m.z - hw], max = [m.x + hw, m.y + h, m.z + hw];
+      const hw = w / 2 + 0.25; // 指で狙いやすいように、見た目より大きめ（16 の 5章）
+      const min = [m.x - hw, m.y - 0.1, m.z - hw], max = [m.x + hw, m.y + h + 0.2, m.z + hw];
       const o = [ox, oy, oz], d = [dx, dy, dz];
       let t0 = 0, t1 = maxDist;
       let ok = true;

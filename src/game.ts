@@ -123,8 +123,7 @@ export class Game {
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
       breakButton: (down) => {
-        // 照準が敵に合っていれば攻撃（16 の 5章）
-        if (down && this.tryAttack(window.innerWidth / 2, window.innerHeight / 2)) return;
+        // 照準が敵に合っていれば、押している間ずっと攻撃する（16 の 5章。tick の中で判定）
         this.breakBtn = down;
         if (!down) { this.breaking = null; this.renderer.hideTarget(); }
       },
@@ -245,7 +244,7 @@ export class Game {
   private use(sx: number, sy: number) {
     if (this.paused || this.dead) return;
     this.sfx.resume();
-    if (this.tryAttack(sx, sy)) return;
+    if (this.tryAttack(sx, sy)) return; // 敵をタップしたらブロックは置かない
     const hit = this.pick(sx, sy);
     if (!hit) return;
     this.swing = 0.01;
@@ -463,12 +462,13 @@ export class Game {
     const d = this.raycaster.ray.direction, o = this.renderer.camera.position;
     const p = this.player;
     const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
-    const got = this.mobs.pick(o.x, o.y, o.z, d.x, d.y, d.z, B.mobs.attackReach + camDist);
+    const got = this.mobs.pick(o.x, o.y, o.z, d.x, d.y, d.z, B.mobs.attackReach + camDist + 4);
     if (!got) return false;
     const m = got.mob;
-    if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return false;
     const block = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, got.dist);
     if (block) return false; // 壁の向こうは叩けない
+    // 遠すぎる敵：当たらないが、うっかりブロックを置いたり壊したりしないように操作は使い切る
+    if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return true;
     this.swing = 0.01;
     const key = this.heldKey();
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
@@ -561,6 +561,8 @@ export class Game {
     if (this.breakDelay > 0) this.breakDelay--;
     const aim = this.settings.control === 'crosshair' ? (this.breakBtn ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : null) : this.hold;
     if (aim && this.swing === 0) this.swing = 0.01; // 壊している間は腕を振り続ける
+    // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
+    if (aim && this.tryAttack(aim.x, aim.y)) { this.breaking = null; this.renderer.hideTarget(); return; }
     if (aim && this.breakDelay === 0) {
       const hit = this.pick(aim.x, aim.y);
       if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }
