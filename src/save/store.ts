@@ -118,6 +118,24 @@ function cloud(db: DB, uid: string): SaveStore {
   };
 }
 
+/** 前の版でブラウザの中に保存した世界を、Claude のアカウントへ1回だけ移す（移したらブラウザ側は消す） */
+async function moveLocalToCloud(c: SaveStore) {
+  try {
+    const olds = await local.listWorlds();
+    if (!olds.length) return;
+    const have = new Set((await c.listWorlds()).map((w) => w.worldId));
+    for (const w of olds) {
+      if (!have.has(w.worldId)) {
+        const { player, chunks } = await local.loadWorld(w.worldId);
+        await c.saveWorld(w, player, chunks);
+      }
+      await local.deleteWorld(w.worldId);
+    }
+  } catch (e) {
+    console.warn('ブラウザの中の古い保存を移せませんでした', e);
+  }
+}
+
 type ClaudeRuntime = { use(name: string): Promise<unknown> };
 let chosen: Promise<SaveStore> | null = null;
 
@@ -131,7 +149,11 @@ export function store(): Promise<SaveStore> {
       try {
         const [db, user] = (await Promise.race([Promise.all([rt.use('db'), rt.use('user')]), timeout.then(() => [null, null])])) as [DB | null, { id(): Promise<string | null> } | null];
         const uid = db && user ? await user.id() : null;
-        if (db && uid) return cloud(db, uid);
+        if (db && uid) {
+          const c = cloud(db, uid);
+          await moveLocalToCloud(c);
+          return c;
+        }
       } catch (e) {
         console.warn('db を使えないので、ブラウザの中に保存します', e);
       }
