@@ -21,6 +21,8 @@ export class World {
   readonly gen: TerrainGenerator;
   /** ブロックが変わったときに呼ぶ（描画の作り直し・効果などに使う） */
   onChange: ((x: number, y: number, z: number, oldId: number, newId: number) => void) | null = null;
+  /** チャンクを新しく作ったときに呼ぶ（湧き水を流し始める） */
+  onChunkLoaded: ((c: Chunk) => void) | null = null;
 
   constructor(readonly seed: string) {
     this.gen = new TerrainGenerator(seed);
@@ -41,6 +43,7 @@ export class World {
         const n = this.getChunk(cx + dx, cz + dz);
         if (n) n.dirty = true;
       }
+      this.onChunkLoaded?.(c);
     }
     return c;
   }
@@ -54,7 +57,8 @@ export class World {
     return c.get(x - cx * CHUNK, y, z - cz * CHUNK);
   }
 
-  set(x: number, y: number, z: number, id: number): void {
+  /** natural＝水の流れなど、自然に起きた変化（保存するワールドの変更として数えない） */
+  set(x: number, y: number, z: number, id: number, natural = false): void {
     if (y < 0 || y >= HEIGHT) return;
     const cx = Math.floor(x / CHUNK);
     const cz = Math.floor(z / CHUNK);
@@ -65,7 +69,7 @@ export class World {
     const old = c.get(lx, y, lz);
     if (old === id) return;
     c.set(lx, y, lz, id);
-    c.modified = true;
+    if (!natural) c.modified = true;
     c.dirty = true;
     // チャンクの端なら隣も作り直す（13 の 2.3）
     if (lx === 0) this.markDirty(cx - 1, cz);

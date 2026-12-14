@@ -20,6 +20,8 @@ export interface BlockDef {
   gravity: boolean;
   blastResistance: number;
   explosive?: { power: number; fuseTicks: number };
+  /** 水（15 の 2章）。level 0＝水源、1〜7＝流れる水、falling＝落ちる水 */
+  liquid?: { level: number; falling?: boolean };
 }
 
 export interface ItemDef {
@@ -46,6 +48,7 @@ const items = new Map<string, ItemDef>();
 for (const i of itemsJson as ItemDef[]) items.set(i.key, i);
 // ブロックはすべて、同じ key の「置くためのアイテム」を自動で持つ（08 データ仕様書 2章）
 for (const b of blocks) {
+  if (b.liquid) continue; // 水は持ち物にならない
   if (!items.has(b.key)) items.set(b.key, { key: b.key, name: b.name, maxStack: 64, placeBlock: b.key });
 }
 
@@ -74,3 +77,15 @@ export function isTransparent(id: number): boolean {
 }
 
 export const TIER_RANK: Record<Tier, number> = { none: 0, wood: 1, stone: 2, iron: 3 };
+
+/** 水（水源・流れる水・落ちる水）か */
+export function isLiquid(id: number): boolean {
+  return !!byId[id]?.liquid;
+}
+/** 見た目の水面の高さ（0〜1）。15 の 2章 */
+export function liquidHeight(id: number): number {
+  const l = byId[id]?.liquid;
+  if (!l) return 0;
+  if (l.falling || l.level === 0) return 0.9;
+  return (8 - l.level) / 9;
+}

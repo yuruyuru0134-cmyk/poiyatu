@@ -1,7 +1,7 @@
 // ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
 import * as THREE from 'three';
 import { B, CHUNK, SEA, TPS } from './core/balance';
-import { AIR, block, blockId, item } from './core/registry';
+import { AIR, block, blockId, isLiquid, item } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { World } from './world/world';
@@ -15,6 +15,10 @@ import { TouchInput } from './input/touch';
 import { progressPerTick } from './gameplay/breaking';
 import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
+import { FluidSim } from './gameplay/fluid';
+import { Health, explosionDamage, fallDamage } from './gameplay/health';
+import { rollLoot, type LootEntry } from './gameplay/loot';
+import { Mobs, MOB_NAMES, type Mob } from './entity/mobs';
 import { Sfx } from './audio/sfx';
 import { Hud, type Slot } from './ui/hud';
 import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
@@ -77,22 +81,53 @@ export class Game {
   /** 中身を取り出した宝箱（試作版：チェストの画面ができるまでの仮） */
   private lootedChests = new Set<string>();
   private water: WaterFlow;
+  fluid: FluidSim;
+  health = new Health();
+  mobs: Mobs;
+  /** やられた画面を出している */
+  dead = false;
+  private spawnPoint = { x: 0, y: 80, z: 0, yaw: 0 };
 
   constructor(private canvas: HTMLCanvasElement, readonly seed: string, readonly character: CharacterDef) {
     this.world = new World(seed);
     this.water = new WaterFlow(this.world, WATER);
-    // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）
-    this.world.onChange = (x, y, z, _old, id) => { if (id === AIR) this.water.opened(x, y, z); };
+    this.fluid = new FluidSim(this.world, SEA, B.water.flowDelayTicks, (x, y, z) => this.water.opened(x, y, z));
+    // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
+    this.world.onChange = (x, y, z, _old, id) => {
+      if (id === AIR) this.water.opened(x, y, z);
+      this.fluid.touch(x, y, z);
+    };
+    // チャンクを読み込んだら、湧き水と、隣のチャンクから流れ込んでいる水を流し始める（15 の 6章）
+    this.world.onChunkLoaded = (c) => {
+      for (const [x, y, z] of c.springs) this.fluid.touch(x, y, z);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = this.world.getChunk(c.cx + dx, c.cz + dz);
+        if (!n) continue;
+        for (let i = 0; i < CHUNK; i++) {
+          const lx = dx === 1 ? 0 : dx === -1 ? CHUNK - 1 : i;
+          const lz = dz === 1 ? 0 : dz === -1 ? CHUNK - 1 : i;
+          for (let y = SEA + 1; y < 128; y++) {
+            if (isLiquid(n.get(lx, y, lz))) this.fluid.touch(n.cx * CHUNK + lx, y, n.cz * CHUNK + lz);
+          }
+        }
+      }
+    };
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
+    this.mobs = new Mobs(this.renderer.scene);
     this.avatar = buildCharacter(character);
     this.renderer.scene.add(this.avatar.root);
     this.viewModel = new ViewModel(this.renderer, character);
     this.hud = new Hud(this);
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
-      breakButton: (down) => { this.breakBtn = down; if (!down) { this.breaking = null; this.renderer.hideTarget(); } },
+      breakButton: (down) => {
+        // 照準が敵に合っていれば攻撃（16 の 5章）
+        if (down && this.tryAttack(window.innerWidth / 2, window.innerHeight / 2)) return;
+        this.breakBtn = down;
+        if (!down) { this.breaking = null; this.renderer.hideTarget(); }
+      },
       placeButton: () => this.use(window.innerWidth / 2, window.innerHeight / 2),
       holdStart: (x, y) => { this.hold = { x, y }; },
       holdMove: (x, y) => { this.hold = { x, y }; },
@@ -138,19 +173,21 @@ export class Game {
   /** 最初の読み込み：スポーン周りのチャンクを作る */
   async load(progress: (p: number) => void) {
     const R = B.world.renderDistance;
+    const [scx, scz] = this.world.gen.spawnChunk();
     const list: [number, number][] = [];
-    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) list.push([dx, dz]);
-    list.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+    for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) list.push([scx + dx, scz + dz]);
+    list.sort((a, b) => Math.hypot(a[0] - scx, a[1] - scz) - Math.hypot(b[0] - scx, b[1] - scz));
     for (let i = 0; i < list.length; i++) {
       this.world.ensureChunk(list[i][0], list[i][1]);
       if (i % 6 === 0) { progress(i / list.length * 0.6); await new Promise((r) => setTimeout(r)); }
     }
     // スポーン地点：小屋があれば入口の前、無ければ原点付近の地面の上（09 の 5章）
-    const hut = hutOrigins.get('0,0');
+    const hut = hutOrigins.get(scx + ',' + scz);
     if (hut) { this.player.x = hut[0] + 3.5; this.player.z = hut[2] - 2.5; this.player.yaw = Math.PI; }
-    else { this.player.x = 8.5; this.player.z = 8.5; }
+    else { this.player.x = scx * CHUNK + 8.5; this.player.z = scz * CHUNK + 8.5; }
     this.player.y = this.world.surfaceY(Math.floor(this.player.x), Math.floor(this.player.z)) + 1;
     this.player.pitch = -0.15;
+    this.spawnPoint = { x: this.player.x, y: this.player.y, z: this.player.z, yaw: this.player.yaw };
     this.updateCamera(0);
     let n = 0;
     while (this.renderer.updateChunks(this.world, 8) > 0) {
@@ -206,8 +243,9 @@ export class Game {
 
   /** タップ：置く・使う（爆弾に着火） */
   private use(sx: number, sy: number) {
-    if (this.paused) return;
+    if (this.paused || this.dead) return;
     this.sfx.resume();
+    if (this.tryAttack(sx, sy)) return;
     const hit = this.pick(sx, sy);
     if (!hit) return;
     this.swing = 0.01;
@@ -242,7 +280,7 @@ export class Game {
     if (def?.placeBlock) {
       const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
       const cur = this.world.get(px, py, pz);
-      if (cur !== AIR && cur !== WATER) return;
+      if (cur !== AIR && !isLiquid(cur)) return;
       if (this.player.overlapsBlock(px, py, pz)) return; // 自分の体と重なる場所には置けない
       this.world.set(px, py, pz, blockId(def.placeBlock));
       this.sfx.place();
@@ -316,7 +354,7 @@ export class Game {
           const p: [number, number, number] = nx !== 0 ? [x, y + a, z + b] : ny !== 0 ? [x + a, y, z + b] : [x + a, y + b, z];
           const id = this.world.get(p[0], p[1], p[2]);
           const d = block(id);
-          if (id === AIR || !d || d.hardness < 0 || d.hardness > cdef.hardness || id === WATER) continue;
+          if (id === AIR || !d || d.hardness < 0 || d.hardness > cdef.hardness || isLiquid(id)) continue;
           cells.push(p);
         }
     }
@@ -342,8 +380,8 @@ export class Game {
       const id = this.world.get(x, yy, z);
       if (id !== SAND && id !== GRAVEL) break;
       let ty = yy - 1;
-      while (ty > 0 && (this.world.get(x, ty - 1, z) === AIR || this.world.get(x, ty - 1, z) === WATER)) ty--;
-      if (this.world.get(x, ty, z) !== AIR && this.world.get(x, ty, z) !== WATER) break;
+      while (ty > 0 && (this.world.get(x, ty - 1, z) === AIR || isLiquid(this.world.get(x, ty - 1, z)))) ty--;
+      if (this.world.get(x, ty, z) !== AIR && !isLiquid(this.world.get(x, ty, z))) break;
       this.world.set(x, yy, z, AIR);
       this.world.set(x, ty, z, id);
       yy++;
@@ -351,26 +389,107 @@ export class Game {
   }
 
   private explode(b: PrimedBomb) {
-    const r = rngFor(this.seed, 'boom', this.tickCount, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
-    const cy = b.y + 0.5;
-    const blocks = computeExplosion(this.world, b.x, cy, b.z, b.power, r, WATER);
-    this.blasts.push({ blocks, power: b.power, cx: b.x, cy, cz: b.z, done: 0, broken: [] });
+    this.explodeAt(b.x, b.y + 0.5, b.z, b.power, '爆弾の爆発', true);
+  }
+
+  /** 爆発（13 の 4章）。地形を壊し、プレイヤーと敵にダメージを与え、吹き飛ばす（16 の 2章） */
+  explodeAt(x: number, cy: number, z: number, power: number, cause: string, breakTerrain: boolean) {
+    if (breakTerrain) {
+      const r = rngFor(this.seed, 'boom', this.tickCount, Math.floor(x), Math.floor(cy), Math.floor(z));
+      const blocks = computeExplosion(this.world, x, cy, z, power, r, WATER);
+      this.blasts.push({ blocks, power, cx: x, cy, cz: z, done: 0, broken: [] });
+    }
     const p = this.player;
-    const dist = Math.hypot(p.x - b.x, p.y + 0.9 - cy, p.z - b.z);
-    this.sfx.explosion(b.power, dist);
-    this.effects.explosion(b.x, cy, b.z, b.power, dist);
-    // 吹き飛ばし（ダメージは M4 で体力と一緒に入れる）
-    const radius = b.power * 2;
+    const dist = Math.hypot(p.x - x, p.y + 0.9 - cy, p.z - z);
+    this.sfx.explosion(power, dist);
+    this.effects.explosion(x, cy, z, power, dist);
+    const radius = power * 2;
     if (dist < radius) {
-      const f = (1 - dist / radius) * b.power * 3 * B.explosion.knockback;
+      const f = (1 - dist / radius) * power * 3 * B.explosion.knockback;
       const l = dist || 1;
-      p.push(((p.x - b.x) / l) * f, Math.max(2, ((p.y + 0.9 - cy) / l) * f + 3), ((p.z - b.z) / l) * f);
+      p.push(((p.x - x) / l) * f, Math.max(2, ((p.y + 0.9 - cy) / l) * f + 3), ((p.z - z) / l) * f);
+      this.hurtPlayer(explosionDamage(Math.hypot(p.x - x, p.y - cy, p.z - z), power), cause);
     }
-    // 近くの落とし物と着火済みの爆弾も飛ばす
+    // 敵にもダメージ（爆弾で敵を倒せる）
+    for (const m of [...this.mobs.list]) {
+      const d = Math.hypot(m.x - x, m.y - cy, m.z - z);
+      if (d >= radius) continue;
+      m.invuln = 0;
+      if (this.mobs.hurt(m, explosionDamage(d, power), x, z, (1 - d / radius) * power * 3)) this.killMob(m);
+    }
+    // 近くの落とし物も飛ばす
     for (const it of this.entities.items) {
-      const d = Math.hypot(it.x - b.x, it.y - cy, it.z - b.z);
-      if (d < radius) { const f = (1 - d / radius) * 8; it.vx += ((it.x - b.x) / (d || 1)) * f; it.vy += f * 0.6; it.vz += ((it.z - b.z) / (d || 1)) * f; }
+      const d = Math.hypot(it.x - x, it.y - cy, it.z - z);
+      if (d < radius) { const f = (1 - d / radius) * 8; it.vx += ((it.x - x) / (d || 1)) * f; it.vy += f * 0.6; it.vz += ((it.z - z) / (d || 1)) * f; }
     }
+  }
+
+  /** プレイヤーがダメージを受ける（16 の 2章） */
+  hurtPlayer(n: number, cause: string) {
+    if (this.dead || !this.health.damage(n, cause)) return;
+    this.sfx.hurt();
+    this.hud.hurt();
+    if (this.health.dead) this.die();
+  }
+
+  private die() {
+    this.dead = true;
+    this.input.releaseAll();
+    this.hold = null;
+    this.breakBtn = false;
+    this.breaking = null;
+    this.hud.showDeath(this.health.cause);
+  }
+
+  /** リスポーン：小屋の前に戻る。試作版は持ち物をそのまま持って戻る（16 の 2章） */
+  respawn() {
+    const p = this.player;
+    const s = this.spawnPoint;
+    p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = -0.15;
+    p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.landedFall = 0;
+    this.health.reset();
+    // 戻った場所のすぐ近くの敵は消す（戻った瞬間にまたやられないように）
+    for (const m of [...this.mobs.list]) if (Math.hypot(m.x - s.x, m.z - s.z) < 16) this.mobs.remove(m);
+    this.dead = false;
+    this.hud.hideDeath();
+    this.hud.renderStatus();
+  }
+
+  /** 画面の点の先に敵がいれば攻撃する（16 の 5章）。攻撃したら true */
+  private tryAttack(sx: number, sy: number): boolean {
+    if (this.paused || this.dead) return false;
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const d = this.raycaster.ray.direction, o = this.renderer.camera.position;
+    const p = this.player;
+    const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
+    const got = this.mobs.pick(o.x, o.y, o.z, d.x, d.y, d.z, B.mobs.attackReach + camDist);
+    if (!got) return false;
+    const m = got.mob;
+    if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return false;
+    const block = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, got.dist);
+    if (block) return false; // 壁の向こうは叩けない
+    this.swing = 0.01;
+    const key = this.heldKey();
+    const dmgTable = B.mobs.attackDamage as Record<string, number>;
+    const dmg = (key ? dmgTable[key] : undefined) ?? dmgTable.none;
+    if (m.invuln > 0) return true;
+    this.sfx.hit();
+    const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback);
+    if (key && item(key)?.tool && item(key)!.tool!.type !== 'none') this.wearTool(B.mobs.toolWear);
+    if (dead) this.killMob(m);
+    return true;
+  }
+
+  /** 敵が倒れた：ランダムでアイテムを落とす（必ず1個以上。16 の 6章） */
+  private killMob(m: Mob) {
+    if (!this.mobs.list.includes(m)) return;
+    const table = (B.loot as unknown as Record<string, LootEntry[]>)[m.kind];
+    for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
+    this.effects.poof(m.x, m.y, m.z, m.kind === 'zombie' ? 0x8a7a9c : 0xd8402e);
+    this.sfx.mobDeath();
+    this.hud.toast(`${MOB_NAMES[m.kind]}をたおした`, 1200);
+    this.mobs.remove(m);
   }
 
   /** 爆発で壊れるブロックを、1ティックに上限まで処理する（13 の 4.5） */
@@ -383,7 +502,7 @@ export class Game {
         const [x, y, z] = q.blocks[q.done++];
         budget--;
         const id = this.world.get(x, y, z);
-        if (id === AIR || id === WATER) continue;
+        if (id === AIR || isLiquid(id)) continue;
         const d = block(id);
         if (!d) continue;
         this.world.set(x, y, z, AIR);
@@ -407,6 +526,27 @@ export class Game {
   private tick() {
     this.tickCount++;
     const p = this.player;
+    // 体力：溺れる・落下・自然回復（16 の 2章）
+    const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z)));
+    const before = this.health.hp;
+    const drown = this.health.tick(headIn);
+    if (drown) { this.sfx.hurt(); this.hud.hurt(); if (this.health.dead) this.die(); }
+    if (p.landedFall > 0) {
+      const d = p.inWater ? 0 : fallDamage(p.landedFall);
+      p.landedFall = 0;
+      if (d > 0) this.hurtPlayer(d, '高い所から落ちた');
+    }
+    if (before !== this.health.hp || this.tickCount % 2 === 0) this.hud.renderStatus(); // 変わっていなければ描き直さない（hud 側で判定）
+    // 敵（16 の 3〜4章）
+    this.mobs.trySpawn(this.world, p.x, p.z, Math.random);
+    this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
+      hitPlayer: (m, dmg) => {
+        const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
+        if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
+        this.hurtPlayer(dmg, `${MOB_NAMES[m.kind]}に襲われた`);
+      },
+      explode: (m) => this.explodeAt(m.x, m.y + 0.6, m.z, B.mobs.bomb_mushroom.power, 'ボムキノコの爆発', B.mobs.mobExplosionBreaksTerrain),
+    });
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count) => {
       this.picked.set(key, (this.picked.get(key) ?? 0) + count);
       this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count }));
@@ -415,6 +555,7 @@ export class Game {
     for (const b of boom) this.explode(b);
     this.processBlasts();
     this.water.step(B.water.flowPerTick);
+    this.fluid.step(B.water.flowChecksPerTick);
 
     // 長押し中：狙ったブロックを壊し続ける（13 の 2.1、2.2）
     if (this.breakDelay > 0) this.breakDelay--;
@@ -541,7 +682,7 @@ export class Game {
         this.lowFpsTime = 0;
       }
     }
-    if (!this.paused) {
+    if (!this.paused && !this.dead) {
       this.acc += dt;
       while (this.acc >= 1 / TPS) {
         this.acc -= 1 / TPS;
@@ -556,12 +697,13 @@ export class Game {
     this.updateAnimation(dt);
     this.updateCamera(dt);
     this.entities.frame(now / 1000);
+    this.mobs.frame(Math.min(1, this.acc * TPS), now / 1000);
     this.renderer.render();
     if (this.settings.view === 'first') this.viewModel.render();
   }
 
   /** テスト・確認用 */
   debugState() {
-    return { x: this.player.x, y: this.player.y, z: this.player.z, fps: this.fps, chunks: this.world.chunks.size, meshes: this.renderer.meshCount(), items: this.entities.items.length, bombs: this.entities.bombs.length, tick: this.tickCount };
+    return { x: this.player.x, y: this.player.y, z: this.player.z, fps: this.fps, chunks: this.world.chunks.size, meshes: this.renderer.meshCount(), items: this.entities.items.length, bombs: this.entities.bombs.length, tick: this.tickCount, hp: this.health.hp, air: this.health.air, mobs: this.mobs.list.length, dead: this.dead };
   }
 }

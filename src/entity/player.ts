@@ -1,10 +1,10 @@
 // プレイヤーの体と動き（当たり判定は 幅0.6×高さ1.8 の箱）
 import { B } from '../core/balance';
-import { blockId, isSolid } from '../core/registry';
+import { isLiquid, isSolid } from '../core/registry';
+import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
 const P = B.player;
-const WATER = blockId('water');
 
 export interface MoveInput {
   forward: number; // -1〜1
@@ -25,6 +25,12 @@ export class Player {
   pitch = 0; // 上下の向き
   onGround = false;
   inWater = false;
+  /** 落ちている距離（16 の 2章。水に入ると 0） */
+  fallDistance = 0;
+  /** 着地したときの落下距離（読んだら 0 に戻す） */
+  landedFall = 0;
+  /** 今いるマスの水流の向き（無ければ null） */
+  current: [number, number, number] | null = null;
   autoJump = true;
 
   eyeY(): number {
@@ -55,7 +61,10 @@ export class Player {
 
   update(world: World, input: MoveInput, dt: number) {
     this.sneaking = input.sneak;
-    this.inWater = world.get(Math.floor(this.x), Math.floor(this.y + 0.4), Math.floor(this.z)) === WATER;
+    this.inWater = isLiquid(world.get(Math.floor(this.x), Math.floor(this.y + 0.4), Math.floor(this.z)));
+    // 水流：流れる水の中では流れの向きに押される（15 の 4章）
+    const [fx, fy, fz] = flowAt(world, Math.floor(this.x), Math.floor(this.y + 0.2), Math.floor(this.z));
+    this.current = fx || fz || fy ? [fx, fy, fz] : null;
     const speed = input.sneak ? P.sneakSpeed : input.sprint ? P.sprintSpeed : P.walkSpeed;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     // 前＝カメラの向き（-z が正面）
@@ -66,13 +75,16 @@ export class Player {
     const s = this.inWater ? speed * 0.5 : speed;
     // 地上はすぐ止まる、空中は少し流れる
     const k = this.onGround || this.inWater ? 1 : 0.15;
-    this.vx += (mx * s - this.vx) * Math.min(1, k * dt * 20);
-    this.vz += (mz * s - this.vz) * Math.min(1, k * dt * 20);
+    const cs = B.water.currentSpeed;
+    const cx = this.current ? this.current[0] * cs : 0, cz = this.current ? this.current[2] * cs : 0;
+    this.vx += (mx * s + cx - this.vx) * Math.min(1, k * dt * 20);
+    this.vz += (mz * s + cz - this.vz) * Math.min(1, k * dt * 20);
 
     if (this.inWater) {
       this.vy -= P.gravity * 0.25 * dt;
       if (input.jump) this.vy = Math.min(this.vy + 30 * dt, 3);
       this.vy = Math.max(this.vy, -3);
+      if (this.current && this.current[1] < 0) this.vy = Math.max(-B.water.fallingPush, this.vy - B.water.fallingPush * 4 * dt); // 滝は下へ押す
     } else {
       this.vy -= P.gravity * dt;
       if (input.jump && this.onGround) this.vy = P.jumpVelocity;
@@ -93,15 +105,19 @@ export class Player {
     if (!this.collides(world, this.x, this.y, nz) && !(input.sneak && this.onGround && !this.groundBelow(world, this.x, nz))) this.z = nz;
     else this.vz = 0;
     const ny = this.y + this.vy * dt;
+    if (this.inWater || this.vy >= 0) this.fallDistance = 0;
     if (!this.collides(world, this.x, ny, this.z)) {
+      if (ny < this.y) this.fallDistance += this.y - ny;
       this.y = ny;
       this.onGround = false;
     } else {
       if (this.vy < 0) {
+        const before = this.y;
         this.onGround = true;
         this.y = Math.floor(ny) + 1 > this.y ? this.y : Math.floor(ny) + 1;
         // 足を地面の上にぴったり合わせる
         while (this.collides(world, this.x, this.y, this.z)) this.y += 0.01;
+        if (this.fallDistance > 0) { this.landedFall = this.fallDistance + Math.max(0, before - this.y); this.fallDistance = 0; }
       }
       this.vy = 0;
     }

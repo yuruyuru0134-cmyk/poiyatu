@@ -1,7 +1,7 @@
 // メッシュ作成：ブロックの並び → 3D の形（04 技術設計書 3.2）
 // ・隣にブロックがある面は描かない ・角に影（アンビエントオクルージョン）をつける
 import { CHUNK, HEIGHT } from '../core/balance';
-import { AIR, allBlocks, block } from '../core/registry';
+import { AIR, allBlocks, block, isLiquid, liquidHeight } from '../core/registry';
 import { tileIndex, tileUV } from './atlas';
 import type { World } from '../world/world';
 
@@ -19,7 +19,6 @@ for (const b of allBlocks()) {
   const side = tileIndex(t.side ?? t.all!);
   faceTiles[b.id] = [tileIndex(t.top ?? t.all ?? t.side!), tileIndex(t.bottom ?? t.all ?? t.side!), side];
 }
-const WATER = allBlocks().find((b) => b.key === 'water')!.id;
 
 // 6方向の面：法線、4つの角、面の明るさ（向きで変える）
 const FACES = [
@@ -74,12 +73,15 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         if (id === AIR) continue;
         const def = block(id);
         if (!def) continue;
-        const isWater = id === WATER;
+        const isWater = isLiquid(id);
         const buf = isWater ? out.water : out.opaque;
+        // 水面の高さ（15 の 2章）。上も水なら上までつなげる
+        const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : 1;
         for (const f of FACES) {
           const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
           const nid = at(nx, ny, nz);
           if (nid === id && def.transparent) continue; // 同じ透明ブロック同士の間は描かない
+          if (isWater && isLiquid(nid)) continue; // 水と水の間は描かない
           if (nid !== AIR) {
             const nd = block(nid);
             if (nd && !nd.transparent) continue; // 隣が中身の詰まったブロックなら見えない
@@ -93,7 +95,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
           for (let k = 0; k < 4; k++) {
             const c = f.c[k];
             const vx = x + c[0], vy = y + c[1], vz = z + c[2];
-            buf.pos.push(cx * CHUNK + vx, isWater && f.n[1] === 1 ? vy - 0.1 : vy, cz * CHUNK + vz);
+            buf.pos.push(cx * CHUNK + vx, isWater && c[1] === 1 ? y + top : vy, cz * CHUNK + vz);
             const uv = UVCORNER[k];
             buf.uv.push(uv[0] ? u1 : u0, uv[1] ? v1 : v0);
             // 角の影：その角に接する3つのマスを調べる

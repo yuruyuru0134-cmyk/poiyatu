@@ -1,7 +1,8 @@
 // 落とし物・着火した爆弾（13 の 2.3、4.2、4.5）
 import * as THREE from 'three';
 import { B } from '../core/balance';
-import { block, blockId, isSolid, item } from '../core/registry';
+import { block, blockId, isLiquid, isSolid, item } from '../core/registry';
+import { flowAt } from '../gameplay/fluid';
 import type { Renderer } from '../render/renderer';
 import type { World } from '../world/world';
 
@@ -113,6 +114,15 @@ export class Entities {
       it.age++;
       it.vy -= 20 * dt;
       it.vx *= 0.9; it.vz *= 0.9;
+      // 水の中では浮いて、流れに乗って運ばれる（15 の 4章）
+      const bx = Math.floor(it.x), by = Math.floor(it.y), bz = Math.floor(it.z);
+      if (isLiquid(world.get(bx, by, bz))) {
+        it.vy = Math.min(1.2, it.vy + 26 * dt);
+        const [fx, fy, fz] = flowAt(world, bx, by, bz);
+        it.vx += (fx * B.water.currentSpeed - it.vx) * 0.3;
+        it.vz += (fz * B.water.currentSpeed - it.vz) * 0.3;
+        if (fy < 0) it.vy = -B.water.fallingPush;
+      }
       const nx = it.x + it.vx * dt, ny = it.y + it.vy * dt, nz = it.z + it.vz * dt;
       if (!isSolid(world.get(Math.floor(nx), Math.floor(it.y), Math.floor(it.z)))) it.x = nx; else it.vx = 0;
       if (!isSolid(world.get(Math.floor(it.x), Math.floor(it.y), Math.floor(nz)))) it.z = nz; else it.vz = 0;

@@ -3,7 +3,7 @@
 // ・各線は「威力 ×（0.7〜1.3）」の強さで始まり、0.3マス進むごとに弱くなる
 // ・通ったブロックの爆発耐性の分だけさらに弱くなり、強さが残っている間に通ったブロックは壊れる
 import { B } from '../core/balance';
-import { AIR, block } from '../core/registry';
+import { AIR, block, isLiquid } from '../core/registry';
 import type { Rand } from '../core/rng';
 
 const G = B.explosion.rayGrid;
@@ -29,7 +29,8 @@ export interface BlockGetter {
 
 /** 壊れるブロックの座標を返す（中身は変えない）。水の中の爆発は地形を壊さない */
 export function computeExplosion(world: BlockGetter, cx: number, cy: number, cz: number, power: number, rand: Rand, waterId: number): [number, number, number][] {
-  if (world.get(Math.floor(cx), Math.floor(cy), Math.floor(cz)) === waterId) return [];
+  const wet = (id: number) => id === waterId || isLiquid(id);
+  if (wet(world.get(Math.floor(cx), Math.floor(cy), Math.floor(cz)))) return [];
   const step = B.explosion.step;
   const hit = new Set<string>();
   const out: [number, number, number][] = [];
@@ -46,7 +47,7 @@ export function computeExplosion(world: BlockGetter, cx: number, cy: number, cz:
         strength -= (res + 0.3) * step;
         if (strength > 0) {
           const k = bx + ',' + by + ',' + bz;
-          if (!hit.has(k) && id !== waterId) {
+          if (!hit.has(k) && !wet(id)) {
             hit.add(k);
             out.push([bx, by, bz]);
           }

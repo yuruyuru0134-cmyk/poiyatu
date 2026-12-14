@@ -15,6 +15,27 @@ export interface Slot {
 
 const iconCache = new Map<string, string>();
 
+// ハートと泡の絵（9×9 のドット絵を描く。オリジナル）
+const HEART = ['.##...##.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....', '.........'];
+const BUBBLE = ['...###...', '..#...#..', '.#.##..#.', '.#.#...#.', '.#.....#.', '..#...#..', '...###...', '.........', '.........'];
+function pixelIcon(rows: string[], fill: (x: number) => string | null): string {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 9;
+  const c = cv.getContext('2d')!;
+  rows.forEach((r, y) => [...r].forEach((ch, x) => {
+    if (ch !== '#') return;
+    const col = fill(x);
+    if (col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); }
+  }));
+  return cv.toDataURL();
+}
+const ICON = {
+  full: pixelIcon(HEART, () => '#e3262a'),
+  half: pixelIcon(HEART, (x) => (x < 5 ? '#e3262a' : '#3a1214')),
+  empty: pixelIcon(HEART, () => '#3a1214'),
+  bubble: pixelIcon(BUBBLE, () => '#9fd8ff'),
+};
+
 export class Hud {
   private hotbar = document.getElementById('hotbar')!;
   private toastEl = document.getElementById('toast')!;
@@ -22,6 +43,11 @@ export class Hud {
   private pauseEl = document.getElementById('pause')!;
   private invEl = document.getElementById('inventory')!;
   private toastTimer = 0;
+  private heartsEl = document.getElementById('hearts')!;
+  private bubblesEl = document.getElementById('bubbles')!;
+  private hurtEl = document.getElementById('hurt')!;
+  private deathEl = document.getElementById('death')!;
+  private lastStatus = '';
 
   constructor(private game: Game) {
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
@@ -41,7 +67,9 @@ export class Hud {
       h.hidden = !h.hidden;
     });
     this.invEl.addEventListener('click', () => this.toggleInventory());
+    this.deathEl.querySelector('[data-act="respawn"]')!.addEventListener('click', () => this.game.respawn());
     this.renderHotbar();
+    this.renderStatus();
   }
 
   icon(key: string): string {
@@ -102,6 +130,38 @@ export class Hud {
     this.toastEl.classList.add('show');
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('show'), ms);
+  }
+
+  /** ハート10個と、水中の泡10個（16 の 2章） */
+  renderStatus() {
+    const h = this.game.health;
+    const bubbles = h.air < 300 ? Math.ceil((h.air / 300) * 10) : -1;
+    const key = h.hp + ':' + bubbles;
+    if (key === this.lastStatus) return;
+    this.lastStatus = key;
+    let html = '';
+    for (let i = 0; i < 10; i++) html += `<img src="${h.hp >= i * 2 + 2 ? ICON.full : h.hp === i * 2 + 1 ? ICON.half : ICON.empty}" alt="">`;
+    this.heartsEl.innerHTML = html;
+    this.bubblesEl.innerHTML = bubbles < 0 ? '' : Array.from({ length: bubbles }, () => `<img src="${ICON.bubble}" alt="">`).join('');
+  }
+
+  /** ダメージを受けた：画面のふちが赤くなり、ハートが揺れる（03 の 4章） */
+  hurt() {
+    this.renderStatus();
+    this.hurtEl.classList.add('on');
+    requestAnimationFrame(() => requestAnimationFrame(() => this.hurtEl.classList.remove('on')));
+    this.heartsEl.classList.remove('shake');
+    void this.heartsEl.offsetWidth;
+    this.heartsEl.classList.add('shake');
+  }
+
+  showDeath(cause: string) {
+    (document.getElementById('death-cause') as HTMLElement).textContent = cause ? `原因：${cause}` : '';
+    this.deathEl.hidden = false;
+  }
+
+  hideDeath() {
+    this.deathEl.hidden = true;
   }
 
   setFps(fps: number) {

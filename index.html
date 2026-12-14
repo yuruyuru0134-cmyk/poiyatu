@@ -81,10 +81,19 @@
         <div class="pad act place" data-dir="place">置く</div>
       </div>
       <div id="bottom">
+        <div id="status"><div id="hearts"></div><div id="bubbles"></div></div>
         <div id="hotbar"></div>
         <button id="btn-inv" class="slot more" data-ui="inv" aria-label="インベントリ">…</button>
       </div>
     </div>
+
+    <div id="hurt"></div>
+
+    <section id="death" class="screen" hidden>
+      <h2>やられた…</h2>
+      <p id="death-cause"></p>
+      <button class="btn big" data-act="respawn">リスポーン</button>
+    </section>
 
     <section id="pause" class="screen dim" hidden>
       <button class="btn" data-act="resume" data-t="pause.resume"></button>

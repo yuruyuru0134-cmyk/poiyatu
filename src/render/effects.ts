@@ -57,6 +57,12 @@ export class Effects {
     this.debris.setColorAt(i, new THREE.Color(color));
   }
 
+  /** 敵が倒れたときの煙と破片 */
+  poof(x: number, y: number, z: number, color: number) {
+    const n = Math.round(24 * this.quality);
+    for (let i = 0; i < n; i++) this.spawn(x + (Math.random() - 0.5) * 0.6, y + Math.random() * 1.2, z + (Math.random() - 0.5) * 0.6, color, 2.5);
+  }
+
   blockBreak(id: number, x: number, y: number, z: number) {
     const key = block(id)?.key ?? '';
     const c = DEBRIS_COLOR[key] ?? 0x888888;

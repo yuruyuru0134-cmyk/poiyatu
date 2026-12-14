@@ -7,6 +7,8 @@ export class Chunk {
   modified = false;
   /** 形の作り直しが必要か */
   dirty = true;
+  /** 湧き水の場所（ワールド座標。15 の 6章） */
+  springs: [number, number, number][] = [];
 
   constructor(readonly cx: number, readonly cz: number) {}
 

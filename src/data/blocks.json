@@ -211,7 +211,10 @@
   "drops": [],
   "light": 0,
   "gravity": false,
-  "blastResistance": 100
+  "blastResistance": 100,
+  "liquid": {
+   "level": 0
+  }
  },
  {
   "id": 11,
@@ -446,5 +449,166 @@
   "light": 0,
   "gravity": false,
   "blastResistance": 6
+ },
+ {
+  "id": 25,
+  "key": "flowing_water_1",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 1
+  }
+ },
+ {
+  "id": 26,
+  "key": "flowing_water_2",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 2
+  }
+ },
+ {
+  "id": 27,
+  "key": "flowing_water_3",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 3
+  }
+ },
+ {
+  "id": 28,
+  "key": "flowing_water_4",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 4
+  }
+ },
+ {
+  "id": 29,
+  "key": "flowing_water_5",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 5
+  }
+ },
+ {
+  "id": 30,
+  "key": "flowing_water_6",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 6
+  }
+ },
+ {
+  "id": 31,
+  "key": "flowing_water_7",
+  "name": "流れる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 7
+  }
+ },
+ {
+  "id": 32,
+  "key": "falling_water",
+  "name": "落ちる水",
+  "textures": {
+   "all": "water"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": -1,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 100,
+  "liquid": {
+   "level": 0,
+   "falling": true
+  }
  }
 ]

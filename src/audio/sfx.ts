@@ -44,6 +44,12 @@ export class Sfx {
   breakBlock() { this.burst(0.12, 2400, 0.25); }
   place() { this.burst(0.07, 900, 0.3); }
   fuse() { this.burst(0.4, 6000, 0.06); }
+  /** 自分がダメージを受けた：短く低い音を2つ */
+  hurt() { this.burst(0.12, 700, 0.35); this.burst(0.1, 400, 0.3, 0.08); }
+  /** 敵を叩いた */
+  hit() { this.burst(0.08, 1600, 0.3); }
+  /** 敵が倒れた */
+  mobDeath() { this.burst(0.35, 1200, 0.3); this.burst(0.3, 300, 0.25, 0.05); }
 
   /** 爆発音：遠いほど小さく、少し遅れて聞こえる。同時に鳴るのは最大4つ（13 の 7章） */
   explosion(power: number, distance: number) {

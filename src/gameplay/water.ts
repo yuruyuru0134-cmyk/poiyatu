@@ -3,7 +3,7 @@
 // ・壊す／爆発／砂が落ちる／爆弾に火を付ける、どの理由で空いても同じ（世界の変化をすべて見張る）
 // ・水になったマスから、つながった海面以下の空間へ、1ティックに上限ぶんずつ広がる（上限で止めない）
 import { SEA } from '../core/balance';
-import { AIR } from '../core/registry';
+import { AIR, isLiquid } from '../core/registry';
 
 export interface WaterWorld {
   get(x: number, y: number, z: number): number;
@@ -32,24 +32,29 @@ export class WaterFlow {
     this.queue.push([x, y, z]);
   }
 
+  /** 空気か、流れる水（水源で上書きしてよいマス） */
+  private open(id: number): boolean {
+    return id === AIR || (id !== this.water && isLiquid(id));
+  }
+
   /** 1ティック分。最大 budget マスを水にする。残りは次のティックへ */
   step(budget: number): number {
     const w = this.world;
     for (const [x, y, z] of this.checks) {
-      if (w.get(x, y, z) !== AIR) continue;
+      if (!this.open(w.get(x, y, z))) continue;
       if (TRIGGER.some(([dx, dy, dz]) => w.get(x + dx, y + dy, z + dz) === this.water)) this.push(x, y, z);
     }
     this.checks.length = 0;
     let n = 0;
     while (this.queue.length && n < budget) {
       const [x, y, z] = this.queue.shift()!;
-      if (w.get(x, y, z) !== AIR) continue;
+      if (!this.open(w.get(x, y, z))) continue;
       w.set(x, y, z, this.water);
       n++;
       for (const [dx, dy, dz] of FLOW) {
         const nx = x + dx, ny = y + dy, nz = z + dz;
         if (ny < 1 || ny > SEA) continue;
-        if (w.get(nx, ny, nz) === AIR) this.push(nx, ny, nz);
+        if (this.open(w.get(nx, ny, nz))) this.push(nx, ny, nz);
       }
     }
     if (!this.queue.length) this.queued.clear();

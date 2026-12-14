@@ -1,7 +1,7 @@
 // 地形生成（09 地形生成仕様書）。同じシードなら必ず同じ地形になる
 import { createNoise2D, createNoise3D } from 'simplex-noise';
 import { makeRng, rngFor, randInt, type Rand } from '../core/rng';
-import { CHUNK, HEIGHT, SEA } from '../core/balance';
+import { B, CHUNK, HEIGHT, SEA } from '../core/balance';
 import { blockId, AIR } from '../core/registry';
 import { Chunk } from './chunk';
 import { placeStructure } from './structures';
@@ -34,6 +34,7 @@ export class TerrainGenerator {
   private wNoise: (x: number, y: number) => number;
   private cave: (x: number, y: number, z: number) => number;
   private cave2: (x: number, y: number, z: number) => number;
+  private rNoise: (x: number, y: number) => number;
 
   constructor(readonly seed: string) {
     this.hNoise = createNoise2D(makeRng(seed + ':height'));
@@ -42,6 +43,7 @@ export class TerrainGenerator {
     this.wNoise = createNoise2D(makeRng(seed + ':wet'));
     this.cave = createNoise3D(makeRng(seed + ':cave'));
     this.cave2 = createNoise3D(makeRng(seed + ':cave2'));
+    this.rNoise = createNoise2D(makeRng(seed + ':river'));
   }
 
   /** 地面の高さ（周波数違いのノイズを重ねる＝オクターブ） */
@@ -60,7 +62,18 @@ export class TerrainGenerator {
     const m = q(Math.max(0, this.mNoise(x / 300, z / 300))); // 山の強さ 0〜1
     const base = SEA + 4 + n * 14;
     const mountain = m * m * 46;
-    return Math.max(2, Math.min(HEIGHT - 20, Math.floor(base + mountain)));
+    let h = base + mountain;
+    // 川（15 の 5章）：ノイズが 0 に近い細い帯を、海面より下まで掘り下げる
+    const R = B.water.river;
+    const a = Math.abs(q(this.rNoise(x / R.scale, z / R.scale)));
+    const cut = Math.max(0, 1 - m / R.mountainCut); // 山では川を作らない
+    if (a < R.bank && cut > 0) {
+      const target = a < R.water
+        ? SEA - 1 - (1 - a / R.water) * (R.depth - 1) // 中心ほど深い
+        : SEA + 1 + ((a - R.water) / (R.bank - R.water)) * (h - (SEA + 1)); // 岸はなだらかに
+      if (h > target) h += (target - h) * cut;
+    }
+    return Math.max(2, Math.min(HEIGHT - 20, Math.floor(h)));
   }
 
   biomeAt(x: number, z: number, h: number): Biome {
@@ -71,6 +84,30 @@ export class TerrainGenerator {
     const wet = q(this.wNoise(x / 350, z / 350));
     if (temp < -0.45) return 'mountain';
     return wet > 0.1 ? 'forest' : 'plains';
+  }
+
+  private spawn: [number, number] | null = null;
+  /** スポーンの小屋を置くチャンク：原点から近い順に、川・海・砂浜にかからず平らな所（09 の 5章） */
+  spawnChunk(): [number, number] {
+    if (this.spawn) return this.spawn;
+    const list: [number, number][] = [];
+    for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) list.push([dx, dz]);
+    list.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+    this.spawn = [0, 0];
+    for (const [cx, cz] of list) {
+      let min = 999, max = -1, ok = true;
+      // 小屋（x 4〜10, z 4〜10）と、その前のスポーン地点（z 1〜3）が乾いた土地であること
+      for (let x = 3; x < 12 && ok; x++)
+        for (let z = 1; z < 12 && ok; z++) {
+          const wx = cx * CHUNK + x, wz = cz * CHUNK + z;
+          const h = this.heightAt(wx, wz);
+          const b = this.biomeAt(wx, wz, h);
+          if (b === 'ocean' || b === 'beach') ok = false;
+          if (x >= 4 && x < 11 && z >= 4) { min = Math.min(min, h); max = Math.max(max, h); }
+        }
+      if (ok && max - min <= 5) { this.spawn = [cx, cz]; break; }
+    }
+    return this.spawn;
   }
 
   generate(cx: number, cz: number): Chunk {
@@ -139,7 +176,33 @@ export class TerrainGenerator {
     }
 
     // 8：建物（13 の 6章）
-    placeStructure(c, this.seed, heights, biomes);
+    const sp = this.spawnChunk();
+    const hut = placeStructure(c, this.seed, heights, biomes, cx === sp[0] && cz === sp[1]);
+
+    // 9：湧き水（建物のあとに置く。建物の場所には置かない）（15 の 6章）。崖の側面の中に水源を置くと、横から流れ出して滝になる
+    const S = B.water.spring;
+    const sr = rngFor(this.seed, 'spring', cx, cz);
+    // 置ける所（崖の上の端で、横が空いている所）をチャンクの中から全部探し、その中から選ぶ
+    const cand: [number, number, number, number][] = [];
+    for (let lz = 1; lz < CHUNK - 1; lz++)
+      for (let lx = 1; lx < CHUNK - 1; lx++) {
+        if (hut && lx >= 2 && lx <= 12 && lz >= 2 && lz <= 12) continue;
+        const h = heights[lz * CHUNK + lx];
+        const y = h - 1;
+        if (y < SEA + S.minAboveSea) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (h - heights[(lz + dz) * CHUNK + lx + dx] < S.minCliff) continue;
+          if (c.get(lx + dx, y, lz + dz) !== AIR || c.get(lx, y, lz) === AIR || c.get(lx, y + 1, lz) === AIR) continue;
+          cand.push([lx, y, lz, 0]);
+          break;
+        }
+      }
+    for (let i = 0; i < S.tries && cand.length; i++) {
+      if (sr() >= S.chance) continue;
+      const [lx, y, lz] = cand.splice(randInt(sr, 0, cand.length - 1), 1)[0];
+      c.set(lx, y, lz, ID.water);
+      c.springs.push([cx * CHUNK + lx, y, cz * CHUNK + lz]);
+    }
 
     c.dirty = true;
     return c;
