@@ -47,3 +47,49 @@ describe('保存データ（08 の 5〜6章）', () => {
     expect(dc.saveDirty).toBe(false);
   });
 });
+
+import { _cloudStoreForTest } from '../src/save/store';
+// db 機能のまねをする、メモリの中だけの入れ物（パスの偶数＝ドキュメント、奇数＝コレクション）
+function fakeDb() {
+  const docs = new Map<string, Record<string, unknown>>();
+  const snap = (path: string) => ({ id: path.split('/').pop()!, exists: docs.has(path), data: () => docs.get(path) });
+  const doc = (path: string): any => ({
+    get: async () => snap(path),
+    set: async (d: Record<string, unknown>) => { expect(JSON.stringify(d).length).toBeLessThan(256 * 1024); docs.set(path, JSON.parse(JSON.stringify(d))); },
+    delete: async () => { docs.delete(path); },
+    collection: (p: string) => col(`${path}/${p}`),
+  });
+  const col = (path: string): any => ({
+    get: async () => ({ docs: [...docs.keys()].filter((k) => k.startsWith(path + '/') && k.split('/').length === path.split('/').length + 1).map(snap) }),
+    doc: (id: string) => doc(`${path}/${id}`),
+  });
+  return { db: { collection: col }, docs };
+}
+
+describe('Claude のアカウントへの保存（db 機能）', () => {
+  it('2つの世界を保存して、一覧・読み込み・削除ができる', async () => {
+    const { db, docs } = fakeDb();
+    const s = _cloudStoreForTest(db as never, 'u1');
+    const w1 = { ...info, worldId: 'w_a', name: '世界 1', lastPlayedAt: '2026-12-15T01:00:00Z' };
+    const w2 = { ...info, worldId: 'w_b', name: '世界 2', lastPlayedAt: '2026-12-15T02:00:00Z' };
+    const big = new Uint8Array(32768); for (let i = 0; i < big.length; i++) big[i] = i % 7 === 0 ? 3 : 0;
+    await s.saveWorld(w1, null, new Map([['0:0', big], ['1:-2', new Uint8Array(32768).fill(1)]]));
+    await s.saveWorld(w2, null, new Map());
+    expect((await s.listWorlds()).map((w) => w.name)).toEqual(['世界 2', '世界 1']);
+    const back = await s.loadWorld('w_a');
+    expect(back.chunks.size).toBe(2);
+    expect(back.chunks.get('0:0')!.every((v, i) => v === big[i])).toBe(true);
+    // 2回目の保存では、変わったチャンクだけ書き足す
+    await s.saveWorld(w1, null, new Map([['5:5', new Uint8Array(32768)]]));
+    expect((await s.loadWorld('w_a')).chunks.size).toBe(3);
+    await s.deleteWorld('w_a');
+    expect((await s.listWorlds()).map((w) => w.name)).toEqual(['世界 2']);
+    expect([...docs.keys()].some((k) => k.includes('w_a'))).toBe(false);
+  });
+  it('claude.ai で書き出した、縮めていない JSON も読み込める', async () => {
+    const f = await encodeFile(info, null, new Map([['0:0', new Uint8Array([9, 8])]]), false);
+    expect(f[0]).toBe('{'.charCodeAt(0));
+    const back = await decodeFile(f);
+    expect([...back.chunks.get('0:0')!]).toEqual([9, 8]);
+  });
+});

@@ -55,12 +55,12 @@ export interface PoiWorldFile {
   chunks: Record<string, string>;
 }
 
-function toB64(u: Uint8Array): string {
+export function toB64(u: Uint8Array): string {
   let s = '';
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(s);
 }
-function fromB64(b: string): Uint8Array {
+export function fromB64(b: string): Uint8Array {
   const s = atob(b);
   const u = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
@@ -72,18 +72,28 @@ async function pipe(data: Uint8Array, stream: GenericTransformStream): Promise<U
   return new Uint8Array(await new Response(out).arrayBuffer());
 }
 
-export async function encodeFile(world: WorldInfo, player: PlayerSave | null, chunks: Map<string, Uint8Array>): Promise<Uint8Array> {
+export async function encodeFile(world: WorldInfo, player: PlayerSave | null, chunks: Map<string, Uint8Array>, compress = true): Promise<Uint8Array> {
   const file: PoiWorldFile = { type: 'poiworld', formatVersion: FORMAT_VERSION, world, player, chunks: {} };
   for (const [k, v] of chunks) file.chunks[k] = toB64(v);
-  return pipe(new TextEncoder().encode(JSON.stringify(file)), new CompressionStream('gzip'));
+  const raw = new TextEncoder().encode(JSON.stringify(file));
+  return compress ? pipe(raw, new CompressionStream('gzip')) : raw;
 }
 
 export async function decodeFile(data: Uint8Array): Promise<{ world: WorldInfo; player: PlayerSave | null; chunks: Map<string, Uint8Array> }> {
-  const json = new TextDecoder().decode(await pipe(data, new DecompressionStream('gzip')));
+  // gzip（.poiworld）でも、縮めていない JSON（claude.ai の中で書き出した .poiworld.json）でも読める
+  const isGzip = data[0] === 0x1f && data[1] === 0x8b;
+  const json = new TextDecoder().decode(isGzip ? await pipe(data, new DecompressionStream('gzip')) : data);
   const f = JSON.parse(json) as PoiWorldFile;
   if (f.type !== 'poiworld' || !f.world) throw new Error('POIYATU のワールドファイルではありません');
   if (versionCheck(f.formatVersion) === 'too_new') throw new Error('新しい版で作られたファイルです。アプリを更新してください');
   const chunks = new Map<string, Uint8Array>();
   for (const [k, v] of Object.entries(f.chunks)) chunks.set(k, fromB64(v));
   return { world: f.world, player: f.player, chunks };
+}
+
+export async function gzip(u: Uint8Array): Promise<Uint8Array> {
+  return pipe(u, new CompressionStream('gzip'));
+}
+export async function gunzip(u: Uint8Array): Promise<Uint8Array> {
+  return pipe(u, new DecompressionStream('gzip'));
 }

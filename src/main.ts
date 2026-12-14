@@ -4,7 +4,7 @@ import { Game } from './game';
 import { chooseCharacter, confirmDialog, confirmDialogInfo } from './ui/charScreens';
 import { Sfx } from './audio/sfx';
 import { FORMAT_VERSION, decodeFile, newWorldId, versionCheck, type PlayerSave, type WorldInfo } from './save/saveData';
-import { askPersist, deleteWorld, listWorlds, loadWorld, saveWorld } from './save/store';
+import { askPersist, deleteWorld, listWorlds, loadWorld, saveWorld, store } from './save/store';
 
 const sfx = new Sfx();
 
@@ -45,12 +45,19 @@ function fmtDate(iso: string): string {
 
 /** タイトル画面の「続きから遊ぶ」一覧（03 の S-02） */
 async function renderWorlds() {
+  worldsEl.textContent = '保存データを読み込み中…';
   let list: WorldInfo[] = [];
-  try { list = await listWorlds(); } catch (e) { console.error(e); }
+  let failed = false;
+  try { list = await listWorlds(); } catch (e) { console.error(e); failed = true; }
+  const kind = (await store()).kind;
   worldsEl.innerHTML = '';
+  const where = document.createElement('p');
+  where.className = 'note';
+  where.textContent = failed ? '保存データを読み込めませんでした' : kind === 'cloud' ? '保存先：Claude のアカウント（別の端末でも続きから遊べます）' : '保存先：このブラウザの中';
+  worldsEl.appendChild(where);
   if (!list.length) return;
   const h = document.createElement('h2');
-  h.textContent = t('title.worlds');
+  h.textContent = `${t('title.worlds')}（${list.length}件）`;
   worldsEl.appendChild(h);
   for (const w of list) {
     const row = document.createElement('div');
@@ -65,7 +72,17 @@ async function renderWorlds() {
     go.textContent = '続きから';
     go.onclick = async () => {
       if (versionCheck(w.formatVersion) === 'too_new') { await confirmDialogInfo('新しい版で保存された世界です。アプリを更新してください'); return; }
-      play(w, await loadWorld(w.worldId));
+      go.disabled = true;
+      go.textContent = '読み込み中…';
+      try {
+        play(w, await loadWorld(w.worldId));
+      } catch (e) {
+        console.error(e);
+        await confirmDialogInfo(`読み込めませんでした：${e instanceof Error ? e.message : String(e)}`);
+      } finally {
+        go.disabled = false;
+        go.textContent = '続きから';
+      }
     };
     const del = document.createElement('button');
     del.className = 'btn small danger';

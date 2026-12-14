@@ -68,14 +68,22 @@ export class Hud {
     // ワールドを書き出す（機種変更用の .poiworld ファイル）
     this.pauseEl.querySelector('[data-act="export"]')!.addEventListener('click', async () => {
       try {
-        const blob = await this.game.exportFile();
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `${this.game.info.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.poiworld`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        const name = this.game.info.name.replace(/[^\p{L}\p{N} _-]/gu, '');
+        // claude.ai の中では、ファイルは downloads 機能で渡す（.poiworld は使えない形式なので .json にする）
+        const rt = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude;
+        const dl = rt?.use ? ((await Promise.race([rt.use('downloads'), new Promise((r) => setTimeout(() => r(null), 3000))])) as { save(r: { filename: string; data: Blob }): Promise<unknown> } | null) : null;
+        if (dl) {
+          await dl.save({ filename: `${name}.poiworld.json`, data: await this.game.exportFile(false) });
+        } else {
+          const blob = await this.game.exportFile();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `${name}.poiworld`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        }
         this.toast(t('save.exported'), 1500);
       } catch (e) {
         console.error(e);

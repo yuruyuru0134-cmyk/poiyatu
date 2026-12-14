@@ -206,7 +206,7 @@ export class Game {
     this.player.y = this.world.surfaceY(Math.floor(this.player.x), Math.floor(this.player.z)) + 1;
     this.player.pitch = -0.15;
     this.spawnPoint = { x: this.player.x, y: this.player.y, z: this.player.z, yaw: this.player.yaw };
-    if (sp) this.applyPlayer(sp);
+    if (sp) { this.applyPlayer(sp); this.hud.renderHotbar(); this.hud.renderStatus(); }
     this.updateCamera(0);
     let n = 0;
     while (this.renderer.updateChunks(this.world, 8) > 0) {
@@ -271,10 +271,10 @@ export class Game {
   }
 
   /** 機種変更用のファイル（.poiworld）を作る（04 の 5章、08 の 6章） */
-  async exportFile(): Promise<Blob> {
+  async exportFile(compress = true): Promise<Blob> {
     await this.saveNow();
     const { player, chunks } = await loadWorld(this.info.worldId);
-    return new Blob([(await encodeFile(this.info, player, chunks)) as BlobPart], { type: 'application/gzip' });
+    return new Blob([(await encodeFile(this.info, player, chunks, compress)) as BlobPart], { type: compress ? 'application/gzip' : 'application/json' });
   }
 
   start() {
