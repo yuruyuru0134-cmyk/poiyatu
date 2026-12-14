@@ -9,6 +9,8 @@ export interface Slot {
   key: string;
   count: number;
   dur?: number;
+  /** 耐久値が 0 になった道具（修理するまで使えない） */
+  broken?: boolean;
 }
 
 const iconCache = new Map<string, string>();
@@ -54,8 +56,14 @@ export class Hud {
       const cv = document.createElement('canvas');
       cv.width = cv.height = 48;
       const c = cv.getContext('2d')!;
-      c.fillStyle = key === 'coal' ? '#2a2a2e' : '#c8986a';
-      c.fillRect(12, 12, 24, 24);
+      if (key === 'repair_kit') {
+        // 修理キット：緑の箱に白い十字
+        c.fillStyle = '#3f8f4e'; c.fillRect(8, 12, 32, 26);
+        c.fillStyle = '#ffffff'; c.fillRect(21, 16, 6, 18); c.fillRect(15, 22, 18, 6);
+      } else {
+        c.fillStyle = key === 'coal' ? '#2a2a2e' : '#c8986a';
+        c.fillRect(12, 12, 24, 24);
+      }
       u = cv.toDataURL();
     }
     iconCache.set(key, u);
@@ -67,7 +75,7 @@ export class Hud {
     this.hotbar.innerHTML = '';
     g.slots.forEach((s, i) => {
       const el = document.createElement('button');
-      el.className = 'slot' + (i === g.selected ? ' sel' : '');
+      el.className = 'slot' + (i === g.selected ? ' sel' : '') + (s.broken ? ' broken' : '');
       el.dataset.ui = 'slot';
       if (s.count > 0) {
         el.style.backgroundImage = `url(${this.icon(s.key)})`;
@@ -117,7 +125,11 @@ export class Hud {
     const list = this.invEl.querySelector('.list')!;
     const entries = [...this.game.picked.entries()];
     list.innerHTML = entries.length
-      ? entries.map(([k, n]) => `<div class="row"><img src="${this.icon(k)}" alt=""><span>${item(k)?.name ?? k}</span><b>×${n}</b></div>`).join('')
+      ? entries.map(([k, n]) => `<div class="row${k === 'repair_kit' ? ' usable' : ''}" data-key="${k}"><img src="${this.icon(k)}" alt=""><span>${item(k)?.name ?? k}${k === 'repair_kit' ? '（タップで今の道具を直す）' : ''}</span><b>×${n}</b></div>`).join('')
       : `<p>${t('inv.empty')}</p>`;
+    list.querySelectorAll<HTMLElement>('.row.usable').forEach((row) => row.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.useRepairKit();
+    }));
   }
 }

@@ -27,6 +27,7 @@ export interface ItemDef {
   name: string;
   maxStack: number;
   igniter?: boolean;
+  repairKit?: boolean;
   tool?: { type: ToolType; tier: Tier; speed: number; durability: number; area?: number };
   placeBlock?: string;
 }

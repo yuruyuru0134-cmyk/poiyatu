@@ -11,6 +11,7 @@ export const TILE_NAMES = [
   'leaves', 'sand', 'gravel', 'water', 'coal_ore', 'iron_ore', 'glass', 'bedrock',
   'bomb_top', 'bomb_small', 'bomb_mid', 'bomb_big', 'table_top', 'table_side', 'chest_side', 'chest_top',
   'crack0', 'crack1', 'crack2', 'crack3', 'crack4', 'crack5', 'crack6', 'crack7', 'crack8', 'crack9',
+  'repair_top', 'repair_side',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -123,6 +124,13 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'table_side': paint('planks', p, r); for (let i = 3; i < 13; i++) p.px(i, 3, hex('#4a4a50')); for (let i = 3; i < 13; i++) p.px(8, i, hex('#6b4a2c')); break;
     case 'chest_side': p.fill((x, y) => (y === 6 || y === 7 ? hex('#3b2714') : vary(hex('#9a6a36'), r, 0.06))); p.px(7, 7, hex('#d8d0b0')); p.px(8, 7, hex('#d8d0b0')); break;
     case 'chest_top': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#5a3c1f') : vary(hex('#a3733d'), r, 0.06))); break;
+    // 修理台：石の台に鉄の板、横に金づちの印（オリジナル）
+    case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
+    case 'repair_side':
+      p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));
+      for (let i = 5; i < 12; i++) p.px(8, i, hex('#7a5633'));
+      for (let x = 5; x <= 11; x++) { p.px(x, 6, hex('#d6d6dc')); p.px(x, 7, hex('#8f8f99')); }
+      break;
     default:
       if (name.startsWith('crack')) {
         const stage = Number(name.slice(5));

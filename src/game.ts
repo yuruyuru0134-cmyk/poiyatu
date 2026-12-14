@@ -1,6 +1,6 @@
 // ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
 import * as THREE from 'three';
-import { B, CHUNK, TPS } from './core/balance';
+import { B, CHUNK, SEA, TPS } from './core/balance';
 import { AIR, block, blockId, item } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
@@ -23,6 +23,8 @@ import { ViewModel } from './render/viewmodel';
 const WATER = blockId('water');
 const SAND = blockId('sand');
 const GRAVEL = blockId('gravel');
+const CHEST = blockId('chest');
+const REPAIR = blockId('repair_table');
 
 interface QueuedBlast { blocks: [number, number, number][]; power: number; cx: number; cy: number; cz: number; done: number; broken: { id: number; x: number; y: number; z: number }[] }
 
@@ -44,7 +46,7 @@ export class Game {
     { key: 'bomb_big', count: Infinity },
     { key: 'planks', count: Infinity },
     { key: 'cobblestone', count: Infinity },
-    { key: 'glass', count: Infinity },
+    { key: 'repair_table', count: Infinity },
   ];
   selected = 0;
   picked = new Map<string, number>();
@@ -71,6 +73,8 @@ export class Game {
   /** 腕振りの進み（0 は振っていない） */
   private swing = 0;
   private breakBtn = false;
+  /** 中身を取り出した宝箱（試作版：チェストの画面ができるまでの仮） */
+  private lootedChests = new Set<string>();
 
   constructor(private canvas: HTMLCanvasElement, readonly seed: string, readonly character: CharacterDef) {
     this.world = new World(seed);
@@ -168,9 +172,10 @@ export class Game {
     this.hud.renderHotbar();
   }
 
+  /** 手に持っている物。壊れた道具は持っていない扱い（素手） */
   heldKey(): string | null {
     const s = this.slots[this.selected];
-    return s && s.count > 0 ? s.key : null;
+    return s && s.count > 0 && !s.broken ? s.key : null;
   }
 
   private look(dx: number, dy: number) {
@@ -204,12 +209,29 @@ export class Game {
     const key = this.heldKey();
     const def = key ? item(key) : undefined;
     const target = block(hit.id);
+    // 宝箱：中身が飛び出す（チェストの画面は M3）
+    if (hit.id === CHEST && !this.lootedChests.has(`${hit.x},${hit.y},${hit.z}`)) {
+      this.lootedChests.add(`${hit.x},${hit.y},${hit.z}`);
+      for (const l of B.loot.hut_chest) this.entities.dropItem(l.item, l.count, hit.x + 0.5, hit.y + 1.2, hit.z + 0.5, 0.6);
+      this.hud.toast('宝箱を開けた');
+      return;
+    }
+    // 修理台：持っている道具を直す（02 の 8.1）
+    if (hit.id === REPAIR) {
+      this.repairAtTable();
+      return;
+    }
     // 着火具を持って爆弾をタップ → 着火（13 の 4.2）
     if (def?.igniter && target?.explosive) {
       this.world.set(hit.x, hit.y, hit.z, AIR);
       this.entities.ignite(hit.id, hit.x, hit.y, hit.z, target.explosive.fuseTicks);
       this.sfx.fuse();
       this.wearTool(1);
+      return;
+    }
+    // 着火具を持たずに爆弾をタップしたら、着火のしかたを教える
+    if (target?.explosive && !def?.placeBlock) {
+      this.hud.toast('爆弾は「着火具」（ホットバー3番）を持ってタップすると火が付く', 2600);
       return;
     }
     if (def?.placeBlock) {
@@ -224,13 +246,77 @@ export class Game {
 
   private wearTool(n: number) {
     const s = this.slots[this.selected];
-    if (s.dur === undefined) return;
-    s.dur -= n;
+    if (s.dur === undefined || s.broken) return;
+    s.dur = Math.max(0, s.dur - n);
     if (s.dur <= 0) {
-      s.count = 0;
-      this.hud.toast(`${item(s.key)?.name ?? s.key} が壊れた`);
+      // 壊れても消えず、修理台か修理キットで直せる（02 の 8.1）
+      s.broken = true;
+      this.hud.toast(`${item(s.key)?.name ?? s.key} が壊れた。修理台で直せる`, 2600);
     }
     this.hud.renderHotbar();
+  }
+
+  /** 修理台をタップ：持っている道具を材料と引きかえに直す（02 の 8.1） */
+  private repairAtTable() {
+    const s = this.slots[this.selected];
+    const def = item(s.key);
+    if (!def?.tool || s.dur === undefined) { this.hud.toast('直したい道具を持って修理台をタップしてね', 2200); return; }
+    const max = def.tool.durability;
+    if (s.dur >= max) { this.hud.toast(`${def.name}は傷んでいない`); return; }
+    const cost = (B.repair as unknown as Record<string, { item: string; count: number; restore: number }>)[def.tool.tier];
+    const have = this.picked.get(cost.item) ?? 0;
+    const need = item(cost.item)?.name ?? cost.item;
+    if (have < cost.count) { this.hud.toast(`${need}が ${cost.count}個 いる（今 ${have}個）`, 2600); return; }
+    this.picked.set(cost.item, have - cost.count);
+    if (this.picked.get(cost.item) === 0) this.picked.delete(cost.item);
+    this.restoreTool(s, cost.restore);
+    this.hud.toast(`${def.name}を直した（${need}を ${cost.count}個 使った）`, 2200);
+  }
+
+  /** 修理キットを使う：選んでいる道具を直す（敵が落とす・宝箱に入っている） */
+  useRepairKit() {
+    const s = this.slots[this.selected];
+    const def = item(s.key);
+    if (!def?.tool || s.dur === undefined) { this.hud.toast('直したい道具をホットバーで選んでから使ってね', 2200); return; }
+    if (s.dur >= def.tool.durability) { this.hud.toast(`${def.name}は傷んでいない`); return; }
+    const n = this.picked.get('repair_kit') ?? 0;
+    if (n <= 0) return;
+    if (n === 1) this.picked.delete('repair_kit'); else this.picked.set('repair_kit', n - 1);
+    this.restoreTool(s, B.repair.kitRestore);
+    this.hud.toast(`修理キットで${def.name}を直した`);
+  }
+
+  private restoreTool(s: Slot, ratio: number) {
+    const max = item(s.key)!.tool!.durability;
+    s.dur = Math.min(max, (s.dur ?? 0) + Math.ceil(max * ratio));
+    s.broken = false;
+    this.sfx.place();
+    this.hud.renderHotbar();
+    this.hud.renderInventory();
+  }
+
+  /** 海面より下で穴が空いたら、隣の水が流れ込む（水中は水中のまま。13 の 2.3） */
+  private flood(x: number, y: number, z: number) {
+    if (y > SEA || this.world.get(x, y, z) !== AIR) return;
+    const side = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+    if (!side.some(([dx, dy, dz]) => this.world.get(x + dx, y + dy, z + dz) === WATER)) return;
+    const flow = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];
+    const q: [number, number, number][] = [[x, y, z]];
+    const seen = new Set<string>([`${x},${y},${z}`]);
+    let n = 0;
+    while (q.length && n < B.water.floodLimit) {
+      const [cx, cy, cz] = q.shift()!;
+      if (this.world.get(cx, cy, cz) !== AIR) continue;
+      this.world.set(cx, cy, cz, WATER);
+      n++;
+      for (const [dx, dy, dz] of flow) {
+        const nx = cx + dx, ny = cy + dy, nz = cz + dz;
+        const k = `${nx},${ny},${nz}`;
+        if (ny < 1 || ny > SEA || seen.has(k)) continue;
+        seen.add(k);
+        if (this.world.get(nx, ny, nz) === AIR) q.push([nx, ny, nz]);
+      }
+    }
   }
 
   /** 1個（ハンマーなら 3×3）壊す。落とし物を出し、まわりへの影響を処理する（13 の 2.3） */
@@ -270,6 +356,7 @@ export class Game {
 
   /** ブロックが消えたあと：上の砂・砂利を落とす（試作版：一気に下まで落とす） */
   private afterRemoved(x: number, y: number, z: number) {
+    this.flood(x, y, z);
     let yy = y + 1;
     while (true) {
       const id = this.world.get(x, yy, z);
@@ -355,6 +442,18 @@ export class Game {
     if (aim && this.breakDelay === 0) {
       const hit = this.pick(aim.x, aim.y);
       if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }
+      const heldDef = this.heldKey() ? item(this.heldKey()!) : undefined;
+      const tb = block(hit.id);
+      if (heldDef?.igniter && tb?.explosive) {
+        // 着火具で爆弾を長押ししても、壊さずに火を付ける
+        this.world.set(hit.x, hit.y, hit.z, AIR);
+        this.entities.ignite(hit.id, hit.x, hit.y, hit.z, tb.explosive.fuseTicks);
+        this.sfx.fuse();
+        this.wearTool(1);
+        this.hold = null;
+        this.breakBtn = false;
+        return;
+      }
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }

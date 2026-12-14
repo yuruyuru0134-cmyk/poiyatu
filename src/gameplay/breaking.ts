@@ -36,7 +36,8 @@ export function progressPerTick(blockId: number, toolKey: string | null, ctx: Br
   if (!ctx.onGround) speed *= B.breaking.airMultiplier;
   if (ctx.inWater) speed *= B.breaking.waterMultiplier;
   const divisor = canHarvest(b, tool) ? B.breaking.divisorHarvest : B.breaking.divisorNoHarvest;
-  return speed / b.hardness / divisor;
+  // 試作版の調整：全体の速さの倍率（長すぎるという意見を受けて 2倍。13 の 2.1）
+  return (speed * B.breaking.speedMultiplier) / b.hardness / divisor;
 }
 
 /** 壊れるまでのティック数（最短 1） */

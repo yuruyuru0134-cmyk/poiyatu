@@ -30,12 +30,13 @@
     },
     "airMultiplier": 0.2,
     "waterMultiplier": 0.2,
-    "delayTicks": 5
+    "delayTicks": 5,
+    "speedMultiplier": 2
   },
   "touch": {
     "tapMs": 200,
     "tapMovePx": 24,
-    "holdMs": 300,
+    "holdMs": 180,
     "lookDegPerPx": 0.15,
     "doubleTapMs": 300
   },
@@ -69,5 +70,48 @@
   },
   "character": {
     "maxSaved": 5
+  },
+  "water": {
+    "floodLimit": 4000
+  },
+  "repair": {
+    "_note": "修理台でタップしたときの材料と回復量（02 の 8.1）",
+    "iron": {
+      "item": "raw_iron",
+      "count": 1,
+      "restore": 0.5
+    },
+    "stone": {
+      "item": "cobblestone",
+      "count": 2,
+      "restore": 0.5
+    },
+    "wood": {
+      "item": "planks",
+      "count": 2,
+      "restore": 0.5
+    },
+    "none": {
+      "item": "coal",
+      "count": 1,
+      "restore": 1.0
+    },
+    "kitRestore": 1.0
+  },
+  "loot": {
+    "hut_chest": [
+      {
+        "item": "raw_iron",
+        "count": 3
+      },
+      {
+        "item": "coal",
+        "count": 2
+      },
+      {
+        "item": "repair_kit",
+        "count": 1
+      }
+    ]
   }
 }

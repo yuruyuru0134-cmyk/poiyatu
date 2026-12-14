@@ -12,6 +12,7 @@ const G = blockId('glass');
 const C = blockId('chest');
 const T = blockId('crafting_table');
 const S = blockId('bomb_small');
+const R = blockId('repair_table');
 
 /** 7×7、高さ6 の木の小屋。中にチェストと小爆弾を置く */
 function hut(c: Chunk, ox: number, oy: number, oz: number) {
@@ -40,6 +41,7 @@ function hut(c: Chunk, ox: number, oy: number, oz: number) {
   c.set(ox + 1, oy, oz + 5, C);
   c.set(ox + 5, oy, oz + 5, T);
   c.set(ox + 5, oy, oz + 1, S);
+  c.set(ox + 1, oy, oz + 1, R); // 修理台（02 の 8.1）
 }
 
 /** 置いた小屋の位置（スポーン地点を小屋の前にするため） */
