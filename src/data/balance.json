@@ -72,7 +72,7 @@
     "maxSaved": 5
   },
   "water": {
-    "floodLimit": 4000
+    "flowPerTick": 500
   },
   "repair": {
     "_note": "修理台でタップしたときの材料と回復量（02 の 8.1）",

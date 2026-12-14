@@ -14,6 +14,7 @@ import { Entities, type PrimedBomb } from './entity/entities';
 import { TouchInput } from './input/touch';
 import { progressPerTick } from './gameplay/breaking';
 import { computeExplosion } from './gameplay/explosion';
+import { WaterFlow } from './gameplay/water';
 import { Sfx } from './audio/sfx';
 import { Hud, type Slot } from './ui/hud';
 import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
@@ -75,9 +76,13 @@ export class Game {
   private breakBtn = false;
   /** 中身を取り出した宝箱（試作版：チェストの画面ができるまでの仮） */
   private lootedChests = new Set<string>();
+  private water: WaterFlow;
 
   constructor(private canvas: HTMLCanvasElement, readonly seed: string, readonly character: CharacterDef) {
     this.world = new World(seed);
+    this.water = new WaterFlow(this.world, WATER);
+    // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）
+    this.world.onChange = (x, y, z, _old, id) => { if (id === AIR) this.water.opened(x, y, z); };
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
@@ -295,30 +300,6 @@ export class Game {
     this.hud.renderInventory();
   }
 
-  /** 海面より下で穴が空いたら、隣の水が流れ込む（水中は水中のまま。13 の 2.3） */
-  private flood(x: number, y: number, z: number) {
-    if (y > SEA || this.world.get(x, y, z) !== AIR) return;
-    const side = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
-    if (!side.some(([dx, dy, dz]) => this.world.get(x + dx, y + dy, z + dz) === WATER)) return;
-    const flow = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];
-    const q: [number, number, number][] = [[x, y, z]];
-    const seen = new Set<string>([`${x},${y},${z}`]);
-    let n = 0;
-    while (q.length && n < B.water.floodLimit) {
-      const [cx, cy, cz] = q.shift()!;
-      if (this.world.get(cx, cy, cz) !== AIR) continue;
-      this.world.set(cx, cy, cz, WATER);
-      n++;
-      for (const [dx, dy, dz] of flow) {
-        const nx = cx + dx, ny = cy + dy, nz = cz + dz;
-        const k = `${nx},${ny},${nz}`;
-        if (ny < 1 || ny > SEA || seen.has(k)) continue;
-        seen.add(k);
-        if (this.world.get(nx, ny, nz) === AIR) q.push([nx, ny, nz]);
-      }
-    }
-  }
-
   /** 1個（ハンマーなら 3×3）壊す。落とし物を出し、まわりへの影響を処理する（13 の 2.3） */
   private breakAt(x: number, y: number, z: number, nx: number, ny: number, nz: number) {
     const key = this.heldKey();
@@ -356,7 +337,6 @@ export class Game {
 
   /** ブロックが消えたあと：上の砂・砂利を落とす（試作版：一気に下まで落とす） */
   private afterRemoved(x: number, y: number, z: number) {
-    this.flood(x, y, z);
     let yy = y + 1;
     while (true) {
       const id = this.world.get(x, yy, z);
@@ -434,6 +414,7 @@ export class Game {
     });
     for (const b of boom) this.explode(b);
     this.processBlasts();
+    this.water.step(B.water.flowPerTick);
 
     // 長押し中：狙ったブロックを壊し続ける（13 の 2.1、2.2）
     if (this.breakDelay > 0) this.breakDelay--;
