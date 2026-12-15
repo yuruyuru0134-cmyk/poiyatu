@@ -370,5 +370,68 @@
     {
       "key": "bomb"
     }
-  ]
+  ],
+  "ores": {
+    "_note": "18 の 1〜2章",
+    "coal": {
+      "count": 15,
+      "minY": 5,
+      "maxY": 90,
+      "size": [
+        4,
+        12
+      ]
+    },
+    "iron": {
+      "count": 8,
+      "minY": 5,
+      "maxY": 60,
+      "size": [
+        3,
+        8
+      ]
+    },
+    "copper": {
+      "count": 7,
+      "minY": 30,
+      "maxY": 100,
+      "size": [
+        4,
+        10
+      ]
+    },
+    "gold": {
+      "count": 3,
+      "minY": 2,
+      "maxY": 36,
+      "size": [
+        3,
+        7
+      ]
+    },
+    "crystal": {
+      "count": 1,
+      "minY": 2,
+      "maxY": 16,
+      "size": [
+        2,
+        6
+      ]
+    },
+    "veins": {
+      "copper": {
+        "minY": 31,
+        "maxY": 56
+      },
+      "iron": {
+        "minY": 3,
+        "maxY": 28
+      },
+      "scale": 38,
+      "width": 0.05,
+      "gate": 0.35,
+      "oreChance": 0.3,
+      "rawChance": 0.02
+    }
+  }
 }

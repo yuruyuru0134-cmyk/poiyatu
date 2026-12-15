@@ -633,5 +633,159 @@
   "gravity": false,
   "blastResistance": 0.5,
   "hot": 1
+ },
+ {
+  "id": 34,
+  "key": "copper_ore",
+  "name": "銅鉱石",
+  "textures": {
+   "all": "copper_ore"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 3,
+  "tool": "pickaxe",
+  "minTier": "stone",
+  "drops": [
+   {
+    "item": "raw_copper",
+    "count": 2
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 3
+ },
+ {
+  "id": 35,
+  "key": "gold_ore",
+  "name": "金鉱石",
+  "textures": {
+   "all": "gold_ore"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 3,
+  "tool": "pickaxe",
+  "minTier": "iron",
+  "drops": [
+   {
+    "item": "raw_gold",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 3
+ },
+ {
+  "id": 36,
+  "key": "crystal_ore",
+  "name": "青晶石の鉱石",
+  "textures": {
+   "all": "crystal_ore"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 3,
+  "tool": "pickaxe",
+  "minTier": "iron",
+  "drops": [
+   {
+    "item": "blue_crystal",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 3
+ },
+ {
+  "id": 37,
+  "key": "red_granite",
+  "name": "赤みかげ石",
+  "textures": {
+   "all": "red_granite"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 1.5,
+  "tool": "pickaxe",
+  "minTier": "wood",
+  "drops": [
+   {
+    "item": "red_granite",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 6
+ },
+ {
+  "id": 38,
+  "key": "gray_tuff",
+  "name": "灰凝石",
+  "textures": {
+   "all": "gray_tuff"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 1.5,
+  "tool": "pickaxe",
+  "minTier": "wood",
+  "drops": [
+   {
+    "item": "gray_tuff",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 6
+ },
+ {
+  "id": 39,
+  "key": "raw_iron_block",
+  "name": "鉄の原石のかたまり",
+  "textures": {
+   "all": "raw_iron_block"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 5,
+  "tool": "pickaxe",
+  "minTier": "stone",
+  "drops": [
+   {
+    "item": "raw_iron",
+    "count": 9
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 6
+ },
+ {
+  "id": 40,
+  "key": "raw_copper_block",
+  "name": "銅の原石のかたまり",
+  "textures": {
+   "all": "raw_copper_block"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 5,
+  "tool": "pickaxe",
+  "minTier": "stone",
+  "drops": [
+   {
+    "item": "raw_copper",
+    "count": 9
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 6
  }
 ]

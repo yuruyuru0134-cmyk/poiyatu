@@ -103,5 +103,20 @@
    "cooldownTicks": 12,
    "speed": 30
   }
+ },
+ {
+  "key": "raw_copper",
+  "name": "銅の原石",
+  "maxStack": 64
+ },
+ {
+  "key": "raw_gold",
+  "name": "金の原石",
+  "maxStack": 64
+ },
+ {
+  "key": "blue_crystal",
+  "name": "青晶",
+  "maxStack": 64
  }
 ]

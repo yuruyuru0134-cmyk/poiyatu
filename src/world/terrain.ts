@@ -11,6 +11,13 @@ const ID = {
   dirt: blockId('dirt'),
   stone: blockId('stone'),
   magma: blockId('magma_block'),
+  copper: blockId('copper_ore'),
+  gold: blockId('gold_ore'),
+  crystal: blockId('crystal_ore'),
+  granite: blockId('red_granite'),
+  tuff: blockId('gray_tuff'),
+  rawIron: blockId('raw_iron_block'),
+  rawCopper: blockId('raw_copper_block'),
   sand: blockId('sand'),
   gravel: blockId('gravel'),
   water: blockId('water'),
@@ -167,9 +174,30 @@ export class TerrainGenerator {
         }
 
     // 6：鉱石
+    // 数と高さは balance.json の ores（18 の 1章）。深いほどめずらしい鉱石
     const r = rngFor(this.seed, 'ore', cx, cz);
-    this.veins(c, r, ID.coal, 15, 5, 90, 4, 12);
-    this.veins(c, r, ID.iron, 8, 5, 60, 3, 8);
+    const O = B.ores;
+    for (const [key, id] of [['coal', ID.coal], ['iron', ID.iron], ['copper', ID.copper], ['gold', ID.gold], ['crystal', ID.crystal]] as const) {
+      const o = O[key];
+      this.veins(c, r, id, o.count, o.minY, o.maxY, o.size[0], o.size[1]);
+    }
+    // 大きな鉱脈（18 の 2章）：細長くうねる帯。上の層は銅＋赤みかげ石、下の層は鉄＋灰凝石
+    const V = O.veins;
+    const vr = rngFor(this.seed, 'vein', cx, cz);
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const wx = cx * CHUNK + lx, wz = cz * CHUNK + lz;
+        for (let y = V.iron.minY; y <= V.copper.maxY; y++) {
+          const isCopper = y >= V.copper.minY;
+          if (!isCopper && y > V.iron.maxY) continue;
+          if (c.get(lx, y, lz) !== ID.stone) continue;
+          const band = q(this.cave(wx / V.scale + 300, y / V.scale, wz / V.scale));
+          if (Math.abs(band) > V.width) continue;
+          if (q(this.cave2(wx / 60 + 500, y / 60, wz / 60)) < V.gate) continue; // 鉱脈があるのは一部の場所だけ
+          const k = vr();
+          c.set(lx, y, lz, k < V.rawChance ? (isCopper ? ID.rawCopper : ID.rawIron) : k < V.oreChance ? (isCopper ? ID.copper : ID.iron) : isCopper ? ID.granite : ID.tuff);
+        }
+      }
 
     // 7：木（チャンクの端から2マス内側だけに置き、隣のチャンクにはみ出さない）
     const tr = rngFor(this.seed, 'tree', cx, cz);
@@ -228,7 +256,7 @@ export class TerrainGenerator {
       for (let k = 0; k < size; k++) {
         if (c.get(x, y, z) === ID.stone) c.set(x, y, z, id);
         x = Math.min(CHUNK - 1, Math.max(0, x + randInt(r, -1, 1)));
-        y = Math.min(HEIGHT - 1, Math.max(1, y + randInt(r, -1, 1)));
+        y = Math.min(maxY, Math.max(Math.max(1, minY), y + randInt(r, -1, 1))); // 決めた高さの外に出ない（18 の 1章）
         z = Math.min(CHUNK - 1, Math.max(0, z + randInt(r, -1, 1)));
       }
     }

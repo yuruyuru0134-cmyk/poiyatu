@@ -12,6 +12,7 @@ export const TILE_NAMES = [
   'bomb_top', 'bomb_small', 'bomb_mid', 'bomb_big', 'table_top', 'table_side', 'chest_side', 'chest_top',
   'crack0', 'crack1', 'crack2', 'crack3', 'crack4', 'crack5', 'crack6', 'crack7', 'crack8', 'crack9',
   'repair_top', 'repair_side', 'magma',
+  'copper_ore', 'gold_ore', 'crystal_ore', 'red_granite', 'gray_tuff', 'raw_iron_block', 'raw_copper_block',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -100,6 +101,23 @@ function paint(name: string, p: Painter, r: Rand) {
       paint('stone', p, r);
       for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#d9a777')); p.px(cx + 1, cy, hex('#c08a5a')); p.px(cx, cy + 1, hex('#e6bc90')); }
       break;
+    // 鉱石と鉱脈の岩（18 の 1〜2章。すべてオリジナルの絵）
+    case 'copper_ore':
+      paint('stone', p, r);
+      for (let i = 0; i < 6; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#e07a45')); p.px(cx + 1, cy, hex('#3fa58a')); p.px(cx, cy + 1, hex('#c35f2f')); }
+      break;
+    case 'gold_ore':
+      paint('stone', p, r);
+      for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#ffe066')); p.px(cx + 1, cy, hex('#e3b21e')); p.px(cx, cy + 1, hex('#fff3b0')); }
+      break;
+    case 'crystal_ore':
+      paint('stone', p, r);
+      for (let i = 0; i < 4; i++) { const cx = 3 + Math.floor(r() * 10), cy = 3 + Math.floor(r() * 10); p.px(cx, cy, hex('#7fd7ff')); p.px(cx + 1, cy, hex('#3a8fe0')); p.px(cx, cy + 1, hex('#3a8fe0')); p.px(cx + 1, cy + 1, hex('#d6f4ff')); }
+      break;
+    case 'red_granite': p.fill(() => vary(hex(r() < 0.25 ? '#c98a70' : r() < 0.5 ? '#9d5b45' : '#b4705a'), r, 0.08)); break;
+    case 'gray_tuff': p.fill(() => vary(hex(r() < 0.3 ? '#6f7268' : '#5d6058'), r, 0.1)); p.fill(() => (r() < 0.05 ? hex('#8c8f84') : null)); break;
+    case 'raw_iron_block': p.fill(() => vary(hex(r() < 0.4 ? '#c99c74' : '#a87b55'), r, 0.12)); break;
+    case 'raw_copper_block': p.fill(() => vary(hex(r() < 0.4 ? '#d97a4a' : '#b75a30'), r, 0.12)); p.fill(() => (r() < 0.06 ? hex('#3fa58a') : null)); break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
     case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
     // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない
