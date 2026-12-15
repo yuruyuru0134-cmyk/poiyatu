@@ -1,9 +1,10 @@
 // ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
 import * as THREE from 'three';
 import { B, CHUNK, SEA, TPS } from './core/balance';
-import { AIR, block, blockId, isLiquid, isPlant, item } from './core/registry';
+import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
+import { roughLight } from './world/light';
 import { World } from './world/world';
 import type { Chunk } from './world/chunk';
 import { chunkKey } from './world/chunk';
@@ -41,6 +42,7 @@ const CHEST = blockId('chest');
 const GRASS = blockId('grass');
 const DIRT = blockId('dirt');
 const FARMLAND = blockId('farmland');
+const BED = blockId('straw_bed');
 const TABLE = blockId('crafting_table');
 const FURNACE = blockId('furnace');
 const REPAIR = blockId('repair_table');
@@ -261,6 +263,18 @@ export class Game {
       this.storage[i] = a;
     }
     this.hud.renderHotbar();
+  }
+
+  /** ベッドをタップ（22 の 4章） */
+  private sleep(x: number, y: number, z: number) {
+    this.spawnPoint = { x: x + 0.5, y: y + 1, z: z + 0.5, yaw: this.player.yaw };
+    const D = B.time.dayTicks;
+    const tod = this.time % D;
+    if (!isNight(this.time) && tod < B.time.duskStart) { this.hud.toast(t('bed.spawn'), 2200); return; }
+    const near = this.mobs.list.some((m) => !isAnimal(m.kind) && Math.hypot(m.x - x, m.y - y, m.z - z) < B.light.bedMonsterRange);
+    if (near) { this.hud.toast(t('bed.monsters'), 2200); return; }
+    this.time = Math.ceil(this.time / D) * D; // 次の朝
+    this.hud.toast(t('bed.morning'), 2200);
   }
 
   /** 選んでいるホットバーの物を1つ使う（クリエイティブは減らない） */
@@ -523,6 +537,8 @@ export class Game {
       this.hud.inv.open('chest', bkey);
       return;
     }
+    // わらのベッド（22 の 4章）：復活地点にする。夜なら眠って朝にする
+    if (hit.id === BED) { this.sleep(hit.x, hit.y, hit.z); return; }
     // 作業台：3×3 が要る物も作れる画面（19 の 2章）
     if (hit.id === TABLE) { this.hud.inv.open('table'); return; }
     // かまど（19 の 4章）
@@ -568,7 +584,9 @@ export class Game {
       const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
       const cur = this.world.get(px, py, pz);
       if (cur !== AIR && !isLiquid(cur) && !isPlant(cur)) return; // 草は置きかえられる
-      if (this.player.overlapsBlock(px, py, pz)) return; // 自分の体と重なる場所には置けない
+      if (this.player.overlapsBlock(px, py, pz) && block(blockId(def.placeBlock))?.solid) return; // 自分の体と重なる場所には置けない
+      // たいまつは、固いブロックの上にだけ置ける（22 の 2章）
+      if (def.placeBlock === 'torch' && !isSolid(this.world.get(px, py - 1, pz))) { this.hud.toast(t('torch.floor'), 1800); return; }
       this.world.set(px, py, pz, blockId(def.placeBlock));
       this.sfx.place();
       this.useOne(); // サバイバルでは置いた分だけ減る（19 の 1章）
@@ -903,7 +921,7 @@ export class Game {
     if (before !== this.health.hp || this.tickCount % 2 === 0) this.hud.renderStatus(); // 変わっていなければ描き直さない（hud 側で判定）
     // 敵（16 の 3〜4章）
     const night = isNight(this.time);
-    this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night);
+    this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, daylight(this.time)));
     this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {

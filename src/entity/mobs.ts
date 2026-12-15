@@ -248,7 +248,7 @@ export class Mobs {
   }
 
   /** ランダムな出現（16 の 3章、夜は 17 の 2章）。出したら true */
-  trySpawn(world: World, px: number, pz: number, rand: Rand, night = false): boolean {
+  trySpawn(world: World, px: number, pz: number, rand: Rand, night = false, lightAt: (x: number, y: number, z: number) => number = () => 0): boolean {
     if (++this.spawnTimer < M.spawnIntervalTicks) return false;
     this.spawnTimer = 0;
     const cap = night ? M.nightMaxHostile : M.maxHostile;
@@ -263,9 +263,18 @@ export class Mobs {
       const a = rand() * Math.PI * 2;
       const d = minD + rand() * (M.maxDist - minD);
       const x = Math.floor(px + Math.cos(a) * d), z = Math.floor(pz + Math.sin(a) * d);
-      const y = world.surfaceY(x, z);
+      let y = world.surfaceY(x, z);
       if (y <= 0) continue; // まだ読み込んでいない所
+      // 半分は地下（洞窟）の暗い空き地を探す（22 の 3章）。巨人とカゲノコは地上だけ
+      if (kind !== 'giant' && kind !== 'shadow' && rand() < 0.5) {
+        let yy = 5 + Math.floor(rand() * Math.max(1, y - 8)), found = -1;
+        for (let k = 0; k < 24 && yy > 1; k++, yy--) if (isSolid(world.get(x, yy, z)) && world.get(x, yy + 1, z) === 0 && world.get(x, yy + 2, z) === 0) { found = yy; break; }
+        if (found < 0) continue;
+        y = found;
+      }
       if (isLiquid(world.get(x, y + 1, z)) || isSolid(world.get(x, y + 1, z)) || isSolid(world.get(x, y + 2, z))) continue;
+      // 明るい所には出ない（たいまつのそば・昼の地上）
+      if (lightAt(x, y + 1, z) > M.maxSpawnLight) continue;
       if (kind === 'giant' && this.collides(world, kind, x + 0.5, y + 1, z + 0.5)) continue; // 巨人が入る広さが要る
       if (kind === 'shadow') {
         // 2〜3体の群れ

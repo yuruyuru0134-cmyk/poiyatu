@@ -28,6 +28,8 @@ export interface BlockDef {
   crop?: number;
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
+  /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
+  shape?: 'torch' | 'bed';
 }
 
 export interface ItemDef {

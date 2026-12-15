@@ -4,11 +4,14 @@ import { CHUNK, HEIGHT } from '../core/balance';
 import { AIR, allBlocks, block, isLiquid, liquidHeight } from '../core/registry';
 import { tileIndex, tileUV } from './atlas';
 import type { World } from '../world/world';
+import { computeLight } from '../world/light';
 
 export interface MeshData {
   positions: Float32Array;
   uvs: Float32Array;
   colors: Float32Array;
+  /** 明るさ（空, ブロック）を 0〜1 で。22 の 1章 */
+  light: Float32Array;
   indices: Uint32Array;
 }
 
@@ -65,6 +68,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
   };
 
   const out = { opaque: newBuf(), water: newBuf(), glow: newBuf() };
+  const L = computeLight(world, cx, cz);
 
   for (let y = 0; y < HEIGHT; y++)
     for (let z = 0; z < CHUNK; z++)
@@ -76,6 +80,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         const isWater = isLiquid(id);
         // 光るブロック（マグマなど）は別にして、夜でも暗くしない（17 の 1章）
         const buf = isWater ? out.water : def.light > 0 ? out.glow : out.opaque;
+        if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
         // 水面の高さ（15 の 2章）。上も水なら上までつなげる
         const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : 1;
         for (const f of FACES) {
@@ -92,6 +97,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
           const tile = faceTiles[id][f.tile];
           const [u0, v0, u1, v1] = tileUV(tile);
           const base = buf.pos.length / 3;
+          // 面の明るさ：面が向いている先のマス（透明な小物は自分のマス）
+          const [ls, lb] = def.solid && !def.transparent ? L.at(nx, ny, nz) : L.at(x, y, z);
           const aos: number[] = [];
           for (let k = 0; k < 4; k++) {
             const c = f.c[k];
@@ -119,6 +126,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
             aos.push(ao);
             const l = f.shade * (0.55 + 0.15 * ao);
             buf.col.push(l, l, l);
+            buf.lt.push(ls / 15, lb / 15);
           }
           // 影の向きで四角の分け方を変えると、すじが出にくい
           if (aos[0] + aos[2] > aos[1] + aos[3]) buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -128,14 +136,39 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
   return { opaque: finish(out.opaque), water: finish(out.water), glow: finish(out.glow) };
 }
 
+// 箱でない形の大きさ（16分の1マス単位）：[x0,y0,z0,x1,y1,z1]
+const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16] } as const;
+
+/** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
+function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: 'torch' | 'bed' }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
+  const b = SHAPES[def.shape!].map((v) => v / 16);
+  for (const f of FACES) {
+    const [u0, v0, u1, v1] = tileUV(faceTiles[id][f.tile]);
+    const base = buf.pos.length / 3;
+    for (let k = 0; k < 4; k++) {
+      const c = f.c[k];
+      const p = [0, 1, 2].map((i) => (c[i] ? b[i + 3] : b[i]));
+      buf.pos.push(cx * CHUNK + x + p[0], y + p[1], cz * CHUNK + z + p[2]);
+      // 横の面：u は横、v は高さ。上下の面：u は x、v は z
+      const fu = f.n[1] !== 0 ? p[0] : f.n[0] !== 0 ? p[2] : p[0];
+      const fv = f.n[1] !== 0 ? p[2] : p[1];
+      buf.uv.push(u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv);
+      buf.col.push(f.shade, f.shade, f.shade);
+      buf.lt.push(light[0] / 15, light[1] / 15);
+    }
+    buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+}
+
 function newBuf() {
-  return { pos: [] as number[], uv: [] as number[], col: [] as number[], idx: [] as number[] };
+  return { pos: [] as number[], uv: [] as number[], col: [] as number[], lt: [] as number[], idx: [] as number[] };
 }
 function finish(b: ReturnType<typeof newBuf>): MeshData {
   return {
     positions: new Float32Array(b.pos),
     uvs: new Float32Array(b.uv),
     colors: new Float32Array(b.col),
+    light: new Float32Array(b.lt),
     indices: new Uint32Array(b.idx),
   };
 }

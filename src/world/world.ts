@@ -1,6 +1,6 @@
 // 世界全体：チャンクの読み込み・ブロックの読み書き・狙う場所の計算（レイキャスト）
 import { CHUNK, HEIGHT } from '../core/balance';
-import { AIR, isPlant, isSolid } from '../core/registry';
+import { AIR, block, isPlant, isSolid } from '../core/registry';
 import { Chunk, chunkKey } from './chunk';
 import { TerrainGenerator } from './terrain';
 
@@ -81,6 +81,19 @@ export class World {
     if (lx === CHUNK - 1) this.markDirty(cx + 1, cz);
     if (lz === 0) this.markDirty(cx, cz - 1);
     if (lz === CHUNK - 1) this.markDirty(cx, cz + 1);
+    // 光るブロックが増えた・減ったときは、光が届く隣のチャンクも作り直す（22 の 1章）
+    const lo = block(old)?.light ?? 0, ln = block(id)?.light ?? 0;
+    if (lo > 0 || ln > 0) {
+      const r = Math.max(lo, ln);
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx < 0 && lx >= r) continue;
+          if (dx > 0 && CHUNK - 1 - lx >= r) continue;
+          if (dz < 0 && lz >= r) continue;
+          if (dz > 0 && CHUNK - 1 - lz >= r) continue;
+          this.markDirty(cx + dx, cz + dz);
+        }
+    }
     this.onChange?.(x, y, z, old, id);
   }
 

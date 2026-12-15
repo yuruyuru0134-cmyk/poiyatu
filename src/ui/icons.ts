@@ -92,6 +92,7 @@ Object.assign(ICONS, {
   cooked_moko: meat('#9a5a32', '#7a4220', true),
   raw_bird: meat('#f6c2b0', '#e8a090', false),
   cooked_bird: meat('#c8843c', '#a0602a', false),
+  torch: ((px) => { for (let i = 0; i < 9; i++) px(5 + Math.floor(i / 2), 14 - i, HANDLE), px(6 + Math.floor(i / 2), 14 - i, '#5e3f22'); px(10, 4, '#ffb030'); px(11, 4, '#ffe070'); px(10, 3, '#ffe070'); px(11, 3, '#fff3b0'); px(11, 2, '#ffb030'); }) as Draw,
   wheat: ((px) => { for (let i = 0; i < 3; i++) { const bx = 5 + i * 3; for (let y = 6; y <= 14; y++) px(bx, y, '#b89a3a'); for (let y = 2; y <= 6; y++) px(bx + (y % 2), y, '#e8c85a'); } }) as Draw,
   wheat_seeds: ((px) => { for (const [x, y] of [[5, 7], [9, 6], [7, 10], [11, 10], [4, 11], [9, 12]]) { px(x, y, '#6fa83a'); px(x + 1, y, '#4e8a24'); } }) as Draw,
 });

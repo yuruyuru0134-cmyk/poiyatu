@@ -1,519 +1,549 @@
 [
- {
-  "type": "shapeless",
-  "ingredients": [
-   "log"
-  ],
-  "result": {
-   "item": "planks",
-   "count": 4
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "log"
+    ],
+    "result": {
+      "item": "planks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "P",
+      "P"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "stick",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PP",
+      "PP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "crafting_table",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " S ",
+      " S "
+    ],
+    "keys": {
+      "M": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "wooden_pickaxe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM",
+      "MS",
+      " S"
+    ],
+    "keys": {
+      "M": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "wooden_axe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "S",
+      "S"
+    ],
+    "keys": {
+      "M": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "wooden_shovel",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "S"
+    ],
+    "keys": {
+      "M": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "wooden_sword",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " S ",
+      " S "
+    ],
+    "keys": {
+      "M": "cobblestone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "stone_pickaxe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM",
+      "MS",
+      " S"
+    ],
+    "keys": {
+      "M": "cobblestone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "stone_axe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "S",
+      "S"
+    ],
+    "keys": {
+      "M": "cobblestone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "stone_shovel",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "S"
+    ],
+    "keys": {
+      "M": "cobblestone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "stone_sword",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " S ",
+      " S "
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_pickaxe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM",
+      "MS",
+      " S"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_axe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "S",
+      "S"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_shovel",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "S"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_sword",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      " S "
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_hammer",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CCC",
+      "C C",
+      "CCC"
+    ],
+    "keys": {
+      "C": "cobblestone"
+    },
+    "result": {
+      "item": "furnace",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "P P",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "chest",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " ST",
+      "S T",
+      " ST"
+    ],
+    "keys": {
+      "S": "stick",
+      "T": "shadow_thread"
+    },
+    "result": {
+      "item": "bow",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot",
+      "coal"
+    ],
+    "result": {
+      "item": "igniter",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "gunpowder",
+      "sand"
+    ],
+    "result": {
+      "item": "bomb_small",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "GSG",
+      "SGS",
+      "GSG"
+    ],
+    "keys": {
+      "G": "gunpowder",
+      "S": "sand"
+    },
+    "result": {
+      "item": "bomb",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "GBG",
+      "BGB",
+      "GBG"
+    ],
+    "keys": {
+      "G": "gunpowder",
+      "B": "bomb"
+    },
+    "result": {
+      "item": "bomb_big",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "coal",
+      "gravel"
+    ],
+    "result": {
+      "item": "gunpowder",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "CCC"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "C": "cobblestone"
+    },
+    "result": {
+      "item": "repair_table",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot",
+      "iron_ingot",
+      "stick"
+    ],
+    "result": {
+      "item": "repair_kit",
+      "count": 1
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_iron",
+    "result": {
+      "item": "iron_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_copper",
+    "result": {
+      "item": "copper_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_gold",
+    "result": {
+      "item": "gold_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "sand",
+    "result": {
+      "item": "glass",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "cobblestone",
+    "result": {
+      "item": "stone",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "log",
+    "result": {
+      "item": "coal",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM",
+      " S",
+      " S"
+    ],
+    "keys": {
+      "M": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "wooden_hoe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM",
+      " S",
+      " S"
+    ],
+    "keys": {
+      "M": "cobblestone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "stone_hoe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM",
+      " S",
+      " S"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_hoe",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "WWW"
+    ],
+    "keys": {
+      "W": "wheat"
+    },
+    "result": {
+      "item": "bread",
+      "count": 1
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_moko",
+    "result": {
+      "item": "cooked_moko",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_bird",
+    "result": {
+      "item": "cooked_bird",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "C",
+      "S"
+    ],
+    "keys": {
+      "C": "coal",
+      "S": "stick"
+    },
+    "result": {
+      "item": "torch",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "WWW",
+      "PPP"
+    ],
+    "keys": {
+      "W": "wheat",
+      "P": "planks"
+    },
+    "result": {
+      "item": "straw_bed",
+      "count": 1
+    }
   }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "P",
-   "P"
-  ],
-  "keys": {
-   "P": "planks"
-  },
-  "result": {
-   "item": "stick",
-   "count": 4
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "PP",
-   "PP"
-  ],
-  "keys": {
-   "P": "planks"
-  },
-  "result": {
-   "item": "crafting_table",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MMM",
-   " S ",
-   " S "
-  ],
-  "keys": {
-   "M": "planks",
-   "S": "stick"
-  },
-  "result": {
-   "item": "wooden_pickaxe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MM",
-   "MS",
-   " S"
-  ],
-  "keys": {
-   "M": "planks",
-   "S": "stick"
-  },
-  "result": {
-   "item": "wooden_axe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "M",
-   "S",
-   "S"
-  ],
-  "keys": {
-   "M": "planks",
-   "S": "stick"
-  },
-  "result": {
-   "item": "wooden_shovel",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "M",
-   "M",
-   "S"
-  ],
-  "keys": {
-   "M": "planks",
-   "S": "stick"
-  },
-  "result": {
-   "item": "wooden_sword",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MMM",
-   " S ",
-   " S "
-  ],
-  "keys": {
-   "M": "cobblestone",
-   "S": "stick"
-  },
-  "result": {
-   "item": "stone_pickaxe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MM",
-   "MS",
-   " S"
-  ],
-  "keys": {
-   "M": "cobblestone",
-   "S": "stick"
-  },
-  "result": {
-   "item": "stone_axe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "M",
-   "S",
-   "S"
-  ],
-  "keys": {
-   "M": "cobblestone",
-   "S": "stick"
-  },
-  "result": {
-   "item": "stone_shovel",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "M",
-   "M",
-   "S"
-  ],
-  "keys": {
-   "M": "cobblestone",
-   "S": "stick"
-  },
-  "result": {
-   "item": "stone_sword",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MMM",
-   " S ",
-   " S "
-  ],
-  "keys": {
-   "M": "iron_ingot",
-   "S": "stick"
-  },
-  "result": {
-   "item": "iron_pickaxe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MM",
-   "MS",
-   " S"
-  ],
-  "keys": {
-   "M": "iron_ingot",
-   "S": "stick"
-  },
-  "result": {
-   "item": "iron_axe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "M",
-   "S",
-   "S"
-  ],
-  "keys": {
-   "M": "iron_ingot",
-   "S": "stick"
-  },
-  "result": {
-   "item": "iron_shovel",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "M",
-   "M",
-   "S"
-  ],
-  "keys": {
-   "M": "iron_ingot",
-   "S": "stick"
-  },
-  "result": {
-   "item": "iron_sword",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "III",
-   "III",
-   " S "
-  ],
-  "keys": {
-   "I": "iron_ingot",
-   "S": "stick"
-  },
-  "result": {
-   "item": "iron_hammer",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "CCC",
-   "C C",
-   "CCC"
-  ],
-  "keys": {
-   "C": "cobblestone"
-  },
-  "result": {
-   "item": "furnace",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "PPP",
-   "P P",
-   "PPP"
-  ],
-  "keys": {
-   "P": "planks"
-  },
-  "result": {
-   "item": "chest",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   " ST",
-   "S T",
-   " ST"
-  ],
-  "keys": {
-   "S": "stick",
-   "T": "shadow_thread"
-  },
-  "result": {
-   "item": "bow",
-   "count": 1
-  }
- },
- {
-  "type": "shapeless",
-  "ingredients": [
-   "iron_ingot",
-   "coal"
-  ],
-  "result": {
-   "item": "igniter",
-   "count": 1
-  }
- },
- {
-  "type": "shapeless",
-  "ingredients": [
-   "gunpowder",
-   "sand"
-  ],
-  "result": {
-   "item": "bomb_small",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "GSG",
-   "SGS",
-   "GSG"
-  ],
-  "keys": {
-   "G": "gunpowder",
-   "S": "sand"
-  },
-  "result": {
-   "item": "bomb",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "GBG",
-   "BGB",
-   "GBG"
-  ],
-  "keys": {
-   "G": "gunpowder",
-   "B": "bomb"
-  },
-  "result": {
-   "item": "bomb_big",
-   "count": 1
-  }
- },
- {
-  "type": "shapeless",
-  "ingredients": [
-   "coal",
-   "gravel"
-  ],
-  "result": {
-   "item": "gunpowder",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "III",
-   "CCC"
-  ],
-  "keys": {
-   "I": "iron_ingot",
-   "C": "cobblestone"
-  },
-  "result": {
-   "item": "repair_table",
-   "count": 1
-  }
- },
- {
-  "type": "shapeless",
-  "ingredients": [
-   "iron_ingot",
-   "iron_ingot",
-   "stick"
-  ],
-  "result": {
-   "item": "repair_kit",
-   "count": 1
-  }
- },
- {
-  "type": "smelt",
-  "input": "raw_iron",
-  "result": {
-   "item": "iron_ingot",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "smelt",
-  "input": "raw_copper",
-  "result": {
-   "item": "copper_ingot",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "smelt",
-  "input": "raw_gold",
-  "result": {
-   "item": "gold_ingot",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "smelt",
-  "input": "sand",
-  "result": {
-   "item": "glass",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "smelt",
-  "input": "cobblestone",
-  "result": {
-   "item": "stone",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "smelt",
-  "input": "log",
-  "result": {
-   "item": "coal",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MM",
-   " S",
-   " S"
-  ],
-  "keys": {
-   "M": "planks",
-   "S": "stick"
-  },
-  "result": {
-   "item": "wooden_hoe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MM",
-   " S",
-   " S"
-  ],
-  "keys": {
-   "M": "cobblestone",
-   "S": "stick"
-  },
-  "result": {
-   "item": "stone_hoe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "MM",
-   " S",
-   " S"
-  ],
-  "keys": {
-   "M": "iron_ingot",
-   "S": "stick"
-  },
-  "result": {
-   "item": "iron_hoe",
-   "count": 1
-  }
- },
- {
-  "type": "shaped",
-  "pattern": [
-   "WWW"
-  ],
-  "keys": {
-   "W": "wheat"
-  },
-  "result": {
-   "item": "bread",
-   "count": 1
-  }
- },
- {
-  "type": "smelt",
-  "input": "raw_moko",
-  "result": {
-   "item": "cooked_moko",
-   "count": 1
-  },
-  "time": 200
- },
- {
-  "type": "smelt",
-  "input": "raw_bird",
-  "result": {
-   "item": "cooked_bird",
-   "count": 1
-  },
-  "time": 200
- }
 ]

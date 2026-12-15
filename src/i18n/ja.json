@@ -12,7 +12,7 @@
   "inv.title": "持ち物",
   "inv.empty": "まだ何も拾っていません",
   "help.body": "左下の十字キー：移動（▲を2回すばやく押すと走る）／中央◆：しゃがむ／右下：ジャンプ／画面をなぞる：見回す／長押し：壊す／タップ：置く・爆弾に着火（着火具を持って）",
-  "notice.prototype": "試作版です。クラフト（物作り）はまだありません",
+  "notice.prototype": "試作版です。メニューの「持ち物」から物作りができます",
   "title.worlds": "続きから遊ぶ",
   "title.import": "ファイルから読み込む",
   "title.noworlds": "保存した世界はまだありません",
@@ -39,5 +39,9 @@
   "inv.fuel": "燃料",
   "inv.output": "できた物",
   "title.mode.survival": "サバイバル",
-  "title.mode.creative": "クリエイティブ"
+  "title.mode.creative": "クリエイティブ",
+  "torch.floor": "たいまつは、固いブロックの上に置ける",
+  "bed.spawn": "ここを復活地点にした（夜にタップすると眠れる）",
+  "bed.monsters": "近くに敵がいて眠れない",
+  "bed.morning": "ぐっすり眠った。朝になった"
 }

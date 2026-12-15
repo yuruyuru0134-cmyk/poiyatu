@@ -78,6 +78,7 @@ export class Renderer {
     this.itemMat = new THREE.MeshBasicMaterial({ map: this.atlas, alphaTest: 0.5 });
     this.glowMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, alphaTest: 0.5 });
     this.waterMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+    for (const m of [this.opaqueMat, this.waterMat]) this.addLighting(m);
 
     // 壊している途中のひび（10段階）
     for (let s = 0; s < 10; s++) {
@@ -94,6 +95,29 @@ export class Renderer {
     this.outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.6 }));
     this.outline.visible = false;
     this.scene.add(this.outline);
+  }
+
+  /** 明るさ（22 の 1章）：空の光×昼夜 と たいまつの光 の明るいほうを使う。
+   * 明るさの段階 0〜15 → 見た目の明るさは x/(3−2x) の曲線（暗い所はぐっと暗く） */
+  private readonly dayUniform = { value: 1 };
+  private addLighting(m: THREE.MeshBasicMaterial) {
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uDay = this.dayUniform;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nvarying vec2 vLightLv;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightLv = light;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uDay;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          // 見た目の明るさで比べてから、色の計算用（リニア）に直す（^2.2）
+          float sk = lvCurve(vLightLv.x) * pow(uDay, 1.0 / 2.2);
+          float bk = lvCurve(vLightLv.y);
+          vec3 tint = bk > sk ? mix(vec3(1.0), vec3(1.0, 0.8, 0.55), clamp((bk - sk) * 1.2, 0.0, 1.0)) : vec3(1.0);
+          diffuseColor.rgb *= pow(max(max(sk, bk), ${B.light.minBrightness.toFixed(3)}), 2.2) * tint;`,
+        );
+    };
   }
 
   /** 1枚のタイルを6面に貼った箱（ひび・落とし物・着火した爆弾に使う） */
@@ -131,7 +155,8 @@ export class Renderer {
     const sky = night.clone().lerp(day, Math.max(0, Math.min(1, k))).lerp(glow, dusk * 0.45);
     (this.scene.background as THREE.Color).copy(sky);
     (this.scene.fog as THREE.Fog).color.copy(sky);
-    for (const m of [this.opaqueMat, this.waterMat, this.itemMat]) m.color.setScalar(light);
+    this.itemMat.color.setScalar(light);
+    this.dayUniform.value = light;
     this.hemi.intensity = 2.0 * light;
     this.sunLight.intensity = 1.1 * light;
     // 太陽は東（+x）から昇って西に沈む。月はその反対
@@ -186,6 +211,7 @@ export class Renderer {
     g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
     g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
+    g.setAttribute('light', new THREE.BufferAttribute(data.light, 2));
     g.setIndex(new THREE.BufferAttribute(data.indices, 1));
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat);

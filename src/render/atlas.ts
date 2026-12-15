@@ -15,6 +15,7 @@ export const TILE_NAMES = [
   'copper_ore', 'gold_ore', 'crystal_ore', 'red_granite', 'gray_tuff', 'raw_iron_block', 'raw_copper_block',
   'furnace_top', 'furnace_front',
   'farmland', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'tall_grass',
+  'torch', 'torch_top', 'bed_top', 'bed_side',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -136,6 +137,12 @@ function paint(name: string, p: Painter, r: Rand) {
       break;
     }
     case 'tall_grass': p.fill((x, y) => ((x * 5 + 3) % 4 === 0 && y >= 4 + ((x * 7) % 6) ? hex((x + y) % 2 ? '#6bbf3a' : '#4e9a2c') : null)); break;
+    // たいまつ（22 の 2章）：まん中2列が持ち手、上に炎
+    case 'torch': p.fill((x, y) => (x === 7 || x === 8 ? (y >= 8 ? hex(y % 3 ? '#7a5633' : '#5e3f22') : y >= 6 ? hex(x === 7 ? '#ffe070' : '#ffb030') : null) : null)); break;
+    case 'torch_top': p.fill((x, y) => (x >= 7 && x <= 8 && y >= 7 && y <= 8 ? hex('#fff0a0') : null)); break;
+    // わらのベッド：わらの黄色、頭の側に白い枕
+    case 'bed_top': p.fill((x, y) => (y <= 4 && x >= 2 && x <= 13 ? vary(hex('#f4f0e4'), r, 0.04) : vary(hex((x + y * 3) % 5 ? '#e3c25a' : '#c9a23e'), r, 0.08))); break;
+    case 'bed_side': p.fill((x, y) => (y < 7 ? null : y < 11 ? vary(hex('#e3c25a'), r, 0.08) : vary(hex(x === 0 || x === 15 ? '#5e3f22' : '#8d6639'), r, 0.06))); break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
     case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
     // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない

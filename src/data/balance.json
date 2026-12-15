@@ -340,7 +340,8 @@
       "knockbackTaken": 0.2,
       "minDist": 30,
       "barDist": 48
-    }
+    },
+    "maxSpawnLight": 7
   },
   "save": {
     "_note": "04 の 5章",
@@ -352,7 +353,7 @@
     "duskStart": 12000,
     "nightStart": 13000,
     "nightEnd": 23000,
-    "nightBrightness": 0.3,
+    "nightBrightness": 0.12,
     "startTime": 0
   },
   "magma": {
@@ -550,5 +551,10 @@
       "width": 0.5,
       "height": 0.7
     }
+  },
+  "light": {
+    "minBrightness": 0.15,
+    "torch": 14,
+    "bedMonsterRange": 8
   }
 }

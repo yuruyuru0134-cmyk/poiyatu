@@ -1,1057 +1,1108 @@
 [
- {
-  "id": 1,
-  "key": "grass",
-  "name": "草ブロック",
-  "textures": {
-   "top": "grass_top",
-   "bottom": "dirt",
-   "side": "grass_side"
+  {
+    "id": 1,
+    "key": "grass",
+    "name": "草ブロック",
+    "textures": {
+      "top": "grass_top",
+      "bottom": "dirt",
+      "side": "grass_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.6,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dirt",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.6
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0.6,
-  "tool": "shovel",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "dirt",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0.6
- },
- {
-  "id": 2,
-  "key": "dirt",
-  "name": "土",
-  "textures": {
-   "all": "dirt"
+  {
+    "id": 2,
+    "key": "dirt",
+    "name": "土",
+    "textures": {
+      "all": "dirt"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dirt",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0.5,
-  "tool": "shovel",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "dirt",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0.5
- },
- {
-  "id": 3,
-  "key": "stone",
-  "name": "石",
-  "textures": {
-   "all": "stone"
+  {
+    "id": 3,
+    "key": "stone",
+    "name": "石",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 1.5,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "cobblestone",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 4,
-  "key": "cobblestone",
-  "name": "丸石",
-  "textures": {
-   "all": "cobblestone"
+  {
+    "id": 4,
+    "key": "cobblestone",
+    "name": "丸石",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 2,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "cobblestone",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 5,
-  "key": "log",
-  "name": "原木",
-  "textures": {
-   "top": "log_top",
-   "bottom": "log_top",
-   "side": "log_side"
+  {
+    "id": 5,
+    "key": "log",
+    "name": "原木",
+    "textures": {
+      "top": "log_top",
+      "bottom": "log_top",
+      "side": "log_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "log",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 2,
-  "tool": "axe",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "log",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 2
- },
- {
-  "id": 6,
-  "key": "planks",
-  "name": "木材",
-  "textures": {
-   "all": "planks"
+  {
+    "id": 6,
+    "key": "planks",
+    "name": "木材",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 2,
-  "tool": "axe",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "planks",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3
- },
- {
-  "id": 7,
-  "key": "leaves",
-  "name": "葉",
-  "textures": {
-   "all": "leaves"
+  {
+    "id": 7,
+    "key": "leaves",
+    "name": "葉",
+    "textures": {
+      "all": "leaves"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.2,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "apple",
+        "count": 1,
+        "chance": 0.02
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.2
   },
-  "solid": true,
-  "transparent": true,
-  "hardness": 0.2,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "apple",
-    "count": 1,
-    "chance": 0.02
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0.2
- },
- {
-  "id": 8,
-  "key": "sand",
-  "name": "砂",
-  "textures": {
-   "all": "sand"
+  {
+    "id": 8,
+    "key": "sand",
+    "name": "砂",
+    "textures": {
+      "all": "sand"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sand",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0.5,
-  "tool": "shovel",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "sand",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": true,
-  "blastResistance": 0.5
- },
- {
-  "id": 9,
-  "key": "gravel",
-  "name": "砂利",
-  "textures": {
-   "all": "gravel"
+  {
+    "id": 9,
+    "key": "gravel",
+    "name": "砂利",
+    "textures": {
+      "all": "gravel"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.6,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gravel",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.6
   },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0.6,
-  "tool": "shovel",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "gravel",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": true,
-  "blastResistance": 0.6
- },
- {
-  "id": 10,
-  "key": "water",
-  "name": "水",
-  "textures": {
-   "all": "water"
+  {
+    "id": 10,
+    "key": "water",
+    "name": "水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 0
+    }
   },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 0
+  {
+    "id": 11,
+    "key": "coal_ore",
+    "name": "石炭鉱石",
+    "textures": {
+      "all": "coal_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "coal",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 12,
+    "key": "iron_ore",
+    "name": "鉄鉱石",
+    "textures": {
+      "all": "iron_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "raw_iron",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 13,
+    "key": "glass",
+    "name": "ガラス",
+    "textures": {
+      "all": "glass"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3
+  },
+  {
+    "id": 15,
+    "key": "crafting_table",
+    "name": "作業台",
+    "textures": {
+      "top": "table_top",
+      "bottom": "planks",
+      "side": "table_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "crafting_table",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2.5
+  },
+  {
+    "id": 17,
+    "key": "chest",
+    "name": "チェスト",
+    "textures": {
+      "top": "chest_top",
+      "bottom": "chest_top",
+      "side": "chest_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "chest",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2.5
+  },
+  {
+    "id": 19,
+    "key": "bedrock",
+    "name": "岩盤",
+    "textures": {
+      "all": "bedrock"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": -1
+  },
+  {
+    "id": 21,
+    "key": "bomb_small",
+    "name": "小爆弾",
+    "textures": {
+      "top": "bomb_top",
+      "bottom": "bomb_top",
+      "side": "bomb_small"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "bomb_small",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "explosive": {
+      "power": 2,
+      "fuseTicks": 40
+    }
+  },
+  {
+    "id": 22,
+    "key": "bomb",
+    "name": "爆弾",
+    "textures": {
+      "top": "bomb_top",
+      "bottom": "bomb_top",
+      "side": "bomb_mid"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "bomb",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "explosive": {
+      "power": 4,
+      "fuseTicks": 80
+    }
+  },
+  {
+    "id": 23,
+    "key": "bomb_big",
+    "name": "大爆弾",
+    "textures": {
+      "top": "bomb_top",
+      "bottom": "bomb_top",
+      "side": "bomb_big"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "bomb_big",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "explosive": {
+      "power": 7,
+      "fuseTicks": 120
+    }
+  },
+  {
+    "id": 24,
+    "key": "repair_table",
+    "name": "修理台",
+    "textures": {
+      "top": "repair_top",
+      "bottom": "stone",
+      "side": "repair_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repair_table",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 25,
+    "key": "flowing_water_1",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 1
+    }
+  },
+  {
+    "id": 26,
+    "key": "flowing_water_2",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 2
+    }
+  },
+  {
+    "id": 27,
+    "key": "flowing_water_3",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 3
+    }
+  },
+  {
+    "id": 28,
+    "key": "flowing_water_4",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 4
+    }
+  },
+  {
+    "id": 29,
+    "key": "flowing_water_5",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 5
+    }
+  },
+  {
+    "id": 30,
+    "key": "flowing_water_6",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 6
+    }
+  },
+  {
+    "id": 31,
+    "key": "flowing_water_7",
+    "name": "流れる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 7
+    }
+  },
+  {
+    "id": 32,
+    "key": "falling_water",
+    "name": "落ちる水",
+    "textures": {
+      "all": "water"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 100,
+    "liquid": {
+      "level": 0,
+      "falling": true
+    }
+  },
+  {
+    "id": 33,
+    "key": "magma_block",
+    "name": "マグマブロック",
+    "textures": {
+      "all": "magma"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "magma_block",
+        "count": 1
+      }
+    ],
+    "light": 3,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "hot": 1
+  },
+  {
+    "id": 34,
+    "key": "copper_ore",
+    "name": "銅鉱石",
+    "textures": {
+      "all": "copper_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "raw_copper",
+        "count": 2
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 35,
+    "key": "gold_ore",
+    "name": "金鉱石",
+    "textures": {
+      "all": "gold_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "raw_gold",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 36,
+    "key": "crystal_ore",
+    "name": "青晶石の鉱石",
+    "textures": {
+      "all": "crystal_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "blue_crystal",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 37,
+    "key": "red_granite",
+    "name": "赤みかげ石",
+    "textures": {
+      "all": "red_granite"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "red_granite",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 38,
+    "key": "gray_tuff",
+    "name": "灰凝石",
+    "textures": {
+      "all": "gray_tuff"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "gray_tuff",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 39,
+    "key": "raw_iron_block",
+    "name": "鉄の原石のかたまり",
+    "textures": {
+      "all": "raw_iron_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "raw_iron",
+        "count": 9
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 40,
+    "key": "raw_copper_block",
+    "name": "銅の原石のかたまり",
+    "textures": {
+      "all": "raw_copper_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "raw_copper",
+        "count": 9
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 41,
+    "key": "furnace",
+    "name": "かまど",
+    "textures": {
+      "top": "furnace_top",
+      "bottom": "furnace_top",
+      "side": "furnace_front"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "furnace",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5
+  },
+  {
+    "id": 42,
+    "key": "farmland",
+    "name": "畑",
+    "textures": {
+      "top": "farmland",
+      "bottom": "dirt",
+      "side": "dirt"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.6,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dirt",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.6
+  },
+  {
+    "id": 43,
+    "key": "wheat_0",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 0
+  },
+  {
+    "id": 44,
+    "key": "wheat_1",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 1
+  },
+  {
+    "id": 45,
+    "key": "wheat_2",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 2
+  },
+  {
+    "id": 46,
+    "key": "wheat_3",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 3
+  },
+  {
+    "id": 47,
+    "key": "wheat_4",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 4
+  },
+  {
+    "id": 48,
+    "key": "wheat_5",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 5
+  },
+  {
+    "id": 49,
+    "key": "wheat_6",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_d"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 6
+  },
+  {
+    "id": 50,
+    "key": "wheat_7",
+    "name": "小麦",
+    "textures": {
+      "all": "wheat_d"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat",
+        "count": 1
+      },
+      {
+        "item": "wheat_seeds",
+        "count": 2
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 7
+  },
+  {
+    "id": 51,
+    "key": "tall_grass",
+    "name": "草",
+    "textures": {
+      "all": "tall_grass"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wheat_seeds",
+        "count": 1,
+        "chance": 0.125
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 52,
+    "key": "torch",
+    "name": "たいまつ",
+    "textures": {
+      "side": "torch",
+      "top": "torch_top",
+      "bottom": "torch"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "torch",
+        "count": 1
+      }
+    ],
+    "light": 14,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true,
+    "shape": "torch"
+  },
+  {
+    "id": 53,
+    "key": "straw_bed",
+    "name": "わらのベッド",
+    "textures": {
+      "top": "bed_top",
+      "side": "bed_side",
+      "bottom": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "straw_bed",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.2,
+    "shape": "bed"
   }
- },
- {
-  "id": 11,
-  "key": "coal_ore",
-  "name": "石炭鉱石",
-  "textures": {
-   "all": "coal_ore"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 3,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "coal",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3
- },
- {
-  "id": 12,
-  "key": "iron_ore",
-  "name": "鉄鉱石",
-  "textures": {
-   "all": "iron_ore"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 3,
-  "tool": "pickaxe",
-  "minTier": "stone",
-  "drops": [
-   {
-    "item": "raw_iron",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3
- },
- {
-  "id": 13,
-  "key": "glass",
-  "name": "ガラス",
-  "textures": {
-   "all": "glass"
-  },
-  "solid": true,
-  "transparent": true,
-  "hardness": 0.3,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0.3
- },
- {
-  "id": 15,
-  "key": "crafting_table",
-  "name": "作業台",
-  "textures": {
-   "top": "table_top",
-   "bottom": "planks",
-   "side": "table_side"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 2.5,
-  "tool": "axe",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "crafting_table",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 2.5
- },
- {
-  "id": 17,
-  "key": "chest",
-  "name": "チェスト",
-  "textures": {
-   "top": "chest_top",
-   "bottom": "chest_top",
-   "side": "chest_side"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 2.5,
-  "tool": "axe",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "chest",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 2.5
- },
- {
-  "id": 19,
-  "key": "bedrock",
-  "name": "岩盤",
-  "textures": {
-   "all": "bedrock"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": -1
- },
- {
-  "id": 21,
-  "key": "bomb_small",
-  "name": "小爆弾",
-  "textures": {
-   "top": "bomb_top",
-   "bottom": "bomb_top",
-   "side": "bomb_small"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "bomb_small",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "explosive": {
-   "power": 2,
-   "fuseTicks": 40
-  }
- },
- {
-  "id": 22,
-  "key": "bomb",
-  "name": "爆弾",
-  "textures": {
-   "top": "bomb_top",
-   "bottom": "bomb_top",
-   "side": "bomb_mid"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "bomb",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "explosive": {
-   "power": 4,
-   "fuseTicks": 80
-  }
- },
- {
-  "id": 23,
-  "key": "bomb_big",
-  "name": "大爆弾",
-  "textures": {
-   "top": "bomb_top",
-   "bottom": "bomb_top",
-   "side": "bomb_big"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "bomb_big",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "explosive": {
-   "power": 7,
-   "fuseTicks": 120
-  }
- },
- {
-  "id": 24,
-  "key": "repair_table",
-  "name": "修理台",
-  "textures": {
-   "top": "repair_top",
-   "bottom": "stone",
-   "side": "repair_side"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 2.5,
-  "tool": "pickaxe",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "repair_table",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 25,
-  "key": "flowing_water_1",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 1
-  }
- },
- {
-  "id": 26,
-  "key": "flowing_water_2",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 2
-  }
- },
- {
-  "id": 27,
-  "key": "flowing_water_3",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 3
-  }
- },
- {
-  "id": 28,
-  "key": "flowing_water_4",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 4
-  }
- },
- {
-  "id": 29,
-  "key": "flowing_water_5",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 5
-  }
- },
- {
-  "id": 30,
-  "key": "flowing_water_6",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 6
-  }
- },
- {
-  "id": 31,
-  "key": "flowing_water_7",
-  "name": "流れる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 7
-  }
- },
- {
-  "id": 32,
-  "key": "falling_water",
-  "name": "落ちる水",
-  "textures": {
-   "all": "water"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": -1,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 100,
-  "liquid": {
-   "level": 0,
-   "falling": true
-  }
- },
- {
-  "id": 33,
-  "key": "magma_block",
-  "name": "マグマブロック",
-  "textures": {
-   "all": "magma"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0.5,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "magma_block",
-    "count": 1
-   }
-  ],
-  "light": 3,
-  "gravity": false,
-  "blastResistance": 0.5,
-  "hot": 1
- },
- {
-  "id": 34,
-  "key": "copper_ore",
-  "name": "銅鉱石",
-  "textures": {
-   "all": "copper_ore"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 3,
-  "tool": "pickaxe",
-  "minTier": "stone",
-  "drops": [
-   {
-    "item": "raw_copper",
-    "count": 2
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3
- },
- {
-  "id": 35,
-  "key": "gold_ore",
-  "name": "金鉱石",
-  "textures": {
-   "all": "gold_ore"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 3,
-  "tool": "pickaxe",
-  "minTier": "iron",
-  "drops": [
-   {
-    "item": "raw_gold",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3
- },
- {
-  "id": 36,
-  "key": "crystal_ore",
-  "name": "青晶石の鉱石",
-  "textures": {
-   "all": "crystal_ore"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 3,
-  "tool": "pickaxe",
-  "minTier": "iron",
-  "drops": [
-   {
-    "item": "blue_crystal",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3
- },
- {
-  "id": 37,
-  "key": "red_granite",
-  "name": "赤みかげ石",
-  "textures": {
-   "all": "red_granite"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 1.5,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "red_granite",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 38,
-  "key": "gray_tuff",
-  "name": "灰凝石",
-  "textures": {
-   "all": "gray_tuff"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 1.5,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "gray_tuff",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 39,
-  "key": "raw_iron_block",
-  "name": "鉄の原石のかたまり",
-  "textures": {
-   "all": "raw_iron_block"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 5,
-  "tool": "pickaxe",
-  "minTier": "stone",
-  "drops": [
-   {
-    "item": "raw_iron",
-    "count": 9
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 40,
-  "key": "raw_copper_block",
-  "name": "銅の原石のかたまり",
-  "textures": {
-   "all": "raw_copper_block"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 5,
-  "tool": "pickaxe",
-  "minTier": "stone",
-  "drops": [
-   {
-    "item": "raw_copper",
-    "count": 9
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 6
- },
- {
-  "id": 41,
-  "key": "furnace",
-  "name": "かまど",
-  "textures": {
-   "top": "furnace_top",
-   "bottom": "furnace_top",
-   "side": "furnace_front"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 3.5,
-  "tool": "pickaxe",
-  "minTier": "wood",
-  "drops": [
-   {
-    "item": "furnace",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 3.5
- },
- {
-  "id": 42,
-  "key": "farmland",
-  "name": "畑",
-  "textures": {
-   "top": "farmland",
-   "bottom": "dirt",
-   "side": "dirt"
-  },
-  "solid": true,
-  "transparent": false,
-  "hardness": 0.6,
-  "tool": "shovel",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "dirt",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0.6
- },
- {
-  "id": 43,
-  "key": "wheat_0",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_a"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 0
- },
- {
-  "id": 44,
-  "key": "wheat_1",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_a"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 1
- },
- {
-  "id": 45,
-  "key": "wheat_2",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_b"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 2
- },
- {
-  "id": 46,
-  "key": "wheat_3",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_b"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 3
- },
- {
-  "id": 47,
-  "key": "wheat_4",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_c"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 4
- },
- {
-  "id": 48,
-  "key": "wheat_5",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_c"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 5
- },
- {
-  "id": 49,
-  "key": "wheat_6",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_d"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 6
- },
- {
-  "id": 50,
-  "key": "wheat_7",
-  "name": "小麦",
-  "textures": {
-   "all": "wheat_d"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat",
-    "count": 1
-   },
-   {
-    "item": "wheat_seeds",
-    "count": 2
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "crop": 7
- },
- {
-  "id": 51,
-  "key": "tall_grass",
-  "name": "草",
-  "textures": {
-   "all": "tall_grass"
-  },
-  "solid": false,
-  "transparent": true,
-  "hardness": 0,
-  "tool": "none",
-  "minTier": "none",
-  "drops": [
-   {
-    "item": "wheat_seeds",
-    "count": 1,
-    "chance": 0.125
-   }
-  ],
-  "light": 0,
-  "gravity": false,
-  "blastResistance": 0,
-  "plant": true
- }
 ]
