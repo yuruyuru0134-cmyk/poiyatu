@@ -5,6 +5,7 @@ import { tileDataURL } from '../render/atlas';
 import { toolIconURL } from './icons';
 import type { Game } from '../game';
 import { InvScreen } from './invScreen';
+import { levelOf } from '../gameplay/level';
 
 export interface Slot {
   key: string;
@@ -45,8 +46,6 @@ export class Hud {
   /** 持ち物・物作り・チェスト・かまどの画面（19 章） */
   inv: InvScreen;
   private toastTimer = 0;
-  private heartsEl = document.getElementById('hearts')!;
-  private bubblesEl = document.getElementById('bubbles')!;
   private hurtEl = document.getElementById('hurt')!;
   private deathEl = document.getElementById('death')!;
   private lastStatus = '';
@@ -179,25 +178,35 @@ export class Hud {
 
   /** ハート10個と、水中の泡10個（16 の 2章） */
   renderStatus() {
-    const h = this.game.health;
-    const bubbles = h.air < 300 ? Math.ceil((h.air / 300) * 10) : -1;
-    const key = h.hp + ':' + bubbles;
+    const g = this.game;
+    const h = g.health;
+    const lv = levelOf(g.xp);
+    const key = `${h.hp}:${h.air}:${g.xp}:${g.creative}`;
     if (key === this.lastStatus) return;
     this.lastStatus = key;
-    let html = '';
-    for (let i = 0; i < 10; i++) html += `<img src="${h.hp >= i * 2 + 2 ? ICON.full : h.hp === i * 2 + 1 ? ICON.half : ICON.empty}" alt="">`;
-    this.heartsEl.innerHTML = html;
-    this.bubblesEl.innerHTML = bubbles < 0 ? '' : Array.from({ length: bubbles }, () => `<img src="${ICON.bubble}" alt="">`).join('');
+    const r = Math.max(0, h.hp / 20);
+    const hp = document.getElementById('v-hp')!;
+    hp.style.width = `${r * 100}%`;
+    // 体力が減ると 緑 → 黄 → 赤（20 の 1章）
+    hp.className = r > 0.5 ? '' : r > 0.25 ? 'mid' : 'low';
+    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${h.hp} / 20`;
+    document.getElementById('v-lv')!.textContent = `Lv.${lv.level}`;
+    document.getElementById('v-name')!.textContent = g.character.name;
+    (document.getElementById('v-xp') as HTMLElement).style.width = `${lv.ratio * 100}%`;
+    const air = document.getElementById('v-airbar')!;
+    air.hidden = h.air >= 300;
+    (document.getElementById('v-air') as HTMLElement).style.width = `${(h.air / 300) * 100}%`;
   }
 
-  /** ダメージを受けた：画面のふちが赤くなり、ハートが揺れる（03 の 4章） */
+  /** ダメージを受けた：画面のふちが赤くなり、ゲージが揺れる（03 の 4章） */
   hurt() {
     this.renderStatus();
     this.hurtEl.classList.add('on');
     requestAnimationFrame(() => requestAnimationFrame(() => this.hurtEl.classList.remove('on')));
-    this.heartsEl.classList.remove('shake');
-    void this.heartsEl.offsetWidth;
-    this.heartsEl.classList.add('shake');
+    const v = document.getElementById('vital')!;
+    v.classList.remove('shake');
+    void v.offsetWidth;
+    v.classList.add('shake');
   }
 
   showDeath(cause: string) {

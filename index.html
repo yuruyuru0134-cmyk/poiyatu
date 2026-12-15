@@ -77,6 +77,12 @@
     <div id="hud" hidden>
       <button id="btn-pause" class="hbtn" data-ui="pause" aria-label="ポーズ">⏸</button>
       <button id="btn-view" class="hbtn view" data-ui="view" aria-label="視点の切り替え">👁</button>
+      <div id="vital">
+        <div class="vtop"><span class="vlv" id="v-lv">Lv.0</span><span class="vname" id="v-name"></span></div>
+        <div class="vbar hp" id="v-hpbar"><i id="v-hp"></i><span class="ticks"></span></div>
+        <div class="vrow"><div class="vbar xp"><i id="v-xp"></i></div><span class="vnum" id="v-hpn">20 / 20</span></div>
+        <div class="vbar air" id="v-airbar" hidden><i id="v-air"></i></div>
+      </div>
       <div id="crosshair">＋</div>
       <div id="fps"></div>
       <div id="toast"></div>
@@ -97,7 +103,6 @@
       <div id="clock"></div>
       <div id="bossbar" hidden><span></span><div><i></i></div></div>
       <div id="bottom">
-        <div id="status"><div id="hearts"></div><div id="bubbles"></div></div>
         <div id="hotbar"></div>
         <button id="btn-inv" class="slot more" data-ui="inv" aria-label="インベントリ">…</button>
       </div>

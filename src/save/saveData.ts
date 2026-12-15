@@ -34,6 +34,8 @@ export interface PlayerSave {
   spawn: { x: number; y: number; z: number; yaw: number };
   /** 持ち物（ホットバーに入っていない物。17 の 7章）。古い保存には無い */
   storage?: SavedSlot[];
+  /** 経験値（20 の 2章） */
+  xp?: number;
 }
 
 export function newWorldId(now = new Date(), rand = Math.random): string {

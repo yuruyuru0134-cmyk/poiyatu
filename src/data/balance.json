@@ -472,5 +472,24 @@
     "planks",
     "cobblestone",
     "repair_table"
-  ]
+  ],
+  "xp": {
+    "_note": "20 の 2章",
+    "mob": {
+      "zombie": 5,
+      "bomb_mushroom": 5,
+      "shadow": 3,
+      "giant": 50
+    },
+    "block": {
+      "coal_ore": 1,
+      "iron_ore": 1,
+      "copper_ore": 1,
+      "gold_ore": 2,
+      "crystal_ore": 5,
+      "raw_iron_block": 3,
+      "raw_copper_block": 3
+    },
+    "smelt": 1
+  }
 }

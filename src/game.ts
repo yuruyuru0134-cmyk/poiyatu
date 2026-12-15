@@ -25,6 +25,7 @@ import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { Mobs, MOB_NAMES, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
+import { levelOf } from './gameplay/level';
 import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
 import { loadWorld, saveWorld } from './save/store';
 import { Sfx } from './audio/sfx';
@@ -62,6 +63,8 @@ export class Game {
   /** チェストの中身（"x,y,z" → 27枠）とかまど（19 の 3〜4章） */
   chests = new Map<string, Slot[]>();
   furnaces = new Map<string, Furnace>();
+  /** 経験値の合計（20 の 2章） */
+  xp = 0;
   /** 通算の時間（ティック）。17 の 1章 */
   time = 0;
   paused = false;
@@ -351,6 +354,7 @@ export class Game {
     const slots = decodeSlots(sp.slots);
     if (slots.length === this.slots.length) this.slots = slots;
     if (sp.storage && !this.creative) this.storage = decodeSlots(sp.storage);
+    this.xp = sp.xp ?? 0;
     this.selected = Math.min(sp.selected, this.slots.length - 1);
   }
 
@@ -359,7 +363,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], storage: this.creative ? [] : encodeSlots(this.storage),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, storage: this.creative ? [] : encodeSlots(this.storage),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -591,7 +595,10 @@ export class Game {
       this.world.set(bx, by, bz, AIR);
       this.effects.blockBreak(id, bx, by, bz);
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
-      if (!this.creative && canHarvest(d, def)) for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+      if (!this.creative && canHarvest(d, def)) {
+        for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+        this.gainXp((B.xp.block as Record<string, number>)[d.key] ?? 0);
+      }
       this.dropContainer(bx, by, bz);
       broken++;
       this.afterRemoved(bx, by, bz);
@@ -755,9 +762,20 @@ export class Game {
     }
   }
 
+  /** 経験値をもらう（20 の 2章） */
+  gainXp(n: number) {
+    if (!n || this.creative) return;
+    const before = levelOf(this.xp).level;
+    this.xp += n;
+    const after = levelOf(this.xp).level;
+    if (after > before) { this.hud.toast(`レベルアップ！ Lv.${after}`, 1600); this.sfx.place(); }
+    this.hud.renderStatus();
+  }
+
   /** 敵が倒れた：ランダムでアイテムを落とす（必ず1個以上。16 の 6章） */
   private killMob(m: Mob) {
     if (!this.mobs.list.includes(m)) return;
+    this.gainXp((B.xp.mob as Record<string, number>)[m.kind] ?? 0);
     const table = (B.loot as unknown as Record<string, LootEntry[]>)[m.kind];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
     this.effects.poof(m.x, m.y, m.z, ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a } as const)[m.kind]);
@@ -859,7 +877,11 @@ export class Game {
       return left;
     });
     // かまど（19 の 4章）：焼いている間、置いてある場所に関係なく進む
-    for (const f of this.furnaces.values()) if (furnaceTick(f) || f.burn > 0) this.hud.inv.refreshFurnace();
+    for (const f of this.furnaces.values()) {
+      const done = furnaceTick(f);
+      if (done) this.gainXp(B.xp.smelt);
+      if (done || f.burn > 0) this.hud.inv.refreshFurnace();
+    }
     for (const b of boom) this.explode(b);
     this.processBlasts();
     this.water.step(B.water.flowPerTick);
