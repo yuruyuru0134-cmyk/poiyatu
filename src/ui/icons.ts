@@ -74,6 +74,28 @@ Object.assign(ICONS, {
   blue_crystal: ((px) => { for (let y = 3; y <= 13; y++) { const w = y < 8 ? y - 3 : 13 - y; for (let x = 8 - w; x <= 8 + w; x++) px(x, y, x < 8 ? '#3a8fe0' : x === 8 ? '#d6f4ff' : '#7fd7ff'); } }) as Draw,
 });
 
+// クワ（21 の 3章）：L字の刃
+ICONS.iron_hoe = (px) => {
+  for (let i = 0; i < 10; i++) px(4 + i, 13 - i, HANDLE);
+  for (let x = 8; x <= 13; x++) px(x, 2, IRON), px(x, 3, x % 2 ? IRON : IRON_D);
+};
+for (const [pre, [c1, c2]] of Object.entries(TIER_COLORS)) ICONS[`${pre}_hoe`] = (px) => ICONS.iron_hoe((x, y, c) => px(x, y, c === IRON ? c1 : c === IRON_D ? c2 : c));
+// 食べ物と畑の物（21 章）
+const meat = (a: string, b: string, bone: boolean): Draw => (px) => {
+  for (let y = 5; y <= 11; y++) for (let x = 3; x <= 11; x++) if ((x - 7) ** 2 / 18 + (y - 8) ** 2 / 9 < 1) px(x, y, (x + y) % 4 ? a : b);
+  if (bone) for (let i = 0; i < 4; i++) px(11 + i, 9 + (i >> 1), '#f2ecdc');
+};
+Object.assign(ICONS, {
+  apple: ((px) => { for (let y = 5; y <= 13; y++) for (let x = 3; x <= 12; x++) if ((x - 7.5) ** 2 + (y - 9) ** 2 < 19) px(x, y, x < 6 && y < 9 ? '#ff8a7a' : (x + y) % 5 ? '#d8302a' : '#b01f1a'); px(8, 3, '#5e3f22'); px(8, 4, '#5e3f22'); px(9, 3, '#4caf3a'); px(10, 2, '#4caf3a'); }) as Draw,
+  bread: ((px) => { for (let y = 6; y <= 11; y++) for (let x = 2; x <= 13; x++) if ((x - 7.5) ** 2 / 36 + (y - 8.5) ** 2 / 7 < 1) px(x, y, y < 8 ? '#c98a3a' : '#e0a95a'); for (const x of [5, 8, 11]) px(x, 7, '#f3d38c'); }) as Draw,
+  raw_moko: meat('#f2a0a0', '#e07c86', true),
+  cooked_moko: meat('#9a5a32', '#7a4220', true),
+  raw_bird: meat('#f6c2b0', '#e8a090', false),
+  cooked_bird: meat('#c8843c', '#a0602a', false),
+  wheat: ((px) => { for (let i = 0; i < 3; i++) { const bx = 5 + i * 3; for (let y = 6; y <= 14; y++) px(bx, y, '#b89a3a'); for (let y = 2; y <= 6; y++) px(bx + (y % 2), y, '#e8c85a'); } }) as Draw,
+  wheat_seeds: ((px) => { for (const [x, y] of [[5, 7], [9, 6], [7, 10], [11, 10], [4, 11], [9, 12]]) { px(x, y, '#6fa83a'); px(x + 1, y, '#4e8a24'); } }) as Draw,
+});
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

@@ -181,7 +181,7 @@ export class Hud {
     const g = this.game;
     const h = g.health;
     const lv = levelOf(g.xp);
-    const key = `${h.hp}:${h.air}:${g.xp}:${g.creative}`;
+    const key = `${h.hp}:${h.air}:${g.xp}:${g.creative}:${h.food}`;
     if (key === this.lastStatus) return;
     this.lastStatus = key;
     const r = Math.max(0, h.hp / 20);
@@ -193,6 +193,10 @@ export class Hud {
     document.getElementById('v-lv')!.textContent = `Lv.${lv.level}`;
     document.getElementById('v-name')!.textContent = g.character.name;
     (document.getElementById('v-xp') as HTMLElement).style.width = `${lv.ratio * 100}%`;
+    // 満腹度（21 の 1章）：オレンジのゲージ。6 以下は赤っぽく
+    const food = document.getElementById('v-food')!;
+    food.style.width = `${(g.creative ? 20 : h.food) / 20 * 100}%`;
+    food.className = h.food <= 6 ? 'low' : '';
     const air = document.getElementById('v-airbar')!;
     air.hidden = h.air >= 300;
     (document.getElementById('v-air') as HTMLElement).style.width = `${(h.air / 300) * 100}%`;

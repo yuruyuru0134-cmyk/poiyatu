@@ -11,6 +11,7 @@ const ID = {
   dirt: blockId('dirt'),
   stone: blockId('stone'),
   magma: blockId('magma_block'),
+  tallGrass: blockId('tall_grass'),
   copper: blockId('copper_ore'),
   gold: blockId('gold_ore'),
   crystal: blockId('crystal_ore'),
@@ -213,6 +214,14 @@ export class TerrainGenerator {
         if (c.get(lx, h, lz) === ID.grass) this.tree(c, lx, h + 1, lz, tr);
       }
     }
+
+    // 7.5：草（21 の 3章）。壊すとたまに小麦の種が出る
+    const gr = rngFor(this.seed, 'grass', cx, cz);
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const h = heights[lz * CHUNK + lx];
+        if (gr() < B.farm.tallGrassChance && c.get(lx, h, lz) === ID.grass && c.get(lx, h + 1, lz) === AIR) c.set(lx, h + 1, lz, ID.tallGrass);
+      }
 
     // 8：建物（13 の 6章）
     const sp = this.spawnChunk();

@@ -235,6 +235,22 @@
         "max": 1,
         "chance": 1
       }
+    ],
+    "pig": [
+      {
+        "item": "raw_moko",
+        "min": 1,
+        "max": 3,
+        "chance": 1
+      }
+    ],
+    "chicken": [
+      {
+        "item": "raw_bird",
+        "min": 1,
+        "max": 1,
+        "chance": 1
+      }
     ]
   },
   "health": {
@@ -479,7 +495,9 @@
       "zombie": 5,
       "bomb_mushroom": 5,
       "shadow": 3,
-      "giant": 50
+      "giant": 50,
+      "pig": 2,
+      "chicken": 2
     },
     "block": {
       "coal_ore": 1,
@@ -491,5 +509,46 @@
       "raw_copper_block": 3
     },
     "smelt": 1
+  },
+  "food": {
+    "_note": "21 の 1章",
+    "startSaturation": 5,
+    "regenMin": 18,
+    "regenCost": 6,
+    "starveFloor": 1,
+    "exhaust": {
+      "break": 0.005,
+      "jump": 0.05,
+      "attack": 0.1,
+      "damage": 0.1,
+      "swimPerM": 0.01
+    }
+  },
+  "farm": {
+    "_note": "21 の 3章",
+    "growTicks": 600,
+    "tallGrassChance": 0.08,
+    "seedChance": 0.125,
+    "appleChance": 0.02
+  },
+  "animals": {
+    "_note": "21 の 2章",
+    "max": 8,
+    "spawnIntervalTicks": 60,
+    "spawnChance": 0.5,
+    "pigShare": 0.55,
+    "fleeTicks": 60,
+    "pig": {
+      "hp": 10,
+      "speed": 1.2,
+      "width": 0.9,
+      "height": 0.9
+    },
+    "chicken": {
+      "hp": 4,
+      "speed": 1.3,
+      "width": 0.5,
+      "height": 0.7
+    }
   }
 }

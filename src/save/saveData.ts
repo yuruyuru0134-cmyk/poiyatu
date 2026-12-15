@@ -20,6 +20,8 @@ export interface WorldInfo {
   /** チェストの中身とかまど（19 の 3〜4章） */
   chests?: Record<string, SavedSlot[]>;
   furnaces?: Record<string, unknown>;
+  /** 植えた作物（21 の 3章） */
+  crops?: Record<string, number>;
 }
 
 export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }
@@ -36,6 +38,9 @@ export interface PlayerSave {
   storage?: SavedSlot[];
   /** 経験値（20 の 2章） */
   xp?: number;
+  /** 満腹度・隠し満腹度（21 の 1章） */
+  food?: number;
+  saturation?: number;
 }
 
 export function newWorldId(now = new Date(), rand = Math.random): string {

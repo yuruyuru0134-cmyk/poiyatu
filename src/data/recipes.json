@@ -436,5 +436,84 @@
    "count": 1
   },
   "time": 200
+ },
+ {
+  "type": "shaped",
+  "pattern": [
+   "MM",
+   " S",
+   " S"
+  ],
+  "keys": {
+   "M": "planks",
+   "S": "stick"
+  },
+  "result": {
+   "item": "wooden_hoe",
+   "count": 1
+  }
+ },
+ {
+  "type": "shaped",
+  "pattern": [
+   "MM",
+   " S",
+   " S"
+  ],
+  "keys": {
+   "M": "cobblestone",
+   "S": "stick"
+  },
+  "result": {
+   "item": "stone_hoe",
+   "count": 1
+  }
+ },
+ {
+  "type": "shaped",
+  "pattern": [
+   "MM",
+   " S",
+   " S"
+  ],
+  "keys": {
+   "M": "iron_ingot",
+   "S": "stick"
+  },
+  "result": {
+   "item": "iron_hoe",
+   "count": 1
+  }
+ },
+ {
+  "type": "shaped",
+  "pattern": [
+   "WWW"
+  ],
+  "keys": {
+   "W": "wheat"
+  },
+  "result": {
+   "item": "bread",
+   "count": 1
+  }
+ },
+ {
+  "type": "smelt",
+  "input": "raw_moko",
+  "result": {
+   "item": "cooked_moko",
+   "count": 1
+  },
+  "time": 200
+ },
+ {
+  "type": "smelt",
+  "input": "raw_bird",
+  "result": {
+   "item": "cooked_bird",
+   "count": 1
+  },
+  "time": 200
  }
 ]

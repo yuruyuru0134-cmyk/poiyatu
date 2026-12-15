@@ -246,5 +246,103 @@
   "key": "shadow_thread",
   "name": "影の糸",
   "maxStack": 64
+ },
+ {
+  "key": "apple",
+  "name": "リンゴ",
+  "maxStack": 64,
+  "food": {
+   "hunger": 4,
+   "saturation": 2.4
+  }
+ },
+ {
+  "key": "bread",
+  "name": "パン",
+  "maxStack": 64,
+  "food": {
+   "hunger": 5,
+   "saturation": 6
+  }
+ },
+ {
+  "key": "raw_moko",
+  "name": "生のモコ肉",
+  "maxStack": 64,
+  "food": {
+   "hunger": 3,
+   "saturation": 1.8
+  }
+ },
+ {
+  "key": "cooked_moko",
+  "name": "焼いたモコ肉",
+  "maxStack": 64,
+  "food": {
+   "hunger": 8,
+   "saturation": 12.8
+  }
+ },
+ {
+  "key": "raw_bird",
+  "name": "生の鳥肉",
+  "maxStack": 64,
+  "food": {
+   "hunger": 2,
+   "saturation": 1.2
+  }
+ },
+ {
+  "key": "cooked_bird",
+  "name": "焼き鳥",
+  "maxStack": 64,
+  "food": {
+   "hunger": 6,
+   "saturation": 7.2
+  }
+ },
+ {
+  "key": "wheat",
+  "name": "小麦",
+  "maxStack": 64
+ },
+ {
+  "key": "wheat_seeds",
+  "name": "小麦の種",
+  "maxStack": 64,
+  "plant": "wheat_0"
+ },
+ {
+  "key": "wooden_hoe",
+  "name": "木のクワ",
+  "maxStack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": "wood",
+   "speed": 1,
+   "durability": 59
+  }
+ },
+ {
+  "key": "stone_hoe",
+  "name": "石のクワ",
+  "maxStack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": "stone",
+   "speed": 1,
+   "durability": 131
+  }
+ },
+ {
+  "key": "iron_hoe",
+  "name": "鉄のクワ",
+  "maxStack": 1,
+  "tool": {
+   "type": "hoe",
+   "tier": "iron",
+   "speed": 1,
+   "durability": 250
+  }
  }
 ]

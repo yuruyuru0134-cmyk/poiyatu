@@ -317,3 +317,9 @@ h2 { font-family: var(--ui-font); letter-spacing: 0.12em; color: #dff8ff; }
 #death h2 { font-size: 30px; letter-spacing: 0.4em; color: #ffd6dc; text-shadow: 0 0 16px #ff3b5c; }
 #toast { background: var(--glass); border: 1px solid var(--line); font-family: var(--ui-font); letter-spacing: 0.05em; text-shadow: none; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .pad.jump { border-radius: 0 !important; clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+
+/* 満腹度ゲージ（21 の 1章） */
+.vrow .vbar.food { flex: 1; height: 6px; }
+.vbar.food i { background: linear-gradient(90deg, #ffb35c, #ff8a2a); box-shadow: 0 0 6px #ff8a2a; }
+.vbar.food i.low { background: linear-gradient(90deg, #ff6a5a, #d23a2a); }
+#vital > .vbar.xp { height: 3px; }

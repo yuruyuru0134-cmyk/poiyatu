@@ -29,6 +29,8 @@ export class Player {
   fallDistance = 0;
   /** 着地したときの落下距離（読んだら 0 に戻す） */
   landedFall = 0;
+  /** ジャンプした回数（満腹度の疲れに使う。読んだら 0 に戻す） */
+  jumps = 0;
   /** 今いるマスの水流の向き（無ければ null） */
   current: [number, number, number] | null = null;
   autoJump = true;
@@ -87,7 +89,7 @@ export class Player {
       if (this.current && this.current[1] < 0) this.vy = Math.max(-B.water.fallingPush, this.vy - B.water.fallingPush * 4 * dt); // 滝は下へ押す
     } else {
       this.vy -= P.gravity * dt;
-      if (input.jump && this.onGround) this.vy = P.jumpVelocity;
+      if (input.jump && this.onGround) { this.vy = P.jumpVelocity; this.jumps++; }
       this.vy = Math.max(this.vy, -60);
     }
 

@@ -147,7 +147,13 @@
   "hardness": 0.2,
   "tool": "none",
   "minTier": "none",
-  "drops": [],
+  "drops": [
+   {
+    "item": "apple",
+    "count": 1,
+    "chance": 0.02
+   }
+  ],
   "light": 0,
   "gravity": false,
   "blastResistance": 0.2
@@ -811,5 +817,241 @@
   "light": 0,
   "gravity": false,
   "blastResistance": 3.5
+ },
+ {
+  "id": 42,
+  "key": "farmland",
+  "name": "畑",
+  "textures": {
+   "top": "farmland",
+   "bottom": "dirt",
+   "side": "dirt"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 0.6,
+  "tool": "shovel",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "dirt",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0.6
+ },
+ {
+  "id": 43,
+  "key": "wheat_0",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_a"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 0
+ },
+ {
+  "id": 44,
+  "key": "wheat_1",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_a"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 1
+ },
+ {
+  "id": 45,
+  "key": "wheat_2",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_b"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 2
+ },
+ {
+  "id": 46,
+  "key": "wheat_3",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_b"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 3
+ },
+ {
+  "id": 47,
+  "key": "wheat_4",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_c"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 4
+ },
+ {
+  "id": 48,
+  "key": "wheat_5",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_c"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 5
+ },
+ {
+  "id": 49,
+  "key": "wheat_6",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_d"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 6
+ },
+ {
+  "id": 50,
+  "key": "wheat_7",
+  "name": "小麦",
+  "textures": {
+   "all": "wheat_d"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat",
+    "count": 1
+   },
+   {
+    "item": "wheat_seeds",
+    "count": 2
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "crop": 7
+ },
+ {
+  "id": 51,
+  "key": "tall_grass",
+  "name": "草",
+  "textures": {
+   "all": "tall_grass"
+  },
+  "solid": false,
+  "transparent": true,
+  "hardness": 0,
+  "tool": "none",
+  "minTier": "none",
+  "drops": [
+   {
+    "item": "wheat_seeds",
+    "count": 1,
+    "chance": 0.125
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 0,
+  "plant": true
  }
 ]

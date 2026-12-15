@@ -1,7 +1,7 @@
 // ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
 import * as THREE from 'three';
 import { B, CHUNK, SEA, TPS } from './core/balance';
-import { AIR, block, blockId, isLiquid, item } from './core/registry';
+import { AIR, block, blockId, isLiquid, isPlant, item } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { World } from './world/world';
@@ -23,7 +23,7 @@ import { FluidSim } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { rollLoot, type LootEntry } from './gameplay/loot';
-import { Mobs, MOB_NAMES, type Mob } from './entity/mobs';
+import { Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
 import { levelOf } from './gameplay/level';
 import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
@@ -38,6 +38,9 @@ const WATER = blockId('water');
 const SAND = blockId('sand');
 const GRAVEL = blockId('gravel');
 const CHEST = blockId('chest');
+const GRASS = blockId('grass');
+const DIRT = blockId('dirt');
+const FARMLAND = blockId('farmland');
 const TABLE = blockId('crafting_table');
 const FURNACE = blockId('furnace');
 const REPAIR = blockId('repair_table');
@@ -65,6 +68,8 @@ export class Game {
   furnaces = new Map<string, Furnace>();
   /** 経験値の合計（20 の 2章） */
   xp = 0;
+  /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
+  crops = new Map<string, number>();
   /** 通算の時間（ティック）。17 の 1章 */
   time = 0;
   paused = false;
@@ -119,13 +124,15 @@ export class Game {
     if (this.creative) {
       // 今までどおり：よく使う物はホットバーに、全部の物は「…」の一覧から取り出せる
       this.slots = (B.creativeHotbar as string[]).map((k) => newStack(k, Infinity));
-      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water').map((d) => newStack(d.key, Infinity));
+      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water' && !/^wheat_\d$/.test(d.key)).map((d) => newStack(d.key, Infinity));
     } else {
       // サバイバル：何も持たずに始まる（本家と同じ）
       this.slots = Array.from({ length: 9 }, empty);
       this.storage = Array.from({ length: B.crafting.invSize - 9 }, empty);
     }
     for (const [k, v] of Object.entries(info.chests ?? {})) this.chests.set(k, decodeSlots(v));
+    for (const [k, v] of Object.entries(info.crops ?? {})) this.crops.set(k, v);
+    this.health.hunger = !this.creative;
     for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
     this.world = new World(info.seed);
     if (saved) this.world.saved = saved.chunks;
@@ -256,6 +263,41 @@ export class Game {
     this.hud.renderHotbar();
   }
 
+  /** 選んでいるホットバーの物を1つ使う（クリエイティブは減らない） */
+  private useOne() {
+    if (this.creative) return;
+    const sl = this.slots[this.selected];
+    sl.count--;
+    if (sl.count <= 0) this.slots[this.selected] = empty();
+    this.hud.renderHotbar();
+  }
+
+  /** 食べる（21 の 1章）。タップで食べる（本家の「長押しで食べる」はスマホ向けに短くした） */
+  eat(key: string) {
+    const f = item(key)?.food;
+    if (!f) return;
+    if (this.creative || this.health.food >= 20) { this.hud.toast('おなかはいっぱい', 1200); return; }
+    this.health.eat(f.hunger, f.saturation);
+    this.useOne();
+    this.sfx.place();
+    this.hud.toast(`${item(key)!.name}を食べた`, 1000);
+    this.hud.renderStatus();
+  }
+
+  /** 作物が育つ（21 の 3章）。植えてからの時間で段階が決まる（場所ごとに少しずれる） */
+  private growCrops() {
+    const G = B.farm.growTicks;
+    for (const [k, planted] of this.crops) {
+      const [x, y, z] = k.split(',').map(Number);
+      const id = this.world.get(x, y, z);
+      const cur = block(id)?.crop;
+      if (cur === undefined) { if (this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) this.crops.delete(k); continue; }
+      const jitter = ((x * 73856093) ^ (z * 19349663)) & 0xff;
+      const stage = Math.min(7, Math.floor((this.time - planted + jitter) / G));
+      if (stage > cur && this.world.get(x, y - 1, z) === FARMLAND) this.world.set(x, y, z, blockId(`wheat_${stage}`));
+    }
+  }
+
   /** チェスト・かまどが壊れたら、中身を落とす */
   dropContainer(x: number, y: number, z: number) {
     const k = `${x},${y},${z}`;
@@ -355,6 +397,7 @@ export class Game {
     if (slots.length === this.slots.length) this.slots = slots;
     if (sp.storage && !this.creative) this.storage = decodeSlots(sp.storage);
     this.xp = sp.xp ?? 0;
+    if (sp.food !== undefined) { this.health.food = sp.food; this.health.saturation = sp.saturation ?? 0; }
     this.selected = Math.min(sp.selected, this.slots.length - 1);
   }
 
@@ -363,7 +406,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, storage: this.creative ? [] : encodeSlots(this.storage),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -386,6 +429,7 @@ export class Game {
     this.info.time = this.time;
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.furnaces = Object.fromEntries(this.furnaces);
+    this.info.crops = Object.fromEntries(this.crops);
     try {
       await saveWorld(this.info, this.playerSave(), changed);
       for (const [k, v] of changed) this.world.saved.set(k, v);
@@ -448,7 +492,7 @@ export class Game {
     const o = this.renderer.camera.position;
     const p = this.player;
     const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
-    const hit = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, B.player.reach + camDist);
+    const hit = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, B.player.reach + camDist, true);
     if (!hit) return null;
     // 届く距離はキャラの目から測る（三人称でも 4.5マス）
     const eyeDist = Math.hypot(hit.x + 0.5 - p.x, hit.y + 0.5 - p.eyeY(), hit.z + 0.5 - p.z);
@@ -501,20 +545,33 @@ export class Game {
       this.hud.toast('爆弾は「着火具」（ホットバー3番）を持ってタップすると火が付く', 2600);
       return;
     }
+    // クワ：草・土を耕して畑にする（21 の 3章）
+    if (def?.tool?.type === 'hoe' && (hit.id === GRASS || hit.id === DIRT) && this.world.get(hit.x, hit.y + 1, hit.z) === AIR) {
+      this.world.set(hit.x, hit.y, hit.z, FARMLAND);
+      this.sfx.place();
+      this.wearTool(1);
+      return;
+    }
+    // 種：畑の上に植える
+    if (def?.plant) {
+      if (hit.id === FARMLAND && hit.ny === 1 && this.world.get(hit.x, hit.y + 1, hit.z) === AIR) {
+        this.world.set(hit.x, hit.y + 1, hit.z, blockId(def.plant));
+        this.crops.set(`${hit.x},${hit.y + 1},${hit.z}`, this.time);
+        this.useOne();
+        this.sfx.place();
+      } else this.hud.toast('種は、クワで耕した畑の上に植えられる', 2000);
+      return;
+    }
+    // 食べ物：おなかが空いていれば食べる（21 の 1章）
+    if (def?.food) { this.eat(def.key); return; }
     if (def?.placeBlock) {
       const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
       const cur = this.world.get(px, py, pz);
-      if (cur !== AIR && !isLiquid(cur)) return;
+      if (cur !== AIR && !isLiquid(cur) && !isPlant(cur)) return; // 草は置きかえられる
       if (this.player.overlapsBlock(px, py, pz)) return; // 自分の体と重なる場所には置けない
       this.world.set(px, py, pz, blockId(def.placeBlock));
       this.sfx.place();
-      // サバイバルでは置いた分だけ減る（19 の 1章）
-      if (!this.creative) {
-        const sl = this.slots[this.selected];
-        sl.count--;
-        if (sl.count <= 0) this.slots[this.selected] = empty();
-        this.hud.renderHotbar();
-      }
+      this.useOne(); // サバイバルでは置いた分だけ減る（19 の 1章）
     }
   }
 
@@ -596,19 +653,27 @@ export class Game {
       this.effects.blockBreak(id, bx, by, bz);
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
       if (!this.creative && canHarvest(d, def)) {
-        for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+        for (const drop of d.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
         this.gainXp((B.xp.block as Record<string, number>)[d.key] ?? 0);
       }
       this.dropContainer(bx, by, bz);
       broken++;
       this.afterRemoved(bx, by, bz);
     }
-    if (broken) this.sfx.breakBlock();
+    if (broken) { this.sfx.breakBlock(); this.health.exhaust(B.food.exhaust.break * broken); }
     if (def?.tool && def.tool.type !== 'none') this.wearTool(broken);
   }
 
   /** ブロックが消えたあと：上の砂・砂利を落とす（試作版：一気に下まで落とす） */
   private afterRemoved(x: number, y: number, z: number) {
+    // 上に草や作物が載っていたら、一緒に消える（種などを落とす。21 の 3章）
+    const above = this.world.get(x, y + 1, z);
+    if (isPlant(above)) {
+      const pd = block(above)!;
+      this.world.set(x, y + 1, z, AIR);
+      this.crops.delete(`${x},${y + 1},${z}`);
+      if (!this.creative) for (const drop of pd.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, x + 0.5, y + 1.3, z + 0.5);
+    }
     let yy = y + 1;
     while (true) {
       const id = this.world.get(x, yy, z);
@@ -662,6 +727,7 @@ export class Game {
   hurtPlayer(n: number, cause: string) {
     if (this.creative) return; // クリエイティブはダメージなし（02 の 12章）
     if (this.dead || !this.health.damage(n, cause)) return;
+    this.health.exhaust(B.food.exhaust.damage);
     this.sfx.hurt();
     this.hud.hurt();
     if (this.health.dead) this.die();
@@ -712,6 +778,7 @@ export class Game {
     const dmg = weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none;
     if (m.invuln > 0) return true;
     this.sfx.hit();
+    this.health.exhaust(B.food.exhaust.attack);
     const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback);
     // 剣のなぎ払い：当てた敵の周りの敵にも（17 の 6章）
     if (weapon?.sweep) {
@@ -778,9 +845,9 @@ export class Game {
     this.gainXp((B.xp.mob as Record<string, number>)[m.kind] ?? 0);
     const table = (B.loot as unknown as Record<string, LootEntry[]>)[m.kind];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
-    this.effects.poof(m.x, m.y, m.z, ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a } as const)[m.kind]);
+    this.effects.poof(m.x, m.y, m.z, ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48 } as const)[m.kind]);
     this.sfx.mobDeath();
-    this.hud.toast(`${MOB_NAMES[m.kind]}をたおした`, 1200);
+    if (!isAnimal(m.kind)) this.hud.toast(`${MOB_NAMES[m.kind]}をたおした`, 1200);
     this.mobs.remove(m);
   }
 
@@ -805,7 +872,7 @@ export class Game {
           continue;
         }
         // 爆発で壊れたブロックは全部落とす（13 の 1章）
-        for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, x + 0.5, y + 0.5, z + 0.5, 1.5);
+        for (const drop of d.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, x + 0.5, y + 0.5, z + 0.5, 1.5);
       }
       if (q.done >= q.blocks.length) {
         this.effects.explosionDebris(q.broken, q.cx, q.cy, q.cz, q.power);
@@ -818,6 +885,8 @@ export class Game {
   private tick() {
     this.tickCount++;
     this.time++;
+    if (this.tickCount % 40 === 0) this.growCrops();
+    if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
     if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time));
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
     const p = this.player;
@@ -835,6 +904,7 @@ export class Game {
     // 敵（16 の 3〜4章）
     const night = isNight(this.time);
     this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night);
+    this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;

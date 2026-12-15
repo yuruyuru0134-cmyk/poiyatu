@@ -24,6 +24,30 @@ export class Health {
   private drown = 0;
   /** 最後に受けたダメージの原因（やられた画面に出す） */
   cause = '';
+  /** 満腹度（0〜20）・隠し満腹度・疲れ（21 の 1章、02 の 5章） */
+  food = H.max;
+  saturation = B.food.startSaturation;
+  exhaustion = 0;
+  /** 満腹度を使うか（クリエイティブは使わない） */
+  hunger = true;
+  private starve = 0;
+
+  /** 行動で疲れがたまる。4 たまるごとに隠し満腹度（0 なら満腹度）が 1 減る */
+  exhaust(n: number) {
+    if (!this.hunger) return;
+    this.exhaustion += n;
+    while (this.exhaustion >= 4) {
+      this.exhaustion -= 4;
+      if (this.saturation > 0) this.saturation = Math.max(0, this.saturation - 1);
+      else this.food = Math.max(0, this.food - 1);
+    }
+  }
+
+  /** 食べる。満腹度と隠し満腹度が増える（隠し満腹度は満腹度を超えない） */
+  eat(hunger: number, sat: number) {
+    this.food = Math.min(H.max, this.food + hunger);
+    this.saturation = Math.min(this.food, this.saturation + sat);
+  }
 
   get dead(): boolean {
     return this.hp <= 0;
@@ -43,7 +67,9 @@ export class Health {
   tick(headInWater: boolean): number {
     if (this.dead) return 0;
     if (this.invuln > 0) this.invuln--;
-    if (this.hp < H.max && ++this.regen >= H.regenTicks) { this.regen = 0; this.hp++; }
+    // 自然回復は満腹度 18 以上のときだけ（1 回復ごとに疲れ 6）。満腹度 0 なら 4秒ごとに 1 減る（体力 1 まで）
+    if (this.hp < H.max && (!this.hunger || this.food >= B.food.regenMin) && ++this.regen >= H.regenTicks) { this.regen = 0; this.hp++; this.exhaust(B.food.regenCost); }
+    if (this.hunger && this.food <= 0 && this.hp > B.food.starveFloor && ++this.starve >= H.regenTicks) { this.starve = 0; this.invuln = 0; this.damage(1, 'おなかがすきすぎた'); }
     if (!headInWater) { this.air = Math.min(H.airTicks, this.air + H.airRefillPerTick); this.drown = 0; return 0; }
     if (this.air > 0) { this.air--; return 0; }
     if (++this.drown >= H.drownInterval) {
@@ -56,5 +82,6 @@ export class Health {
 
   reset() {
     this.hp = H.max; this.air = H.airTicks; this.invuln = 0; this.regen = 0; this.drown = 0; this.cause = '';
+    this.food = H.max; this.saturation = B.food.startSaturation; this.exhaustion = 0; this.starve = 0;
   }
 }

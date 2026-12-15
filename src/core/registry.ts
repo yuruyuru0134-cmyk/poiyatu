@@ -2,7 +2,7 @@
 import blocksJson from '../data/blocks.json';
 import itemsJson from '../data/items.json';
 
-export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'hammer' | 'sword' | 'bow' | 'none';
+export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'hammer' | 'sword' | 'bow' | 'hoe' | 'none';
 export type Tier = 'none' | 'wood' | 'stone' | 'iron';
 
 export interface BlockDef {
@@ -15,7 +15,7 @@ export interface BlockDef {
   hardness: number;
   tool: ToolType;
   minTier: Tier;
-  drops: { item: string; count: number }[];
+  drops: { item: string; count: number; chance?: number }[];
   light: number;
   gravity: boolean;
   blastResistance: number;
@@ -24,6 +24,10 @@ export interface BlockDef {
   liquid?: { level: number; falling?: boolean };
   /** 上に乗るとやけどする（マグマブロック、17 の 5章）。0.5秒ごとのダメージ */
   hot?: number;
+  /** 作物の育ち具合（0〜7。21 の 3章） */
+  crop?: number;
+  /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
+  plant?: boolean;
 }
 
 export interface ItemDef {
@@ -35,6 +39,10 @@ export interface ItemDef {
   tool?: { type: ToolType; tier: Tier; speed: number; durability: number; area?: number };
   placeBlock?: string;
   /** 武器（17 の 6章）。damage＝近くで叩く、arrow＝矢1本 */
+  /** 食べ物（21 の 1章）。hunger＝満腹度、saturation＝隠し満腹度 */
+  food?: { hunger: number; saturation: number };
+  /** 植える物（種）。置くブロック */
+  plant?: string;
   weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number };
 }
 
@@ -96,4 +104,10 @@ export function liquidHeight(id: number): number {
   if (!l) return 0;
   if (l.falling || l.level === 0) return 0.9;
   return (8 - l.level) / 9;
+}
+
+/** 草や作物（狙えるが、ぶつからない。下が無くなると一緒に消える） */
+export function isPlant(id: number): boolean {
+  const b = byId[id];
+  return !!b && (!!b.plant || b.crop !== undefined);
 }

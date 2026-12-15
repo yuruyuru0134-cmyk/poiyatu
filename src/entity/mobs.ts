@@ -1,14 +1,20 @@
 // 敵（16 体力・敵仕様書 3〜5章）。ゾンビ（殴る）とボムキノコ（膨らんで爆発）。見た目はすべてオリジナル
 import * as THREE from 'three';
 import { B } from '../core/balance';
-import { block, isLiquid, isSolid } from '../core/registry';
+import { block, blockId, isLiquid, isSolid } from '../core/registry';
+const GRASS_ID = blockId('grass');
 import type { Rand } from '../core/rng';
 import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
 const M = B.mobs;
-export type MobKind = 'zombie' | 'bomb_mushroom' | 'shadow' | 'giant';
-export const MOB_NAMES: Record<MobKind, string> = { zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ' };
+export type MobKind = 'zombie' | 'bomb_mushroom' | 'shadow' | 'giant' | 'pig' | 'chicken';
+export const MOB_NAMES: Record<MobKind, string> = { zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ', pig: 'モコブタ', chicken: 'コケドリ' };
+/** おとなしい動物（21 の 2章）：襲ってこない。叩くと逃げる */
+export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken';
+const A = B.animals;
+/** 種類ごとの数値（敵は B.mobs、動物は B.animals） */
+const stat = (k: MobKind) => (isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
 
 export interface Mob {
   kind: MobKind;
@@ -29,6 +35,8 @@ export interface Mob {
   slam: number;
   /** イワオオヌシが壁を壊すまでの待ち */
   smash: number;
+  /** 動物が逃げる残りティック */
+  flee: number;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number };
   mats: THREE.MeshLambertMaterial[];
@@ -159,6 +167,46 @@ function buildGiant(mats: THREE.MeshLambertMaterial[]) {
   return { root, parts: { body, legL, legR, armL, armR, armRest: 0.1 } };
 }
 
+// 動物「モコブタ」（21 の 2章・オリジナル）：クリーム色のもこもこの体、茶色の小さな頭と丸い耳
+function buildPig(mats: THREE.MeshLambertMaterial[]) {
+  const root = new THREE.Group();
+  const body = box(0.85, 0.6, 1.0, 0xf3e6c8, mats);
+  body.position.y = 0.6;
+  const fluff = box(0.95, 0.2, 0.9, 0xfff6e0, mats);
+  fluff.position.y = 0.95;
+  const head = box(0.45, 0.42, 0.4, 0x8a5a3a, mats);
+  head.position.set(0, 0.78, -0.62);
+  for (const ex of [-0.17, 0.17]) { const e = box(0.14, 0.12, 0.08, 0x6a4028, mats); e.position.set(ex, 1.02, -0.6); root.add(e); }
+  const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.02), eye); e.position.set(ex, 0.84, -0.83); root.add(e); }
+  const legL = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, -0.25, 0.32, -0.25);
+  const legR = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, 0.25, 0.32, -0.25);
+  const legL2 = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, -0.25, 0.32, 0.3);
+  const legR2 = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, 0.25, 0.32, 0.3);
+  root.add(body, fluff, head, legL, legR, legL2, legR2);
+  return { root, parts: { body, legL, legR } };
+}
+
+// 動物「コケドリ」（21 の 2章・オリジナル）：苔みたいな緑の羽、オレンジのくちばし、葉っぱの尾
+function buildChicken(mats: THREE.MeshLambertMaterial[]) {
+  const root = new THREE.Group();
+  const body = box(0.42, 0.38, 0.55, 0x6f9e48, mats);
+  body.position.y = 0.42;
+  const head = box(0.3, 0.3, 0.3, 0x86b85a, mats);
+  head.position.set(0, 0.72, -0.28);
+  const beak = box(0.12, 0.08, 0.14, 0xf29a2e, mats);
+  beak.position.set(0, 0.7, -0.48);
+  const tail = box(0.3, 0.3, 0.08, 0x3f7a2a, mats);
+  tail.position.set(0, 0.62, 0.3);
+  tail.rotation.x = -0.5;
+  const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.02), eye); e.position.set(ex, 0.78, -0.44); root.add(e); }
+  const legL = hang(box(0.06, 0.24, 0.06, 0xf29a2e, mats), 0.24, -0.1, 0.24, 0);
+  const legR = hang(box(0.06, 0.24, 0.06, 0xf29a2e, mats), 0.24, 0.1, 0.24, 0);
+  root.add(body, head, beak, tail, legL, legR);
+  return { root, parts: { body, legL, legR } };
+}
+
 export class Mobs {
   list: Mob[] = [];
   private spawnTimer = 0;
@@ -166,7 +214,7 @@ export class Mobs {
   constructor(private scene: THREE.Scene) {}
 
   private size(kind: MobKind) {
-    const s = M[kind];
+    const s = stat(kind);
     return { w: s.width, h: s.height };
   }
 
@@ -181,12 +229,12 @@ export class Mobs {
 
   add(kind: MobKind, x: number, y: number, z: number): Mob {
     const mats: THREE.MeshLambertMaterial[] = [];
-    const built = kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : buildMushroom(mats);
+    const built = kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : kind === 'pig' ? buildPig(mats) : kind === 'chicken' ? buildChicken(mats) : buildMushroom(mats);
     built.root.position.set(x, y, z);
     this.scene.add(built.root);
     const m: Mob = {
-      kind, x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, yaw: 0, hp: M[kind].hp, onGround: false, invuln: 0, cooldown: 0, swell: 0,
-      wander: { dx: 0, dz: 0, t: 0 }, walk: 0, attackAnim: 0, slam: 0, smash: 0, root: built.root, parts: built.parts, mats,
+      kind, x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, yaw: 0, hp: stat(kind).hp, onGround: false, invuln: 0, cooldown: 0, swell: 0,
+      wander: { dx: 0, dz: 0, t: 0 }, walk: 0, attackAnim: 0, slam: 0, smash: 0, flee: 0, root: built.root, parts: built.parts, mats,
     };
     this.list.push(m);
     return m;
@@ -204,7 +252,7 @@ export class Mobs {
     if (++this.spawnTimer < M.spawnIntervalTicks) return false;
     this.spawnTimer = 0;
     const cap = night ? M.nightMaxHostile : M.maxHostile;
-    const count = this.list.filter((m) => m.kind !== 'giant').length;
+    const count = this.list.filter((m) => m.kind !== 'giant' && !isAnimal(m.kind)).length;
     if (count >= cap || rand() >= (night ? M.nightSpawnChance : M.spawnChance)) return false;
     let kind: MobKind;
     if (night && !this.list.some((m) => m.kind === 'giant') && rand() < M.giantChance) kind = 'giant';
@@ -236,6 +284,24 @@ export class Mobs {
     return false;
   }
 
+  private animalTimer = 0;
+  /** 動物の出現（21 の 2章）：昼、草の上、プレイヤーから 24〜44マス */
+  trySpawnAnimal(world: World, px: number, pz: number, rand: Rand, night: boolean): boolean {
+    if (++this.animalTimer < A.spawnIntervalTicks) return false;
+    this.animalTimer = 0;
+    if (night || this.list.filter((m) => isAnimal(m.kind)).length >= A.max || rand() >= A.spawnChance) return false;
+    const kind: MobKind = rand() < A.pigShare ? 'pig' : 'chicken';
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const a = rand() * Math.PI * 2, d = M.minDist + rand() * (M.maxDist - M.minDist);
+      const x = Math.floor(px + Math.cos(a) * d), z = Math.floor(pz + Math.sin(a) * d);
+      const y = world.surfaceY(x, z);
+      if (y <= 0 || world.get(x, y, z) !== GRASS_ID || isSolid(world.get(x, y + 1, z))) continue;
+      this.add(kind, x + 0.5, y + 1, z + 0.5);
+      return true;
+    }
+    return false;
+  }
+
   /** 攻撃を受ける。倒れたら true */
   hurt(m: Mob, dmg: number, fromX: number, fromZ: number, knock: number): boolean {
     if (m.invuln > 0 || m.hp <= 0) return false;
@@ -251,6 +317,7 @@ export class Mobs {
       m.onGround = false;
     }
     if (m.kind === 'bomb_mushroom') m.swell = Math.max(0, m.swell - 10);
+    if (isAnimal(m.kind)) m.flee = A.fleeTicks;
     return m.hp <= 0;
   }
 
@@ -259,7 +326,7 @@ export class Mobs {
     const dt = 1 / B.ticksPerSecond;
     for (const m of [...this.list]) {
       m.px = m.x; m.py = m.y; m.pz = m.z;
-      const S = M[m.kind];
+      const S = stat(m.kind) as { speed: number; sight?: number };
       const dx = px - m.x, dz = pz - m.z;
       const dist = Math.hypot(dx, dz);
       const dist3 = Math.hypot(dx, py - m.y, dz);
@@ -271,7 +338,9 @@ export class Mobs {
       if (m.attackAnim > 0) m.attackAnim--;
 
       let mx = 0, mz = 0;
-      const chasing = dist < S.sight;
+      const animal = isAnimal(m.kind);
+      if (m.flee > 0) m.flee--;
+      const chasing = !animal && dist < (S.sight ?? 0);
       if (chasing) { mx = dx / (dist || 1); mz = dz / (dist || 1); m.yaw = Math.atan2(-mx, -mz); }
       else {
         if (--m.wander.t <= 0) {
@@ -280,6 +349,8 @@ export class Mobs {
           m.wander = { dx: idle ? 0 : Math.cos(a), dz: idle ? 0 : Math.sin(a), t: 40 + Math.floor(rand() * 60) };
         }
         mx = m.wander.dx * 0.5; mz = m.wander.dz * 0.5;
+        // 叩かれた動物は、プレイヤーから離れる向きに走って逃げる
+        if (animal && m.flee > 0) { mx = -dx / (dist || 1) * 1.6; mz = -dz / (dist || 1) * 1.6; }
         if (mx || mz) m.yaw = Math.atan2(-mx, -mz);
       }
 
@@ -299,6 +370,8 @@ export class Mobs {
           m.slam = G.slamWindup;
           mx = mz = 0;
         }
+      } else if (animal) {
+        // 動物は何もしない（うろうろ歩くだけ）
       } else {
         const b = M.bomb_mushroom;
         // 3マスまで近づくと膨らみ始め、7マスより離れるまで止まらない（13 の 5章）

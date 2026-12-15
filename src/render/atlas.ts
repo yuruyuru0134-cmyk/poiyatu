@@ -14,6 +14,7 @@ export const TILE_NAMES = [
   'repair_top', 'repair_side', 'magma',
   'copper_ore', 'gold_ore', 'crystal_ore', 'red_granite', 'gray_tuff', 'raw_iron_block', 'raw_copper_block',
   'furnace_top', 'furnace_front',
+  'farmland', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'tall_grass',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -125,6 +126,16 @@ function paint(name: string, p: Painter, r: Rand) {
       paint('cobblestone', p, r);
       p.fill((x, y) => (x >= 4 && x <= 11 && y >= 8 && y <= 13 ? hex(y >= 11 ? '#ff8a2a' : '#1d1d20') : x >= 3 && x <= 12 && y === 7 ? hex('#5a5a60') : null));
       break;
+    // 畑と作物・草（21 の 3章）。植物は透ける部分のある絵（すき間は描かない）
+    case 'farmland': p.fill((x, y) => vary(hex(y % 4 === 0 ? '#4a2f1a' : '#6b4527'), r, 0.12)); break;
+    case 'wheat_a': case 'wheat_b': case 'wheat_c': case 'wheat_d': {
+      const stage = 'abcd'.indexOf(name.slice(-1));
+      const top = 15 - (4 + stage * 3);
+      const col = stage < 3 ? ['#7ccf3f', '#4f9a2a'] : ['#d9b43c', '#b08a22'];
+      p.fill((x, y) => (x % 3 === 1 && y >= top ? hex(y < top + 3 && stage === 3 ? '#e8c860' : col[(x + y) % 2]) : null));
+      break;
+    }
+    case 'tall_grass': p.fill((x, y) => ((x * 5 + 3) % 4 === 0 && y >= 4 + ((x * 7) % 6) ? hex((x + y) % 2 ? '#6bbf3a' : '#4e9a2c') : null)); break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
     case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
     // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない
