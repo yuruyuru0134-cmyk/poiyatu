@@ -123,11 +123,27 @@
       },
       {
         "item": "coal",
-        "count": 2
+        "count": 4
       },
       {
         "item": "repair_kit",
         "count": 1
+      },
+      {
+        "item": "igniter",
+        "count": 1
+      },
+      {
+        "item": "bomb_small",
+        "count": 3
+      },
+      {
+        "item": "gunpowder",
+        "count": 2
+      },
+      {
+        "item": "stick",
+        "count": 4
       }
     ],
     "zombie": [
@@ -148,20 +164,26 @@
         "min": 1,
         "max": 1,
         "chance": 0.1
+      },
+      {
+        "item": "iron_ingot",
+        "min": 1,
+        "max": 1,
+        "chance": 0.05
       }
     ],
     "bomb_mushroom": [
       {
-        "item": "bomb_small",
+        "item": "gunpowder",
         "min": 1,
         "max": 2,
-        "chance": 0.5
+        "chance": 0.6
       },
       {
-        "item": "coal",
+        "item": "bomb_small",
         "min": 1,
         "max": 1,
-        "chance": 0.3
+        "chance": 0.2
       },
       {
         "item": "repair_kit",
@@ -176,16 +198,16 @@
     },
     "shadow": [
       {
+        "item": "shadow_thread",
+        "min": 1,
+        "max": 2,
+        "chance": 0.7
+      },
+      {
         "item": "coal",
         "min": 1,
         "max": 1,
-        "chance": 0.5
-      },
-      {
-        "item": "raw_iron",
-        "min": 1,
-        "max": 1,
-        "chance": 0.2
+        "chance": 0.3
       }
     ],
     "giant": [
@@ -433,5 +455,22 @@
       "oreChance": 0.3,
       "rawChance": 0.02
     }
-  }
+  },
+  "crafting": {
+    "_note": "19 の 2章",
+    "tableReach": 4.5,
+    "invSize": 36,
+    "chestSize": 27
+  },
+  "creativeHotbar": [
+    "iron_pickaxe",
+    "iron_hammer",
+    "igniter",
+    "bomb_small",
+    "bomb",
+    "bomb_big",
+    "planks",
+    "cobblestone",
+    "repair_table"
+  ]
 }

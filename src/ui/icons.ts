@@ -47,6 +47,33 @@ const ICONS: Record<string, Draw> = {
   },
 };
 
+// 木・石の道具は、鉄の道具の絵の色を替えて作る（19 の 2章）
+const TIER_COLORS: Record<string, [string, string]> = { wooden: ['#b48a52', '#8a6538'], stone: ['#9a9aa0', '#6e6e75'] };
+for (const [pre, [c1, c2]] of Object.entries(TIER_COLORS))
+  for (const tool of ['pickaxe', 'axe', 'shovel', 'sword']) {
+    const base = ICONS[`iron_${tool}`];
+    if (base) ICONS[`${pre}_${tool}`] = (px) => base((x, y, c) => px(x, y, c === IRON ? c1 : c === IRON_D ? c2 : c));
+  }
+// 素材（19 の 2章）：すべてオリジナルのドット絵
+const lump = (a: string, b: string, c: string): Draw => (px) => {
+  for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 / 16 + (y - 8) ** 2 / 10 < 1) px(x, y, (x * 3 + y) % 5 === 0 ? c : (x + y) % 3 ? a : b);
+};
+const ingot = (a: string, b: string): Draw => (px) => {
+  for (let y = 6; y <= 10; y++) for (let x = 3 + (10 - y); x <= 12 - (y - 6) + 2; x++) px(x, y, y === 6 ? b : a);
+};
+Object.assign(ICONS, {
+  stick: ((px) => { for (let i = 0; i < 10; i++) px(4 + i, 12 - i, i % 3 ? HANDLE : '#5e3f22'); }) as Draw,
+  iron_ingot: ingot('#cfcfd6', '#f4f4f8'),
+  copper_ingot: ingot('#d9773f', '#f0a070'),
+  gold_ingot: ingot('#e8bd2c', '#fff09a'),
+  raw_iron: lump('#c99c74', '#a87b55', '#e6bc90'),
+  raw_copper: lump('#d97a4a', '#b75a30', '#3fa58a'),
+  raw_gold: lump('#e8bd2c', '#c99a1a', '#fff09a'),
+  gunpowder: ((px) => { for (let y = 8; y <= 12; y++) for (let x = 8 - (y - 7); x <= 8 + (y - 7); x++) px(x, y, (x + y) % 3 ? '#6a6a70' : '#4a4a50'); }) as Draw,
+  shadow_thread: ((px) => { for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 4; px(Math.round(8 + Math.cos(t) * (2 + a / 10)), Math.round(8 + Math.sin(t) * (2 + a / 10)), a % 4 ? '#7a4fb0' : '#c9a6ff'); } }) as Draw,
+  blue_crystal: ((px) => { for (let y = 3; y <= 13; y++) { const w = y < 8 ? y - 3 : 13 - y; for (let x = 8 - w; x <= 8 + w; x++) px(x, y, x < 8 ? '#3a8fe0' : x === 8 ? '#d6f4ff' : '#7fd7ff'); } }) as Draw,
+});
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

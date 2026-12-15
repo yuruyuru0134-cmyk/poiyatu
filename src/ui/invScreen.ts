@@ -1,0 +1,176 @@
+// 持ち物・物作り・チェスト・かまどの画面（19 章）。スマホで指1本で使えるように「タップで動く」だけにしている
+import { item } from '../core/registry';
+import { t } from '../core/i18n';
+import { CRAFT_RECIPES, canCraft, fitsSmall, needs, type Recipe } from '../gameplay/crafting';
+import { isEmpty, type Slot } from '../gameplay/inventory';
+import type { Game } from '../game';
+import type { Hud } from './hud';
+
+type Mode = 'inv' | 'table' | 'chest' | 'furnace';
+
+export class InvScreen {
+  private el = document.getElementById('inventory')!;
+  private left = document.getElementById('inv-left')!;
+  private grid = document.getElementById('inv-grid')!;
+  private mode: Mode = 'inv';
+  private key = '';
+
+  constructor(private hud: Hud, private game: Game) {
+    this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
+    this.el.querySelector('[data-act="inv-close"]')!.addEventListener('click', () => this.close());
+  }
+
+  get isOpen() { return !this.el.hidden; }
+
+  toggle() {
+    if (this.isOpen) this.close(); else this.open('inv');
+  }
+
+  open(mode: Mode, key = '') {
+    this.mode = mode;
+    this.key = key;
+    this.el.hidden = false;
+    this.game.input.releaseAll();
+    this.refresh();
+  }
+
+  close() {
+    this.el.hidden = true;
+  }
+
+  /** 持ち物が変わったら描き直す（開いていなければ何もしない） */
+  refresh() {
+    if (!this.isOpen) return;
+    const g = this.game;
+    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace') }[this.mode];
+    document.getElementById('inv-title')!.textContent = title;
+    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : t('inv.tipInv');
+    this.left.innerHTML = '';
+    if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
+    else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
+    else if (this.mode === 'chest') this.renderChest();
+    else this.renderFurnace();
+    this.renderGrid();
+  }
+
+  refreshFurnace() {
+    if (this.isOpen && this.mode === 'furnace') this.refresh();
+  }
+
+  private slotButton(s: Slot, onTap: () => void, extraClass = ''): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.className = 'islot ' + extraClass + (s.broken ? ' broken' : '');
+    if (!isEmpty(s)) {
+      b.style.backgroundImage = `url(${this.hud.icon(s.key)})`;
+      b.title = item(s.key)?.name ?? s.key;
+      if (s.count > 1 && s.count !== Infinity) b.insertAdjacentHTML('beforeend', `<span class="cnt">${s.count}</span>`);
+      const def = item(s.key);
+      if (s.dur !== undefined && def?.tool) {
+        const r = Math.max(0, s.dur / def.tool.durability);
+        if (r < 1) b.insertAdjacentHTML('beforeend', `<span class="dur"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5bbf3a' : r > 0.2 ? '#e6c229' : '#c0392b'}"></i></span>`);
+      }
+    }
+    b.addEventListener('click', (e) => { e.stopPropagation(); onTap(); this.refresh(); });
+    return b;
+  }
+
+  /** 右：自分の持ち物（上3段＝27枠、下1段＝ホットバー） */
+  private renderGrid() {
+    const g = this.game;
+    this.grid.innerHTML = '';
+    if (g.creative) {
+      const row = document.createElement('div');
+      row.className = 'irow hot';
+      g.slots.forEach((s, i) => row.appendChild(this.slotButton(s, () => g.select(i), i === g.selected ? 'sel' : '')));
+      this.grid.appendChild(row);
+      return;
+    }
+    const all = g.allSlots();
+    const onTap = (i: number) => {
+      const s = all[i];
+      if (this.mode === 'chest') return g.moveStack(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, g.chest(this.key));
+      if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);
+      if (i < 9) return g.select(i);
+      if (s.key === 'repair_kit') return g.useRepairKit();
+      g.swapStorage(i - 9);
+    };
+    for (let r = 0; r < 3; r++) {
+      const row = document.createElement('div');
+      row.className = 'irow';
+      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i))); }
+      this.grid.appendChild(row);
+    }
+    const hot = document.createElement('div');
+    hot.className = 'irow hot';
+    for (let i = 0; i < 9; i++) hot.appendChild(this.slotButton(all[i], () => onTap(i), i === g.selected ? 'sel' : ''));
+    this.grid.appendChild(hot);
+  }
+
+  /** 左（クリエイティブ）：全部の物 */
+  private renderCatalog() {
+    const h = document.createElement('p');
+    h.className = 'ihead';
+    h.textContent = t('inv.creative');
+    const box = document.createElement('div');
+    box.className = 'catalog';
+    this.game.storage.forEach((s, i) => box.appendChild(this.slotButton(s, () => this.game.swapStorage(i))));
+    this.left.append(h, box);
+  }
+
+  /** 左（サバイバル）：作れる物の一覧。作れる物を上に（19 の 2章） */
+  private renderRecipes(table: boolean) {
+    const g = this.game;
+    const all = g.allSlots();
+    const h = document.createElement('p');
+    h.className = 'ihead';
+    h.textContent = t('inv.recipes');
+    const list = document.createElement('div');
+    list.className = 'recipes';
+    const rows = CRAFT_RECIPES.map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) }));
+    rows.sort((a, b) => Number(b.ok && (table || b.small)) - Number(a.ok && (table || a.small)));
+    for (const { r, small, ok } of rows) {
+      const usable = ok && (table || small);
+      const b = document.createElement('button');
+      b.className = 'recipe' + (usable ? '' : ' off');
+      const name = item(r.result.item)?.name ?? r.result.item;
+      const mats = [...needs(r)].map(([k, n]) => `${item(k)?.name ?? k}×${n}`).join('・');
+      b.innerHTML = `<img alt=""><span class="rn"></span><span class="rm"></span>`;
+      (b.querySelector('img') as HTMLImageElement).src = this.hud.icon(r.result.item);
+      b.querySelector('.rn')!.textContent = `${name}${r.result.count > 1 ? ' ×' + r.result.count : ''}`;
+      b.querySelector('.rm')!.textContent = !table && !small ? `${mats}（${t('inv.needTable')}）` : mats;
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (usable) { this.craft(r); this.refresh(); } });
+      list.appendChild(b);
+    }
+    this.left.append(h, list);
+  }
+
+  private craft(r: Recipe) {
+    if (this.game.craftOnce(r)) this.hud.toast(`${item(r.result.item)?.name ?? r.result.item}を作った`, 900);
+  }
+
+  private renderChest() {
+    const g = this.game;
+    const c = g.chest(this.key);
+    const box = document.createElement('div');
+    box.className = 'chestgrid';
+    c.forEach((s, i) => box.appendChild(this.slotButton(s, () => g.moveStack(c, i, g.allSlots()))));
+    this.left.append(box);
+  }
+
+  private renderFurnace() {
+    const g = this.game;
+    const f = g.furnace(this.key);
+    const wrap = document.createElement('div');
+    wrap.className = 'furnace';
+    const lab = (txt: string) => { const p = document.createElement('span'); p.className = 'flab'; p.textContent = txt; return p; };
+    const bar = (ratio: number, cls: string) => { const d = document.createElement('div'); d.className = 'fbar ' + cls; d.innerHTML = `<i style="width:${Math.round(ratio * 100)}%"></i>`; return d; };
+    const col = document.createElement('div');
+    col.className = 'fcol';
+    col.append(lab(t('inv.input')), this.slotButton(f.input, () => g.furnaceTake(this.key, 'input')), bar(f.burnMax ? f.burn / f.burnMax : 0, 'fire'), lab(t('inv.fuel')), this.slotButton(f.fuel, () => g.furnaceTake(this.key, 'fuel')));
+    const out = document.createElement('div');
+    out.className = 'fcol';
+    out.append(bar(f.progress / 200, 'prog'), lab(t('inv.output')), this.slotButton(f.output, () => g.furnaceTake(this.key, 'output')));
+    wrap.append(col, out);
+    this.left.append(wrap);
+  }
+}

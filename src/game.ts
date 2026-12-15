@@ -13,7 +13,10 @@ import { Effects } from './render/effects';
 import { Player } from './entity/player';
 import { Entities, type PrimedBomb } from './entity/entities';
 import { TouchInput } from './input/touch';
-import { progressPerTick } from './gameplay/breaking';
+import { canHarvest, progressPerTick } from './gameplay/breaking';
+import { addItem, countOf, empty, isEmpty, newStack, removeItem } from './gameplay/inventory';
+import { burnTime, craft, furnaceTick, newFurnace, smeltOf, type Furnace, type Recipe } from './gameplay/crafting';
+import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
@@ -34,6 +37,8 @@ const WATER = blockId('water');
 const SAND = blockId('sand');
 const GRAVEL = blockId('gravel');
 const CHEST = blockId('chest');
+const TABLE = blockId('crafting_table');
+const FURNACE = blockId('furnace');
 const REPAIR = blockId('repair_table');
 
 interface QueuedBlast { blocks: [number, number, number][]; power: number; cx: number; cy: number; cz: number; done: number; broken: { id: number; x: number; y: number; z: number }[] }
@@ -47,23 +52,18 @@ export class Game {
   input: TouchInput;
   sfx = new Sfx();
   hud: Hud;
-  slots: Slot[] = [
-    { key: 'iron_pickaxe', count: 1, dur: 250 },
-    { key: 'iron_hammer', count: 1, dur: 500 },
-    { key: 'igniter', count: 1, dur: 64 },
-    { key: 'bomb_small', count: Infinity },
-    { key: 'bomb', count: Infinity },
-    { key: 'bomb_big', count: Infinity },
-    { key: 'planks', count: Infinity },
-    { key: 'cobblestone', count: Infinity },
-    { key: 'repair_table', count: Infinity },
-  ];
+  /** クリエイティブ（使い放題・ダメージなし）か（19 の 5章） */
+  readonly creative: boolean;
+  /** ホットバー9枠。空いている枠は key が ''（19 の 1章） */
+  slots: Slot[];
   selected = 0;
-  /** 持ち物（ホットバーに入っていない物。17 の 7章） */
-  storage: Slot[] = (B.storage as { key: string; dur?: number }[]).map((s) => ({ key: s.key, count: s.dur !== undefined ? 1 : Infinity, ...(s.dur !== undefined ? { dur: s.dur } : {}) }));
+  /** 持ち物27枠（サバイバル）。クリエイティブでは全部の物の一覧 */
+  storage: Slot[];
+  /** チェストの中身（"x,y,z" → 27枠）とかまど（19 の 3〜4章） */
+  chests = new Map<string, Slot[]>();
+  furnaces = new Map<string, Furnace>();
   /** 通算の時間（ティック）。17 の 1章 */
   time = 0;
-  picked = new Map<string, number>();
   paused = false;
   tickCount = 0;
   private acc = 0;
@@ -112,6 +112,18 @@ export class Game {
     private saved: { player: PlayerSave | null; chunks: Map<string, Uint8Array> } | null = null,
   ) {
     this.seed = info.seed;
+    this.creative = (info.mode ?? 'creative') === 'creative';
+    if (this.creative) {
+      // 今までどおり：よく使う物はホットバーに、全部の物は「…」の一覧から取り出せる
+      this.slots = (B.creativeHotbar as string[]).map((k) => newStack(k, Infinity));
+      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water').map((d) => newStack(d.key, Infinity));
+    } else {
+      // サバイバル：何も持たずに始まる（本家と同じ）
+      this.slots = Array.from({ length: 9 }, empty);
+      this.storage = Array.from({ length: B.crafting.invSize - 9 }, empty);
+    }
+    for (const [k, v] of Object.entries(info.chests ?? {})) this.chests.set(k, decodeSlots(v));
+    for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
     this.world = new World(info.seed);
     if (saved) this.world.saved = saved.chunks;
     for (const k of info.lootedChests) this.lootedChests.add(k);
@@ -230,9 +242,102 @@ export class Game {
 
   /** 持ち物の i 番目と、選んでいるホットバーの枠を入れ替える（17 の 7章）。耐久値はそのまま引き継ぐ */
   swapStorage(i: number) {
-    const a = this.slots[this.selected];
-    this.slots[this.selected] = this.storage[i];
-    this.storage[i] = a;
+    if (this.creative) {
+      // クリエイティブ：一覧から取り出すだけ（一覧は減らない）
+      this.slots[this.selected] = newStack(this.storage[i].key, Infinity);
+    } else {
+      const a = this.slots[this.selected];
+      this.slots[this.selected] = this.storage[i];
+      this.storage[i] = a;
+    }
+    this.hud.renderHotbar();
+  }
+
+  /** チェスト・かまどが壊れたら、中身を落とす */
+  dropContainer(x: number, y: number, z: number) {
+    const k = `${x},${y},${z}`;
+    const c = this.chests.get(k);
+    if (c) { for (const s of c) if (!isEmpty(s)) this.entities.dropItem(s.key, s.count, x + 0.5, y + 0.5, z + 0.5, 1); this.chests.delete(k); }
+    const f = this.furnaces.get(k);
+    if (f) { for (const s of [f.input, f.fuel, f.output]) if (!isEmpty(s)) this.entities.dropItem(s.key, s.count, x + 0.5, y + 0.5, z + 0.5, 1); this.furnaces.delete(k); }
+  }
+
+  /** 小屋の宝箱か（試作版：生成した小屋の中のチェストだけに最初の中身を入れる） */
+  private isHutChest(x: number, _y: number, z: number): boolean {
+    for (const [hx, , hz] of hutOrigins.values()) if (x >= hx && x < hx + 7 && z >= hz && z < hz + 7) return true;
+    return false;
+  }
+
+  /** 持ち物全体（ホットバー＋27枠）。中身のオブジェクトを直接書きかえて使う */
+  allSlots(): Slot[] {
+    return this.creative ? this.slots : [...this.slots, ...this.storage];
+  }
+
+  /** 物を拾う・受け取る。入りきらなかった数を返す（クリエイティブは何でも受け取る） */
+  give(key: string, count: number, extra?: { dur?: number; broken?: boolean }): number {
+    if (this.creative) return 0;
+    const left = addItem(this.allSlots(), key, count, extra);
+    this.hud.renderHotbar();
+    this.hud.inv.refresh();
+    return left;
+  }
+
+  /** 物作り：1回作る（19 の 2章） */
+  craftOnce(r: Recipe): boolean {
+    const left = craft(this.allSlots(), r);
+    if (left < 0) return false;
+    if (left > 0) { const p = this.player; this.entities.dropItem(r.result.item, left, p.x, p.y + 1, p.z, 0.3); }
+    this.sfx.place();
+    this.hud.renderHotbar();
+    return true;
+  }
+
+  /** チェストの中身（無ければ空で作る。19 の 3章） */
+  chest(key: string): Slot[] {
+    let c = this.chests.get(key);
+    if (!c) { c = Array.from({ length: B.crafting.chestSize }, empty); this.chests.set(key, c); }
+    return c;
+  }
+
+  furnace(key: string): Furnace {
+    let f = this.furnaces.get(key);
+    if (!f) { f = newFurnace(); this.furnaces.set(key, f); }
+    return f;
+  }
+
+  /** 持ち物の i 番目をかまどへ入れる（焼ける物は上、燃料は下。19 の 4章） */
+  furnaceInsert(key: string, i: number) {
+    const all = this.allSlots();
+    const s = all[i];
+    if (isEmpty(s)) return;
+    const f = this.furnace(key);
+    const target = smeltOf(s.key) ? f.input : burnTime(s.key) ? f.fuel : null;
+    if (!target) { this.hud.toast('焼けない物・燃えない物です', 1500); return; }
+    if (!isEmpty(target) && target.key !== s.key) return;
+    const room = 64 - (isEmpty(target) ? 0 : target.count);
+    const k = Math.min(room, s.count);
+    if (k <= 0) return;
+    if (isEmpty(target)) { target.key = s.key; target.count = 0; }
+    target.count += k;
+    removeItem([s], s.key, k);
+  }
+
+  /** かまどの枠（input/fuel/output）の中身を持ち物に戻す */
+  furnaceTake(key: string, which: 'input' | 'fuel' | 'output') {
+    const f = this.furnace(key);
+    const s = f[which];
+    if (isEmpty(s)) return;
+    const left = addItem(this.allSlots(), s.key, s.count);
+    if (left > 0) s.count = left; else f[which] = empty();
+    this.hud.renderHotbar();
+  }
+
+  /** 持ち物 ⇔ チェストのあいだで、枠の中身をまるごと動かす */
+  moveStack(from: Slot[], i: number, to: Slot[]) {
+    const s = from[i];
+    if (isEmpty(s)) return;
+    const left = addItem(to, s.key, s.count, s.dur !== undefined ? { dur: s.dur, broken: s.broken } : undefined);
+    if (left > 0) s.count = left; else from[i] = empty();
     this.hud.renderHotbar();
   }
 
@@ -245,9 +350,8 @@ export class Game {
     else { p.x = sp.spawn.x; p.y = sp.spawn.y; p.z = sp.spawn.z; p.yaw = sp.spawn.yaw; }
     const slots = decodeSlots(sp.slots);
     if (slots.length === this.slots.length) this.slots = slots;
-    if (sp.storage) this.storage = decodeSlots(sp.storage);
+    if (sp.storage && !this.creative) this.storage = decodeSlots(sp.storage);
     this.selected = Math.min(sp.selected, this.slots.length - 1);
-    this.picked = new Map(sp.picked);
   }
 
   private playerSave(): PlayerSave {
@@ -255,7 +359,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [...this.picked], storage: encodeSlots(this.storage),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], storage: this.creative ? [] : encodeSlots(this.storage),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -276,6 +380,8 @@ export class Game {
     this.info.lastPlayedAt = new Date().toISOString();
     this.info.lootedChests = [...this.lootedChests];
     this.info.time = this.time;
+    this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
+    this.info.furnaces = Object.fromEntries(this.furnaces);
     try {
       await saveWorld(this.info, this.playerSave(), changed);
       for (const [k, v] of changed) this.world.saved.set(k, v);
@@ -357,13 +463,22 @@ export class Game {
     const key = this.heldKey();
     const def = key ? item(key) : undefined;
     const target = block(hit.id);
-    // 宝箱：中身が飛び出す（チェストの画面は M3）
-    if (hit.id === CHEST && !this.lootedChests.has(`${hit.x},${hit.y},${hit.z}`)) {
-      this.lootedChests.add(`${hit.x},${hit.y},${hit.z}`);
-      for (const l of B.loot.hut_chest) this.entities.dropItem(l.item, l.count, hit.x + 0.5, hit.y + 1.2, hit.z + 0.5, 0.6);
-      this.hud.toast('宝箱を開けた');
+    const bkey = `${hit.x},${hit.y},${hit.z}`;
+    // チェスト：中身の画面を開く。小屋の宝箱は、最初に開けたときに中身が入る（19 の 3章）
+    if (hit.id === CHEST) {
+      const c = this.chest(bkey);
+      if (!this.lootedChests.has(bkey) && this.isHutChest(hit.x, hit.y, hit.z)) {
+        this.lootedChests.add(bkey);
+        for (const l of B.loot.hut_chest) addItem(c, l.item, l.count);
+      }
+      this.lootedChests.add(bkey);
+      this.hud.inv.open('chest', bkey);
       return;
     }
+    // 作業台：3×3 が要る物も作れる画面（19 の 2章）
+    if (hit.id === TABLE) { this.hud.inv.open('table'); return; }
+    // かまど（19 の 4章）
+    if (hit.id === FURNACE) { this.hud.inv.open('furnace', bkey); return; }
     // 修理台：持っている道具を直す（02 の 8.1）
     if (hit.id === REPAIR) {
       this.repairAtTable();
@@ -389,10 +504,18 @@ export class Game {
       if (this.player.overlapsBlock(px, py, pz)) return; // 自分の体と重なる場所には置けない
       this.world.set(px, py, pz, blockId(def.placeBlock));
       this.sfx.place();
+      // サバイバルでは置いた分だけ減る（19 の 1章）
+      if (!this.creative) {
+        const sl = this.slots[this.selected];
+        sl.count--;
+        if (sl.count <= 0) this.slots[this.selected] = empty();
+        this.hud.renderHotbar();
+      }
     }
   }
 
   private wearTool(n: number) {
+    if (this.creative) return;
     const s = this.slots[this.selected];
     if (s.dur === undefined || s.broken) return;
     s.dur = Math.max(0, s.dur - n);
@@ -412,11 +535,10 @@ export class Game {
     const max = def.tool.durability;
     if (s.dur >= max) { this.hud.toast(`${def.name}は傷んでいない`); return; }
     const cost = (B.repair as unknown as Record<string, { item: string; count: number; restore: number }>)[def.tool.tier];
-    const have = this.picked.get(cost.item) ?? 0;
+    const have = this.creative ? cost.count : countOf(this.allSlots(), cost.item);
     const need = item(cost.item)?.name ?? cost.item;
     if (have < cost.count) { this.hud.toast(`${need}が ${cost.count}個 いる（今 ${have}個）`, 2600); return; }
-    this.picked.set(cost.item, have - cost.count);
-    if (this.picked.get(cost.item) === 0) this.picked.delete(cost.item);
+    if (!this.creative) removeItem(this.allSlots(), cost.item, cost.count);
     this.restoreTool(s, cost.restore);
     this.hud.toast(`${def.name}を直した（${need}を ${cost.count}個 使った）`, 2200);
   }
@@ -427,9 +549,7 @@ export class Game {
     const def = item(s.key);
     if (!def?.tool || s.dur === undefined) { this.hud.toast('直したい道具をホットバーで選んでから使ってね', 2200); return; }
     if (s.dur >= def.tool.durability) { this.hud.toast(`${def.name}は傷んでいない`); return; }
-    const n = this.picked.get('repair_kit') ?? 0;
-    if (n <= 0) return;
-    if (n === 1) this.picked.delete('repair_kit'); else this.picked.set('repair_kit', n - 1);
+    if (!this.creative && !removeItem(this.allSlots(), 'repair_kit', 1)) { this.hud.toast('修理キットを持っていない'); return; }
     this.restoreTool(s, B.repair.kitRestore);
     this.hud.toast(`修理キットで${def.name}を直した`);
   }
@@ -440,7 +560,7 @@ export class Game {
     s.broken = false;
     this.sfx.place();
     this.hud.renderHotbar();
-    this.hud.renderInventory();
+    this.hud.inv.refresh();
   }
 
   /** 1個（ハンマーなら 3×3）壊す。落とし物を出し、まわりへの影響を処理する（13 の 2.3） */
@@ -470,7 +590,9 @@ export class Game {
       if (!d || id === AIR) continue;
       this.world.set(bx, by, bz, AIR);
       this.effects.blockBreak(id, bx, by, bz);
-      for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+      // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
+      if (!this.creative && canHarvest(d, def)) for (const drop of d.drops) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+      this.dropContainer(bx, by, bz);
       broken++;
       this.afterRemoved(bx, by, bz);
     }
@@ -531,6 +653,7 @@ export class Game {
 
   /** プレイヤーがダメージを受ける（16 の 2章） */
   hurtPlayer(n: number, cause: string) {
+    if (this.creative) return; // クリエイティブはダメージなし（02 の 12章）
     if (this.dead || !this.health.damage(n, cause)) return;
     this.sfx.hurt();
     this.hud.hurt();
@@ -731,10 +854,12 @@ export class Game {
       if (hot) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count) => {
-      this.picked.set(key, (this.picked.get(key) ?? 0) + count);
-      this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count }));
-      this.hud.renderInventory();
+      const left = this.give(key, count);
+      if (left < count) this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count: count - left }));
+      return left;
     });
+    // かまど（19 の 4章）：焼いている間、置いてある場所に関係なく進む
+    for (const f of this.furnaces.values()) if (furnaceTick(f) || f.burn > 0) this.hud.inv.refreshFurnace();
     for (const b of boom) this.explode(b);
     this.processBlasts();
     this.water.step(B.water.flowPerTick);
@@ -764,7 +889,7 @@ export class Game {
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }
-      this.breaking.progress += progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater });
+      this.breaking.progress += this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater });
       if (this.breaking.progress >= 1) {
         this.breakAt(hit.x, hit.y, hit.z, hit.nx, hit.ny, hit.nz);
         this.breaking = null;

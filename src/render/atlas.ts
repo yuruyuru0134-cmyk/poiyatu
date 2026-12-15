@@ -13,6 +13,7 @@ export const TILE_NAMES = [
   'crack0', 'crack1', 'crack2', 'crack3', 'crack4', 'crack5', 'crack6', 'crack7', 'crack8', 'crack9',
   'repair_top', 'repair_side', 'magma',
   'copper_ore', 'gold_ore', 'crystal_ore', 'red_granite', 'gray_tuff', 'raw_iron_block', 'raw_copper_block',
+  'furnace_top', 'furnace_front',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -118,6 +119,12 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'gray_tuff': p.fill(() => vary(hex(r() < 0.3 ? '#6f7268' : '#5d6058'), r, 0.1)); p.fill(() => (r() < 0.05 ? hex('#8c8f84') : null)); break;
     case 'raw_iron_block': p.fill(() => vary(hex(r() < 0.4 ? '#c99c74' : '#a87b55'), r, 0.12)); break;
     case 'raw_copper_block': p.fill(() => vary(hex(r() < 0.4 ? '#d97a4a' : '#b75a30'), r, 0.12)); p.fill(() => (r() < 0.06 ? hex('#3fa58a') : null)); break;
+    // かまど（19 の 4章）：丸石の箱、正面に焚き口
+    case 'furnace_top': paint('cobblestone', p, r); p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#4a4a4f') : null)); break;
+    case 'furnace_front':
+      paint('cobblestone', p, r);
+      p.fill((x, y) => (x >= 4 && x <= 11 && y >= 8 && y <= 13 ? hex(y >= 11 ? '#ff8a2a' : '#1d1d20') : x >= 3 && x <= 12 && y === 7 ? hex('#5a5a60') : null));
+      break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
     case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
     // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない

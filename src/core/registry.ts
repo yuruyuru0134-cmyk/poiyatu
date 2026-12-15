@@ -67,6 +67,10 @@ export function blockId(key: string): number {
 export function item(key: string): ItemDef | undefined {
   return items.get(key);
 }
+/** すべてのアイテム（ブロックを含む） */
+export function allItems(): ItemDef[] {
+  return [...items.values()];
+}
 export function allBlocks(): BlockDef[] {
   return blocks;
 }

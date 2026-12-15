@@ -118,5 +118,133 @@
   "key": "blue_crystal",
   "name": "青晶",
   "maxStack": 64
+ },
+ {
+  "key": "wooden_pickaxe",
+  "name": "木のツルハシ",
+  "maxStack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": "wood",
+   "speed": 2,
+   "durability": 59
+  }
+ },
+ {
+  "key": "wooden_axe",
+  "name": "木の斧",
+  "maxStack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": "wood",
+   "speed": 2,
+   "durability": 59
+  }
+ },
+ {
+  "key": "wooden_shovel",
+  "name": "木のシャベル",
+  "maxStack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": "wood",
+   "speed": 2,
+   "durability": 59
+  }
+ },
+ {
+  "key": "wooden_sword",
+  "name": "木の剣",
+  "maxStack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": "wood",
+   "speed": 1,
+   "durability": 59
+  },
+  "weapon": {
+   "damage": 4,
+   "sweep": 2,
+   "sweepRadius": 1.5
+  }
+ },
+ {
+  "key": "stone_pickaxe",
+  "name": "石のツルハシ",
+  "maxStack": 1,
+  "tool": {
+   "type": "pickaxe",
+   "tier": "stone",
+   "speed": 4,
+   "durability": 131
+  }
+ },
+ {
+  "key": "stone_axe",
+  "name": "石の斧",
+  "maxStack": 1,
+  "tool": {
+   "type": "axe",
+   "tier": "stone",
+   "speed": 4,
+   "durability": 131
+  }
+ },
+ {
+  "key": "stone_shovel",
+  "name": "石のシャベル",
+  "maxStack": 1,
+  "tool": {
+   "type": "shovel",
+   "tier": "stone",
+   "speed": 4,
+   "durability": 131
+  }
+ },
+ {
+  "key": "stone_sword",
+  "name": "石の剣",
+  "maxStack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": "stone",
+   "speed": 1,
+   "durability": 131
+  },
+  "weapon": {
+   "damage": 5,
+   "sweep": 2,
+   "sweepRadius": 1.5
+  }
+ },
+ {
+  "key": "stick",
+  "name": "棒",
+  "maxStack": 64
+ },
+ {
+  "key": "iron_ingot",
+  "name": "鉄の延べ棒",
+  "maxStack": 64
+ },
+ {
+  "key": "copper_ingot",
+  "name": "銅の延べ棒",
+  "maxStack": 64
+ },
+ {
+  "key": "gold_ingot",
+  "name": "金の延べ棒",
+  "maxStack": 64
+ },
+ {
+  "key": "gunpowder",
+  "name": "火薬",
+  "maxStack": 64
+ },
+ {
+  "key": "shadow_thread",
+  "name": "影の糸",
+  "maxStack": 64
  }
 ]

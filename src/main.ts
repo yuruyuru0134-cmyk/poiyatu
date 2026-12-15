@@ -16,6 +16,12 @@ const title = document.getElementById('title')!;
 const loading = document.getElementById('loading')!;
 const bar = document.getElementById('loadbar')!;
 const worldsEl = document.getElementById('worlds')!;
+// 遊び方の選択（19 の 5章）：サバイバル／クリエイティブ
+let mode: 'survival' | 'creative' = 'survival';
+document.querySelectorAll<HTMLButtonElement>('#modes [data-mode]').forEach((b) => b.addEventListener('click', () => {
+  mode = b.dataset.mode as typeof mode;
+  document.querySelectorAll('#modes [data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+}));
 
 async function play(info: WorldInfo, saved: { player: PlayerSave | null; chunks: Map<string, Uint8Array> } | null) {
   // 音の準備は「画面に触れた瞬間」にしかできないので、ここで作っておく（02 の 14.5）
@@ -66,7 +72,7 @@ async function renderWorlds() {
     info.className = 'winfo';
     info.innerHTML = '<b></b><span></span>';
     info.querySelector('b')!.textContent = w.name;
-    info.querySelector('span')!.textContent = `最後に遊んだ日 ${fmtDate(w.lastPlayedAt)}・シード ${w.seed}`;
+    info.querySelector('span')!.textContent = `${t((w.mode ?? 'creative') === 'creative' ? 'title.mode.creative' : 'title.mode.survival')}・最後に遊んだ日 ${fmtDate(w.lastPlayedAt)}・シード ${w.seed}`;
     const go = document.createElement('button');
     go.className = 'btn small go';
     go.textContent = '続きから';
@@ -101,7 +107,7 @@ document.getElementById('btn-play')!.addEventListener('click', async () => {
   let n = 1;
   try { n = (await listWorlds()).length + 1; } catch { /* 保存できない環境でも遊べるようにする */ }
   const now = new Date().toISOString();
-  play({ worldId: newWorldId(), formatVersion: FORMAT_VERSION, name: `世界 ${n}`, seed, createdAt: now, lastPlayedAt: now, lootedChests: [] }, null);
+  play({ worldId: newWorldId(), formatVersion: FORMAT_VERSION, name: `世界 ${n}`, seed, createdAt: now, lastPlayedAt: now, lootedChests: [], mode }, null);
 });
 
 // ファイルから読み込む（機種変更用。04 の 5章）

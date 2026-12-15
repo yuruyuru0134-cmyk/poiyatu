@@ -25,6 +25,10 @@
       <h1 data-t="app.title"></h1>
       <p class="sub" data-t="app.subtitle"></p>
       <div id="worlds"></div>
+      <div class="row modes" id="modes">
+        <button class="btn small on" data-mode="survival" data-t="title.mode.survival"></button>
+        <button class="btn small" data-mode="creative" data-t="title.mode.creative"></button>
+      </div>
       <div class="row">
         <input id="seed" inputmode="numeric" autocomplete="off" />
         <button id="btn-play" class="btn big" data-t="title.play"></button>
@@ -117,10 +121,12 @@
     </section>
 
     <section id="inventory" class="screen dim" hidden>
-      <div class="panel">
-        <h2 data-t="inv.title"></h2>
-        <div class="list"></div>
-        <p class="tip">（クラフトは M3 で入ります。画面をタップで閉じる）</p>
+      <div class="panel inv">
+        <div class="invhead"><h2 id="inv-title"></h2><button class="btn small" data-act="inv-close" data-t="inv.close"></button></div>
+        <div class="invbody">
+          <div class="invleft" id="inv-left"></div>
+          <div class="invright"><div class="grid" id="inv-grid"></div><p class="tip" id="inv-tip"></p></div>
+        </div>
       </div>
     </section>
 

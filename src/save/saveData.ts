@@ -15,6 +15,11 @@ export interface WorldInfo {
   lootedChests: string[];
   /** 通算の時間（ティック）。17 の 1章。古い保存には無い（無ければ朝から） */
   time?: number;
+  /** 遊び方（19 の 5章）。古い保存には無い＝クリエイティブ（今までの遊び方） */
+  mode?: 'survival' | 'creative';
+  /** チェストの中身とかまど（19 の 3〜4章） */
+  chests?: Record<string, SavedSlot[]>;
+  furnaces?: Record<string, unknown>;
 }
 
 export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }

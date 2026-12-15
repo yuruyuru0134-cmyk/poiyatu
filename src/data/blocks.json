@@ -787,5 +787,29 @@
   "light": 0,
   "gravity": false,
   "blastResistance": 6
+ },
+ {
+  "id": 41,
+  "key": "furnace",
+  "name": "かまど",
+  "textures": {
+   "top": "furnace_top",
+   "bottom": "furnace_top",
+   "side": "furnace_front"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 3.5,
+  "tool": "pickaxe",
+  "minTier": "wood",
+  "drops": [
+   {
+    "item": "furnace",
+    "count": 1
+   }
+  ],
+  "light": 0,
+  "gravity": false,
+  "blastResistance": 3.5
  }
 ]

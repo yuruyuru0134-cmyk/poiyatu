@@ -24,5 +24,20 @@
   "save.imported": "読み込みました",
   "time.day": "{n}日目",
   "inv.stock": "持ち物（タップすると、選んでいるホットバーの枠と入れ替わる）",
-  "inv.picked": "拾った物"
+  "inv.picked": "拾った物",
+  "inv.close": "閉じる",
+  "inv.table": "作業台",
+  "inv.chest": "チェスト",
+  "inv.furnace": "かまど",
+  "inv.creative": "全部の物（タップでホットバーへ）",
+  "inv.recipes": "作れる物（タップで1回作る）",
+  "inv.needTable": "作業台の近くで作れる",
+  "inv.tipInv": "持ち物をタップ：選んでいるホットバーの枠と入れ替え／修理キットをタップ：今の道具を直す",
+  "inv.tipChest": "タップした枠の中身を、チェスト⇔持ち物で移す",
+  "inv.tipFurnace": "持ち物をタップ：焼く物は上、燃料は下へ。かまどの枠をタップで取り出す",
+  "inv.input": "焼く物",
+  "inv.fuel": "燃料",
+  "inv.output": "できた物",
+  "title.mode.survival": "サバイバル",
+  "title.mode.creative": "クリエイティブ"
 }

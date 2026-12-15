@@ -14,6 +14,8 @@ export interface ItemEntity {
   x: number; y: number; z: number;
   vx: number; vy: number; vz: number;
   age: number;
+  /** 持ち物がいっぱいだったとき、次に拾おうとする時 */
+  retry?: number;
   mesh: THREE.Mesh;
 }
 
@@ -91,7 +93,7 @@ export class Entities {
   }
 
   /** 1ティック分の処理。爆発する爆弾を返す */
-  tick(world: World, px: number, py: number, pz: number, onPickup: (key: string, count: number) => void): PrimedBomb[] {
+  tick(world: World, px: number, py: number, pz: number, onPickup: (key: string, count: number) => number | void): PrimedBomb[] {
     const dt = 1 / B.ticksPerSecond;
     const boom: PrimedBomb[] = [];
     for (let i = this.bombs.length - 1; i >= 0; i--) {
@@ -129,8 +131,10 @@ export class Entities {
       if (!isSolid(world.get(Math.floor(it.x), Math.floor(ny - 0.12), Math.floor(it.z)))) it.y = ny; else { it.vy = 0; it.y = Math.floor(ny - 0.12) + 1.12; }
       // 拾う：体の中心から 1.5マス以内（拾える状態になるまで少し待つ）
       const d = Math.hypot(it.x - px, it.y - (py + 0.9), it.z - pz);
-      if (it.age > 10 && d < D.pickupRadius) {
-        onPickup(it.key, it.count);
+      if (it.age > 10 && d < D.pickupRadius && it.age >= (it.retry ?? 0)) {
+        // 持ち物がいっぱいなら、入りきらなかった分は地面に残る（19 の 1章）
+        const left = onPickup(it.key, it.count) ?? 0;
+        if (left > 0) { it.count = left; it.retry = it.age + 40; continue; }
         this.r.scene.remove(it.mesh);
         this.items.splice(i, 1);
         continue;
