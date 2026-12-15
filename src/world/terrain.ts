@@ -10,6 +10,7 @@ const ID = {
   grass: blockId('grass'),
   dirt: blockId('dirt'),
   stone: blockId('stone'),
+  magma: blockId('magma_block'),
   sand: blockId('sand'),
   gravel: blockId('gravel'),
   water: blockId('water'),
@@ -154,6 +155,16 @@ export class TerrainGenerator {
         }
       }
     }
+
+    // 5.5：マグマブロック（17 の 5章）。地下の深い洞窟の床に、ところどころ固まりで
+    const MG = B.magma;
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++)
+        for (let y = MG.minY; y <= MG.maxY; y++) {
+          if (c.get(lx, y, lz) !== ID.stone || c.get(lx, y + 1, lz) !== AIR) continue;
+          const wx = cx * CHUNK + lx, wz = cz * CHUNK + lz;
+          if (q(this.cave2(wx / 7 + 100, y / 7, wz / 7)) > MG.noise) c.set(lx, y, lz, ID.magma);
+        }
 
     // 6：鉱石
     const r = rngFor(this.seed, 'ore', cx, cz);

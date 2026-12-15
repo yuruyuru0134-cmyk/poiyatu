@@ -71,5 +71,37 @@
   "name": "修理キット",
   "maxStack": 16,
   "repairKit": true
+ },
+ {
+  "key": "iron_sword",
+  "name": "鉄の剣",
+  "maxStack": 1,
+  "tool": {
+   "type": "sword",
+   "tier": "iron",
+   "speed": 1,
+   "durability": 250
+  },
+  "weapon": {
+   "damage": 6,
+   "sweep": 3,
+   "sweepRadius": 1.5
+  }
+ },
+ {
+  "key": "bow",
+  "name": "弓",
+  "maxStack": 1,
+  "tool": {
+   "type": "bow",
+   "tier": "none",
+   "speed": 1,
+   "durability": 384
+  },
+  "weapon": {
+   "arrow": 6,
+   "cooldownTicks": 12,
+   "speed": 30
+  }
  }
 ]

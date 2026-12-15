@@ -13,6 +13,8 @@ export interface WorldInfo {
   lastPlayedAt: string;
   /** 中身を取り出したチェスト（"x,y,z"） */
   lootedChests: string[];
+  /** 通算の時間（ティック）。17 の 1章。古い保存には無い（無ければ朝から） */
+  time?: number;
 }
 
 export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }
@@ -25,6 +27,8 @@ export interface PlayerSave {
   slots: SavedSlot[];
   picked: [string, number][];
   spawn: { x: number; y: number; z: number; yaw: number };
+  /** 持ち物（ホットバーに入っていない物。17 の 7章）。古い保存には無い */
+  storage?: SavedSlot[];
 }
 
 export function newWorldId(now = new Date(), rand = Math.random): string {

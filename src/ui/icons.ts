@@ -24,6 +24,23 @@ const ICONS: Record<string, Draw> = {
     for (let i = 0; i < 9; i++) px(4 + i, 12 - i, HANDLE);
     for (let x = 10; x <= 13; x++) for (let y = 1; y <= 4; y++) px(x, y, IRON);
   },
+  // 鉄の剣（17 の 6章）：斜めの刃、つば、持ち手
+  iron_sword: (px) => {
+    for (let i = 0; i < 9; i++) { px(5 + i, 10 - i, IRON); px(6 + i, 10 - i, i % 3 ? IRON : IRON_D); }
+    px(14, 1, IRON);
+    for (let i = 0; i < 5; i++) px(2 + i, 8 + i, '#5a5a62'); // つば
+    for (let i = 0; i < 3; i++) px(2 + i, 13 - i, HANDLE), px(3 + i, 13 - i, HANDLE);
+    px(1, 14, '#c9a24a');
+  },
+  // 弓：木の弓と白い弦
+  bow: (px) => {
+    for (let i = 0; i < 13; i++) {
+      const x = 3 + Math.round(5 - Math.abs(i - 6) * 0.9), y = 1 + i;
+      px(x + 4, y, i % 4 === 0 ? '#5e3f22' : '#8d6639');
+    }
+    for (let y = 2; y <= 13; y++) px(6, y, '#e8e8e8');
+    px(7, 7, '#3d2a16'); px(7, 8, '#3d2a16');
+  },
   iron_axe: (px) => {
     for (let i = 0; i < 10; i++) px(4 + i, 13 - i, HANDLE);
     for (let x = 8; x <= 12; x++) for (let y = 1; y <= 6; y++) if (x - 8 + y > 2) px(x, y, (x + y) % 3 ? IRON : IRON_D);

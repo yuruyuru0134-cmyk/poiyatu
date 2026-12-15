@@ -17,9 +17,11 @@ import { progressPerTick } from './gameplay/breaking';
 import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
+import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { Mobs, MOB_NAMES, type Mob } from './entity/mobs';
+import { Arrows } from './entity/arrows';
 import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
 import { loadWorld, saveWorld } from './save/store';
 import { Sfx } from './audio/sfx';
@@ -57,6 +59,10 @@ export class Game {
     { key: 'repair_table', count: Infinity },
   ];
   selected = 0;
+  /** 持ち物（ホットバーに入っていない物。17 の 7章） */
+  storage: Slot[] = (B.storage as { key: string; dur?: number }[]).map((s) => ({ key: s.key, count: s.dur !== undefined ? 1 : Infinity, ...(s.dur !== undefined ? { dur: s.dur } : {}) }));
+  /** 通算の時間（ティック）。17 の 1章 */
+  time = 0;
   picked = new Map<string, number>();
   paused = false;
   tickCount = 0;
@@ -87,6 +93,9 @@ export class Game {
   fluid: FluidSim;
   health = new Health();
   mobs: Mobs;
+  arrows: Arrows;
+  /** 弓の次の矢までの待ち（ティック） */
+  private bowCooldown = 0;
   /** やられた画面を出している */
   dead = false;
   private spawnPoint = { x: 0, y: 80, z: 0, yaw: 0 };
@@ -106,6 +115,7 @@ export class Game {
     this.world = new World(info.seed);
     if (saved) this.world.saved = saved.chunks;
     for (const k of info.lootedChests) this.lootedChests.add(k);
+    this.time = info.time ?? B.time.startTime;
     this.water = new WaterFlow(this.world, WATER);
     this.fluid = new FluidSim(this.world, SEA, B.water.flowDelayTicks, (x, y, z) => this.water.opened(x, y, z));
     // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
@@ -132,6 +142,7 @@ export class Game {
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
     this.mobs = new Mobs(this.renderer.scene);
+    this.arrows = new Arrows(this.renderer.scene);
     this.avatar = buildCharacter(character);
     this.renderer.scene.add(this.avatar.root);
     this.viewModel = new ViewModel(this.renderer, character);
@@ -217,6 +228,14 @@ export class Game {
     progress(1);
   }
 
+  /** 持ち物の i 番目と、選んでいるホットバーの枠を入れ替える（17 の 7章）。耐久値はそのまま引き継ぐ */
+  swapStorage(i: number) {
+    const a = this.slots[this.selected];
+    this.slots[this.selected] = this.storage[i];
+    this.storage[i] = a;
+    this.hud.renderHotbar();
+  }
+
   private applyPlayer(sp: PlayerSave) {
     const p = this.player;
     p.x = sp.x; p.y = sp.y; p.z = sp.z; p.yaw = sp.yaw; p.pitch = sp.pitch;
@@ -226,6 +245,7 @@ export class Game {
     else { p.x = sp.spawn.x; p.y = sp.spawn.y; p.z = sp.spawn.z; p.yaw = sp.spawn.yaw; }
     const slots = decodeSlots(sp.slots);
     if (slots.length === this.slots.length) this.slots = slots;
+    if (sp.storage) this.storage = decodeSlots(sp.storage);
     this.selected = Math.min(sp.selected, this.slots.length - 1);
     this.picked = new Map(sp.picked);
   }
@@ -235,7 +255,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [...this.picked],
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [...this.picked], storage: encodeSlots(this.storage),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -255,6 +275,7 @@ export class Game {
     }
     this.info.lastPlayedAt = new Date().toISOString();
     this.info.lootedChests = [...this.lootedChests];
+    this.info.time = this.time;
     try {
       await saveWorld(this.info, this.playerSave(), changed);
       for (const [k, v] of changed) this.world.saved.set(k, v);
@@ -328,6 +349,7 @@ export class Game {
   private use(sx: number, sy: number) {
     if (this.paused || this.dead) return;
     this.sfx.resume();
+    if (this.tryShoot(sx, sy)) return; // 弓を持っていたら矢を撃つ（ブロックは置かない）
     if (this.tryAttack(sx, sy)) return; // 敵をタップしたらブロックは置かない
     const hit = this.pick(sx, sy);
     if (!hit) return;
@@ -555,14 +577,59 @@ export class Game {
     if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return true;
     this.swing = 0.01;
     const key = this.heldKey();
+    const weapon = key ? item(key)?.weapon : undefined;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
-    const dmg = (key ? dmgTable[key] : undefined) ?? dmgTable.none;
+    const dmg = weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none;
     if (m.invuln > 0) return true;
     this.sfx.hit();
     const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback);
-    if (key && item(key)?.tool && item(key)!.tool!.type !== 'none') this.wearTool(B.mobs.toolWear);
+    // 剣のなぎ払い：当てた敵の周りの敵にも（17 の 6章）
+    if (weapon?.sweep) {
+      for (const o of [...this.mobs.list]) {
+        if (o === m || Math.hypot(o.x - m.x, o.z - m.z) > (weapon.sweepRadius ?? 1.5)) continue;
+        if (this.mobs.hurt(o, weapon.sweep, p.x, p.z, B.mobs.knockback * 0.5)) this.killMob(o);
+      }
+    }
+    if (key && item(key)?.tool && item(key)!.tool!.type !== 'none') this.wearTool(weapon ? B.mobs.weaponWear : B.mobs.toolWear);
     if (dead) this.killMob(m);
     return true;
+  }
+
+  /** 弓を持っているなら、画面の点の方向へ矢を撃つ（17 の 6章）。撃とうとしたら true */
+  private tryShoot(sx: number, sy: number): boolean {
+    const key = this.heldKey();
+    const w = key ? item(key)?.weapon : undefined;
+    if (!w?.arrow) return false;
+    if (this.bowCooldown > 0) return true;
+    this.bowCooldown = w.cooldownTicks ?? 12;
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const d = this.raycaster.ray.direction;
+    const p = this.player;
+    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30);
+    this.swing = 0.01;
+    this.sfx.hit();
+    this.wearTool(1);
+    return true;
+  }
+
+  /** イワオオヌシの振り下ろし：半径4マスにまとめてダメージ＋吹き飛ばし（17 の 4章） */
+  private giantSlam(m: Mob) {
+    const G = B.mobs.giant;
+    const p = this.player;
+    const fx = m.x - Math.sin(m.yaw) * 1.5, fz = m.z - Math.cos(m.yaw) * 1.5; // 腕を振り下ろす前の地面
+    const d = Math.hypot(p.x - fx, p.y - m.y, p.z - fz);
+    this.effects.explosion(fx, m.y + 0.3, fz, 2, d);
+    this.sfx.explosion(2, d);
+    if (d < G.slamRadius) {
+      const l = Math.hypot(p.x - fx, p.z - fz) || 1;
+      p.push(((p.x - fx) / l) * 9, 6, ((p.z - fz) / l) * 9);
+      this.hurtPlayer(G.slamDamage, `${MOB_NAMES.giant}に叩きつぶされた`);
+    }
+    for (const o of [...this.mobs.list]) {
+      if (o === m || Math.hypot(o.x - fx, o.z - fz) > G.slamRadius) continue;
+      if (this.mobs.hurt(o, G.slamDamage, fx, fz, 6)) this.killMob(o);
+    }
   }
 
   /** 敵が倒れた：ランダムでアイテムを落とす（必ず1個以上。16 の 6章） */
@@ -570,7 +637,7 @@ export class Game {
     if (!this.mobs.list.includes(m)) return;
     const table = (B.loot as unknown as Record<string, LootEntry[]>)[m.kind];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
-    this.effects.poof(m.x, m.y, m.z, m.kind === 'zombie' ? 0x8a7a9c : 0xd8402e);
+    this.effects.poof(m.x, m.y, m.z, ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a } as const)[m.kind]);
     this.sfx.mobDeath();
     this.hud.toast(`${MOB_NAMES[m.kind]}をたおした`, 1200);
     this.mobs.remove(m);
@@ -609,6 +676,8 @@ export class Game {
 
   private tick() {
     this.tickCount++;
+    this.time++;
+    if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time));
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
     const p = this.player;
     // 体力：溺れる・落下・自然回復（16 の 2章）
@@ -623,7 +692,8 @@ export class Game {
     }
     if (before !== this.health.hp || this.tickCount % 2 === 0) this.hud.renderStatus(); // 変わっていなければ描き直さない（hud 側で判定）
     // 敵（16 の 3〜4章）
-    this.mobs.trySpawn(this.world, p.x, p.z, Math.random);
+    const night = isNight(this.time);
+    this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night);
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
@@ -631,7 +701,35 @@ export class Game {
         this.hurtPlayer(dmg, `${MOB_NAMES[m.kind]}に襲われた`);
       },
       explode: (m) => this.explodeAt(m.x, m.y + 0.6, m.z, B.mobs.bomb_mushroom.power, 'ボムキノコの爆発', B.mobs.mobExplosionBreaksTerrain),
+      slam: (m) => this.giantSlam(m),
+      smash: (m, cells) => {
+        for (const [x, y, z] of cells) {
+          const id = this.world.get(x, y, z);
+          this.world.set(x, y, z, AIR);
+          this.effects.blockBreak(id, x, y, z);
+          this.afterRemoved(x, y, z);
+        }
+        this.sfx.explosion(1, Math.hypot(p.x - m.x, p.z - m.z));
+      },
+      vanish: (m) => this.effects.poof(m.x, m.y, m.z, 0x2a1838),
+      killed: (m) => this.killMob(m),
+    }, night);
+    // 大きい敵の体力ゲージ（17 の 4章）
+    const giant = this.mobs.list.find((m) => m.kind === 'giant' && Math.hypot(m.x - p.x, m.z - p.z) < B.mobs.giant.barDist);
+    if (this.tickCount % 5 === 0) this.hud.renderBoss(giant ? MOB_NAMES.giant : null, giant ? giant.hp / B.mobs.giant.hp : 0);
+    // 矢（17 の 6章）
+    if (this.bowCooldown > 0) this.bowCooldown--;
+    this.arrows.tick(this.world, this.mobs, (m, a) => {
+      if (m.invuln > 0) return;
+      this.sfx.hit();
+      const l = Math.hypot(a.vx, a.vz) || 1;
+      if (this.mobs.hurt(m, (item('bow')?.weapon?.arrow ?? 6), m.x - a.vx / l, m.z - a.vz / l, B.mobs.knockback * 0.6)) this.killMob(m);
     });
+    // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
+    if (p.onGround) {
+      const hot = block(this.world.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z)))?.hot;
+      if (hot) this.hurtPlayer(hot, 'マグマブロックでやけど');
+    }
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count) => {
       this.picked.set(key, (this.picked.get(key) ?? 0) + count);
       this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count }));
@@ -647,7 +745,7 @@ export class Game {
     const aim = this.settings.control === 'crosshair' ? (this.breakBtn ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : null) : this.hold;
     if (aim && this.swing === 0) this.swing = 0.01; // 壊している間は腕を振り続ける
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
-    if (aim && this.tryAttack(aim.x, aim.y)) { this.breaking = null; this.renderer.hideTarget(); return; }
+    if (aim && (this.tryShoot(aim.x, aim.y) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.renderer.hideTarget(); return; }
     if (aim && this.breakDelay === 0) {
       const hit = this.pick(aim.x, aim.y);
       if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }
@@ -785,6 +883,8 @@ export class Game {
     this.updateCamera(dt);
     this.entities.frame(now / 1000);
     this.mobs.frame(Math.min(1, this.acc * TPS), now / 1000);
+    const tt = this.time + Math.min(1, this.acc * TPS);
+    this.renderer.setTime(daylight(tt), sunAngle(tt), twilight(tt));
     this.renderer.render();
     if (this.settings.view === 'first') this.viewModel.render();
   }

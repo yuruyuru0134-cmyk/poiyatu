@@ -11,7 +11,7 @@ export const TILE_NAMES = [
   'leaves', 'sand', 'gravel', 'water', 'coal_ore', 'iron_ore', 'glass', 'bedrock',
   'bomb_top', 'bomb_small', 'bomb_mid', 'bomb_big', 'table_top', 'table_side', 'chest_side', 'chest_top',
   'crack0', 'crack1', 'crack2', 'crack3', 'crack4', 'crack5', 'crack6', 'crack7', 'crack8', 'crack9',
-  'repair_top', 'repair_side',
+  'repair_top', 'repair_side', 'magma',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -125,6 +125,11 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'chest_side': p.fill((x, y) => (y === 6 || y === 7 ? hex('#3b2714') : vary(hex('#9a6a36'), r, 0.06))); p.px(7, 7, hex('#d8d0b0')); p.px(8, 7, hex('#d8d0b0')); break;
     case 'chest_top': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#5a3c1f') : vary(hex('#a3733d'), r, 0.06))); break;
     // 修理台：石の台に鉄の板、横に金づちの印（オリジナル）
+    // マグマブロック（17 の 5章）：黒い岩に赤オレンジのひび
+    case 'magma': p.fill((x, y) => {
+      const crack = (x * 7 + y * 3) % 11 === 0 || (x + y * 5) % 13 === 0 || r() < 0.08;
+      return vary(hex(crack ? (r() < 0.5 ? '#ffb02e' : '#ff6a1a') : r() < 0.3 ? '#5a1d10' : '#3a1a14'), r, 0.08);
+    }); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));

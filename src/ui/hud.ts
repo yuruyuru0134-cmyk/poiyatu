@@ -160,6 +160,21 @@ export class Hud {
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('show'), ms);
   }
 
+  /** 時計（17 の 1章） */
+  renderClock(day: number, clock: string, night: boolean) {
+    const el = document.getElementById('clock')!;
+    el.textContent = `${night ? '☾' : '☀'} ${t('time.day').replace('{n}', String(day))} ${clock}`;
+  }
+
+  /** 大きい敵の体力ゲージ（17 の 4章）。name が null なら隠す */
+  renderBoss(name: string | null, ratio = 1) {
+    const el = document.getElementById('bossbar')!;
+    if (!name) { el.hidden = true; return; }
+    el.hidden = false;
+    el.querySelector('span')!.textContent = name;
+    (el.querySelector('i') as HTMLElement).style.width = `${Math.max(0, ratio) * 100}%`;
+  }
+
   /** ハート10個と、水中の泡10個（16 の 2章） */
   renderStatus() {
     const h = this.game.health;
@@ -212,9 +227,30 @@ export class Hud {
     if (this.invEl.hidden) return;
     const list = this.invEl.querySelector('.list')!;
     const entries = [...this.game.picked.entries()];
+    // 持ち物：タップで選んでいるホットバーの枠と入れ替える（17 の 7章）
+    const stock = document.createElement('div');
+    stock.className = 'stock';
+    this.game.storage.forEach((sl, i) => {
+      const b = document.createElement('button');
+      b.className = 'slot' + (sl.broken ? ' broken' : '');
+      b.style.backgroundImage = `url(${this.icon(sl.key)})`;
+      b.title = item(sl.key)?.name ?? sl.key;
+      const def = item(sl.key);
+      if (sl.dur !== undefined && def?.tool) {
+        const r = Math.max(0, sl.dur / def.tool.durability);
+        if (r < 1) b.insertAdjacentHTML('beforeend', `<span class="dur"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5bbf3a' : r > 0.2 ? '#e6c229' : '#c0392b'}"></i></span>`);
+      }
+      b.addEventListener('click', (e) => { e.stopPropagation(); this.game.swapStorage(i); this.renderInventory(); this.toast(item(this.game.slots[this.game.selected].key)?.name ?? '', 900); });
+      stock.appendChild(b);
+    });
+    const h1 = document.createElement('p');
+    h1.textContent = t('inv.stock');
+    const h2 = document.createElement('p');
+    h2.textContent = t('inv.picked');
     list.innerHTML = entries.length
       ? entries.map(([k, n]) => `<div class="row${k === 'repair_kit' ? ' usable' : ''}" data-key="${k}"><img src="${this.icon(k)}" alt=""><span>${item(k)?.name ?? k}${k === 'repair_kit' ? '（タップで今の道具を直す）' : ''}</span><b>×${n}</b></div>`).join('')
       : `<p>${t('inv.empty')}</p>`;
+    list.prepend(h1, stock, h2);
     list.querySelectorAll<HTMLElement>('.row.usable').forEach((row) => row.addEventListener('click', (e) => {
       e.stopPropagation();
       this.game.useRepairKit();

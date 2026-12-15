@@ -2,7 +2,7 @@
 import blocksJson from '../data/blocks.json';
 import itemsJson from '../data/items.json';
 
-export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'hammer' | 'sword' | 'none';
+export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'hammer' | 'sword' | 'bow' | 'none';
 export type Tier = 'none' | 'wood' | 'stone' | 'iron';
 
 export interface BlockDef {
@@ -22,6 +22,8 @@ export interface BlockDef {
   explosive?: { power: number; fuseTicks: number };
   /** 水（15 の 2章）。level 0＝水源、1〜7＝流れる水、falling＝落ちる水 */
   liquid?: { level: number; falling?: boolean };
+  /** 上に乗るとやけどする（マグマブロック、17 の 5章）。0.5秒ごとのダメージ */
+  hot?: number;
 }
 
 export interface ItemDef {
@@ -32,6 +34,8 @@ export interface ItemDef {
   repairKit?: boolean;
   tool?: { type: ToolType; tier: Tier; speed: number; durability: number; area?: number };
   placeBlock?: string;
+  /** 武器（17 の 6章）。damage＝近くで叩く、arrow＝矢1本 */
+  weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number };
 }
 
 export const AIR = 0;

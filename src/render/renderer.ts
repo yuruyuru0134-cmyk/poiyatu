@@ -1,5 +1,6 @@
 // 描画：Three.js（WebGL 2）。描画まわりはこのファイルにまとめ、将来 WebGPU に替えやすくする（04 の 1.1）
 import * as THREE from 'three';
+import { makeRng } from '../core/rng';
 import { B, CHUNK } from '../core/balance';
 import { chunkKey } from '../world/chunk';
 import type { World } from '../world/world';
@@ -8,7 +9,7 @@ import { buildChunkMesh, type MeshData } from './mesher';
 
 const BASE_UV = new THREE.BoxGeometry(1, 1, 1).attributes.uv as THREE.BufferAttribute;
 
-interface ChunkMeshes { opaque: THREE.Mesh | null; water: THREE.Mesh | null }
+interface ChunkMeshes { opaque: THREE.Mesh | null; water: THREE.Mesh | null; glow: THREE.Mesh | null }
 
 export class Renderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -20,6 +21,14 @@ export class Renderer {
   readonly waterMat: THREE.MeshBasicMaterial;
   /** 落とし物など、頂点の色を持たない物用 */
   readonly itemMat: THREE.MeshBasicMaterial;
+  /** 光るブロック用（夜でも暗くしない） */
+  readonly glowMat: THREE.MeshBasicMaterial;
+  private hemi: THREE.HemisphereLight;
+  private sunLight: THREE.DirectionalLight;
+  private sky = new THREE.Group();
+  private sunMesh: THREE.Mesh;
+  private moonMesh: THREE.Mesh;
+  private stars: THREE.Points;
   private meshes = new Map<string, ChunkMeshes>();
   private crack: THREE.Mesh;
   private crackMats: THREE.MeshBasicMaterial[] = [];
@@ -36,10 +45,28 @@ export class Renderer {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
     this.camera.rotation.order = 'YXZ';
     // キャラ用の光（地形は頂点の色で明るさを付けているので、光の影響を受けない）
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.0));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-    sun.position.set(0.5, 1, 0.3);
-    this.scene.add(sun);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x777777, 2.0);
+    this.scene.add(this.hemi);
+    this.sunLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    this.sunLight.position.set(0.5, 1, 0.3);
+    this.scene.add(this.sunLight);
+    // 空：太陽・月・星（17 の 1章）。カメラと一緒に動かすので、近づいても大きさが変わらない
+    const flat = (c: number) => new THREE.MeshBasicMaterial({ color: c, fog: false, depthWrite: false });
+    this.sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), flat(0xfff1a0));
+    this.moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), flat(0xe8ecf5));
+    const sp: number[] = [];
+    const sr = makeRng('stars');
+    for (let i = 0; i < 400; i++) {
+      const u = sr() * 2 - 1, a = sr() * Math.PI * 2, rr = Math.sqrt(1 - u * u);
+      if (u < 0.05) continue; // 地平線より下には出さない
+      sp.push(Math.cos(a) * rr * 300, u * 300, Math.sin(a) * rr * 300);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0, depthWrite: false }));
+    this.sky.add(this.sunMesh, this.moonMesh, this.stars);
+    for (const o of [this.sunMesh, this.moonMesh, this.stars]) o.renderOrder = -1;
+    this.scene.add(this.sky);
 
     this.atlasCanvas = buildAtlasCanvas();
     this.atlas = new THREE.CanvasTexture(this.atlasCanvas);
@@ -49,6 +76,7 @@ export class Renderer {
     this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.opaqueMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, alphaTest: 0.5 });
     this.itemMat = new THREE.MeshBasicMaterial({ map: this.atlas, alphaTest: 0.5 });
+    this.glowMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, alphaTest: 0.5 });
     this.waterMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
 
     // 壊している途中のひび（10段階）
@@ -96,6 +124,27 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
   }
 
+  /** 時刻に合わせて、空・明るさ・太陽と月を変える（17 の 1章） */
+  setTime(light: number, sunAngle: number, dusk: number) {
+    const day = new THREE.Color('#8cc4ff'), night = new THREE.Color('#0b1430'), glow = new THREE.Color('#f08a4b');
+    const k = (light - B.time.nightBrightness) / (1 - B.time.nightBrightness);
+    const sky = night.clone().lerp(day, Math.max(0, Math.min(1, k))).lerp(glow, dusk * 0.45);
+    (this.scene.background as THREE.Color).copy(sky);
+    (this.scene.fog as THREE.Fog).color.copy(sky);
+    for (const m of [this.opaqueMat, this.waterMat, this.itemMat]) m.color.setScalar(light);
+    this.hemi.intensity = 2.0 * light;
+    this.sunLight.intensity = 1.1 * light;
+    // 太陽は東（+x）から昇って西に沈む。月はその反対
+    const c = this.camera.position;
+    this.sky.position.copy(c);
+    const sx = Math.cos(sunAngle), sy = Math.sin(sunAngle);
+    this.sunMesh.position.set(sx * 200, sy * 200, 30);
+    this.moonMesh.position.set(-sx * 200, -sy * 200, -30);
+    this.sunMesh.lookAt(c);
+    this.moonMesh.lookAt(c);
+    (this.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - k * 1.5);
+  }
+
   setPixelRatio(r: number) {
     this.pixelRatio = r;
     this.renderer.setPixelRatio(r);
@@ -116,10 +165,10 @@ export class Renderer {
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!world.getChunk(c.cx + dx, c.cz + dz)) ready = false;
       if (!ready) continue;
       c.dirty = false;
-      const { opaque, water } = buildChunkMesh(world, c.cx, c.cz);
+      const { opaque, water, glow } = buildChunkMesh(world, c.cx, c.cz);
       const k = chunkKey(c.cx, c.cz);
       const old = this.meshes.get(k);
-      const m: ChunkMeshes = { opaque: this.replace(old?.opaque ?? null, opaque, this.opaqueMat), water: this.replace(old?.water ?? null, water, this.waterMat) };
+      const m: ChunkMeshes = { opaque: this.replace(old?.opaque ?? null, opaque, this.opaqueMat), water: this.replace(old?.water ?? null, water, this.waterMat), glow: this.replace(old?.glow ?? null, glow, this.glowMat) };
       if (m.water) m.water.renderOrder = 1;
       this.meshes.set(k, m);
       done++;
@@ -148,7 +197,7 @@ export class Renderer {
   removeChunkMesh(key: string) {
     const m = this.meshes.get(key);
     if (!m) return;
-    for (const mesh of [m.opaque, m.water]) if (mesh) { this.scene.remove(mesh); mesh.geometry.dispose(); }
+    for (const mesh of [m.opaque, m.water, m.glow]) if (mesh) { this.scene.remove(mesh); mesh.geometry.dispose(); }
     this.meshes.delete(key);
   }
 

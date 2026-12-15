@@ -185,3 +185,15 @@ body.crosshair #crosshair, body.crosshair .pad.act { display: flex; }
 #worlds .winfo span { font-size: 12px; opacity: 0.8; }
 #worlds .btn.small { min-width: 76px; }
 #title .row input { min-width: 0; }
+
+/* 時計（17 の 1章）：右上 */
+#clock { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); font-size: 14px; text-shadow: 1px 1px 0 #000; pointer-events: none; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 3px; }
+/* 大きい敵の体力ゲージ（17 の 4章）：上のまんなか */
+#bossbar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(360px, 50vw); text-align: center; pointer-events: none; font-size: 13px; text-shadow: 1px 1px 0 #000; }
+#bossbar div { height: 8px; background: #3a1214; border: 1px solid #000; margin-top: 2px; }
+#bossbar i { display: block; height: 100%; background: #c0392b; width: 100%; }
+/* 持ち物の入れ替え（17 の 7章） */
+#inventory .stock { display: grid; grid-template-columns: repeat(6, 52px); gap: 6px; justify-content: center; margin: 6px 0 12px; }
+#inventory .stock button { width: 52px; height: 52px; background-size: 80% 80%; background-position: center; background-repeat: no-repeat; image-rendering: pixelated; position: relative; }
+#inventory .stock .dur { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 3px; background: #000; }
+#inventory .stock .dur i { display: block; height: 100%; }

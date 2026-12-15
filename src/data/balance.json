@@ -173,7 +173,47 @@
     "mobFallback": {
       "item": "coal",
       "count": 1
-    }
+    },
+    "shadow": [
+      {
+        "item": "coal",
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      {
+        "item": "raw_iron",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      }
+    ],
+    "giant": [
+      {
+        "item": "raw_iron",
+        "min": 4,
+        "max": 6,
+        "chance": 1
+      },
+      {
+        "item": "coal",
+        "min": 4,
+        "max": 6,
+        "chance": 1
+      },
+      {
+        "item": "repair_kit",
+        "min": 2,
+        "max": 2,
+        "chance": 1
+      },
+      {
+        "item": "bomb_big",
+        "min": 1,
+        "max": 1,
+        "chance": 1
+      }
+    ]
   },
   "health": {
     "_note": "16 の 2章",
@@ -203,7 +243,8 @@
     "attackDamage": {
       "none": 1,
       "iron_pickaxe": 4,
-      "iron_hammer": 6
+      "iron_hammer": 6,
+      "iron_sword": 6
     },
     "zombie": {
       "hp": 20,
@@ -225,10 +266,109 @@
       "power": 3,
       "width": 0.8,
       "height": 1.3
+    },
+    "nightSpawnChance": 0.6,
+    "nightMaxHostile": 16,
+    "shadowShare": 0.3,
+    "giantChance": 0.04,
+    "weaponWear": 1,
+    "shadow": {
+      "hp": 10,
+      "speed": 3.4,
+      "sight": 24,
+      "reach": 1.2,
+      "attack": 2,
+      "cooldown": 12,
+      "width": 0.6,
+      "height": 1.1,
+      "pack": [
+        2,
+        3
+      ]
+    },
+    "giant": {
+      "hp": 200,
+      "speed": 1.2,
+      "sight": 32,
+      "width": 2.4,
+      "height": 4.5,
+      "smashTicks": 10,
+      "smashMaxHardness": 2,
+      "slamRange": 4,
+      "slamRadius": 4,
+      "slamDamage": 10,
+      "slamWindup": 20,
+      "slamCooldown": 30,
+      "knockbackTaken": 0.2,
+      "minDist": 30,
+      "barDist": 48
     }
   },
   "save": {
     "_note": "04 の 5章",
     "autoSaveTicks": 600
-  }
+  },
+  "time": {
+    "_note": "17 の 1章",
+    "dayTicks": 24000,
+    "duskStart": 12000,
+    "nightStart": 13000,
+    "nightEnd": 23000,
+    "nightBrightness": 0.3,
+    "startTime": 0
+  },
+  "magma": {
+    "_note": "17 の 5章",
+    "damage": 1,
+    "minY": 10,
+    "maxY": 30,
+    "noise": 0.55
+  },
+  "arrow": {
+    "gravity": 10,
+    "stuckTicks": 100,
+    "maxTicks": 80
+  },
+  "storage": [
+    {
+      "key": "iron_sword",
+      "dur": 250
+    },
+    {
+      "key": "bow",
+      "dur": 384
+    },
+    {
+      "key": "magma_block"
+    },
+    {
+      "key": "iron_shovel",
+      "dur": 250
+    },
+    {
+      "key": "iron_axe",
+      "dur": 250
+    },
+    {
+      "key": "dirt"
+    },
+    {
+      "key": "sand"
+    },
+    {
+      "key": "stone"
+    },
+    {
+      "key": "glass"
+    },
+    {
+      "key": "log"
+    },
+    {
+      "key": "gravel"
+    },
+    {
+      "key": "bomb"
+    }
+  ]
 }

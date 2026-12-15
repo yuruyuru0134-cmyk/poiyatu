@@ -1,14 +1,14 @@
 // 敵（16 体力・敵仕様書 3〜5章）。ゾンビ（殴る）とボムキノコ（膨らんで爆発）。見た目はすべてオリジナル
 import * as THREE from 'three';
 import { B } from '../core/balance';
-import { isLiquid, isSolid } from '../core/registry';
+import { block, isLiquid, isSolid } from '../core/registry';
 import type { Rand } from '../core/rng';
 import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
 const M = B.mobs;
-export type MobKind = 'zombie' | 'bomb_mushroom';
-export const MOB_NAMES: Record<MobKind, string> = { zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ' };
+export type MobKind = 'zombie' | 'bomb_mushroom' | 'shadow' | 'giant';
+export const MOB_NAMES: Record<MobKind, string> = { zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ' };
 
 export interface Mob {
   kind: MobKind;
@@ -25,8 +25,12 @@ export interface Mob {
   wander: { dx: number; dz: number; t: number };
   walk: number;
   attackAnim: number;
+  /** イワオオヌシの振り下ろしの予告（残りティック） */
+  slam: number;
+  /** イワオオヌシが壁を壊すまでの待ち */
+  smash: number;
   root: THREE.Group;
-  parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D };
+  parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number };
   mats: THREE.MeshLambertMaterial[];
 }
 
@@ -35,6 +39,14 @@ export interface MobEvents {
   hitPlayer(m: Mob, damage: number): void;
   /** ボムキノコが爆発した */
   explode(m: Mob): void;
+  /** イワオオヌシの振り下ろし（17 の 4章） */
+  slam(m: Mob): void;
+  /** イワオオヌシが前の壁を壊す */
+  smash(m: Mob, cells: [number, number, number][]): void;
+  /** 夜明けでカゲノコが消える */
+  vanish(m: Mob): void;
+  /** マグマなどで倒れた */
+  killed(m: Mob): void;
 }
 
 function box(w: number, h: number, d: number, color: number, mats: THREE.MeshLambertMaterial[]): THREE.Mesh {
@@ -104,6 +116,49 @@ function buildMushroom(mats: THREE.MeshLambertMaterial[]) {
   return { root, parts: { body, legL, legR, cap } };
 }
 
+// 夜の敵「カゲノコ」（17 の 3章）：紫黒の小さな影の小鬼。赤く光る目と小さな角
+function buildShadow(mats: THREE.MeshLambertMaterial[]) {
+  const root = new THREE.Group();
+  const dark = 0x2a1838;
+  const body = box(0.42, 0.45, 0.3, dark, mats);
+  body.position.y = 0.6;
+  const head = box(0.4, 0.36, 0.36, 0x35204a, mats);
+  head.position.y = 0.98;
+  const eye = new THREE.MeshBasicMaterial({ color: 0xff3030 });
+  for (const ex of [-0.09, 0.09]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.02), eye); e.position.set(ex, 1.0, -0.19); root.add(e); }
+  for (const hx of [-0.13, 0.13]) { const h = box(0.06, 0.14, 0.06, 0x120a1a, mats); h.position.set(hx, 1.22, 0); root.add(h); }
+  const armL = hang(box(0.12, 0.42, 0.12, dark, mats), 0.42, -0.27, 0.8, 0);
+  const armR = hang(box(0.12, 0.42, 0.12, dark, mats), 0.42, 0.27, 0.8, 0);
+  const legL = hang(box(0.15, 0.38, 0.16, 0x1d1028, mats), 0.38, -0.1, 0.38, 0);
+  const legR = hang(box(0.15, 0.38, 0.16, 0x1d1028, mats), 0.38, 0.1, 0.38, 0);
+  for (const m of mats) { m.transparent = true; m.opacity = 0.82; }
+  root.add(body, head, armL, armR, legL, legR);
+  return { root, parts: { body, legL, legR, armL, armR, armRest: 0.9 } };
+}
+
+// ものすごく大きい敵「イワオオヌシ」（17 の 4章）：苔むした岩の巨人。胸に光る核
+function buildGiant(mats: THREE.MeshLambertMaterial[]) {
+  const root = new THREE.Group();
+  const rock = 0x75777a, rockD = 0x56585b, moss = 0x4f7a34;
+  const legL = hang(box(0.8, 1.4, 0.8, rockD, mats), 1.4, -0.55, 1.4, 0);
+  const legR = hang(box(0.8, 1.4, 0.8, rockD, mats), 1.4, 0.55, 1.4, 0);
+  const body = box(2.2, 1.9, 1.2, rock, mats);
+  body.position.y = 2.35;
+  const mossTop = box(2.24, 0.25, 1.24, moss, mats);
+  mossTop.position.y = 3.2;
+  const head = box(1.0, 0.9, 0.9, rock, mats);
+  head.position.set(0, 3.7, -0.1);
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.05), new THREE.MeshBasicMaterial({ color: 0xb6ff4a }));
+  core.position.set(0, 2.5, -0.62);
+  const eye = new THREE.MeshBasicMaterial({ color: 0xb6ff4a });
+  for (const ex of [-0.22, 0.22]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.02), eye); e.position.set(ex, 3.75, -0.56); root.add(e); }
+  const armL = hang(box(0.7, 2.1, 0.7, rock, mats), 2.1, -1.5, 3.1, 0);
+  const armR = hang(box(0.7, 2.1, 0.7, rock, mats), 2.1, 1.5, 3.1, 0);
+  for (const a of [armL, armR]) { const fist = box(0.85, 0.6, 0.85, rockD, mats); fist.position.y = -2.2; a.add(fist); }
+  root.add(legL, legR, body, mossTop, head, core, armL, armR);
+  return { root, parts: { body, legL, legR, armL, armR, armRest: 0.1 } };
+}
+
 export class Mobs {
   list: Mob[] = [];
   private spawnTimer = 0;
@@ -126,12 +181,12 @@ export class Mobs {
 
   add(kind: MobKind, x: number, y: number, z: number): Mob {
     const mats: THREE.MeshLambertMaterial[] = [];
-    const built = kind === 'zombie' ? buildZombie(mats) : buildMushroom(mats);
+    const built = kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : buildMushroom(mats);
     built.root.position.set(x, y, z);
     this.scene.add(built.root);
     const m: Mob = {
       kind, x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, yaw: 0, hp: M[kind].hp, onGround: false, invuln: 0, cooldown: 0, swell: 0,
-      wander: { dx: 0, dz: 0, t: 0 }, walk: 0, attackAnim: 0, root: built.root, parts: built.parts, mats,
+      wander: { dx: 0, dz: 0, t: 0 }, walk: 0, attackAnim: 0, slam: 0, smash: 0, root: built.root, parts: built.parts, mats,
     };
     this.list.push(m);
     return m;
@@ -144,19 +199,37 @@ export class Mobs {
     this.list.splice(this.list.indexOf(m), 1);
   }
 
-  /** ランダムな出現（16 の 3章）。出したら true */
-  trySpawn(world: World, px: number, pz: number, rand: Rand): boolean {
+  /** ランダムな出現（16 の 3章、夜は 17 の 2章）。出したら true */
+  trySpawn(world: World, px: number, pz: number, rand: Rand, night = false): boolean {
     if (++this.spawnTimer < M.spawnIntervalTicks) return false;
     this.spawnTimer = 0;
-    if (this.list.length >= M.maxHostile || rand() >= M.spawnChance) return false;
-    for (let attempt = 0; attempt < 6; attempt++) {
+    const cap = night ? M.nightMaxHostile : M.maxHostile;
+    const count = this.list.filter((m) => m.kind !== 'giant').length;
+    if (count >= cap || rand() >= (night ? M.nightSpawnChance : M.spawnChance)) return false;
+    let kind: MobKind;
+    if (night && !this.list.some((m) => m.kind === 'giant') && rand() < M.giantChance) kind = 'giant';
+    else if (night && rand() < M.shadowShare) kind = 'shadow';
+    else kind = rand() < M.zombieShare ? 'zombie' : 'bomb_mushroom';
+    const minD = kind === 'giant' ? M.giant.minDist : M.minDist;
+    for (let attempt = 0; attempt < 8; attempt++) {
       const a = rand() * Math.PI * 2;
-      const d = M.minDist + rand() * (M.maxDist - M.minDist);
+      const d = minD + rand() * (M.maxDist - minD);
       const x = Math.floor(px + Math.cos(a) * d), z = Math.floor(pz + Math.sin(a) * d);
       const y = world.surfaceY(x, z);
       if (y <= 0) continue; // まだ読み込んでいない所
       if (isLiquid(world.get(x, y + 1, z)) || isSolid(world.get(x, y + 1, z)) || isSolid(world.get(x, y + 2, z))) continue;
-      const kind: MobKind = rand() < M.zombieShare ? 'zombie' : 'bomb_mushroom';
+      if (kind === 'giant' && this.collides(world, kind, x + 0.5, y + 1, z + 0.5)) continue; // 巨人が入る広さが要る
+      if (kind === 'shadow') {
+        // 2〜3体の群れ
+        const [lo, hi] = M.shadow.pack;
+        const n = Math.min(cap - count, lo + Math.floor(rand() * (hi - lo + 1))); // 上限を超えない
+        for (let i = 0; i < n; i++) {
+          const ox = x + 0.5 + (rand() - 0.5) * 3, oz = z + 0.5 + (rand() - 0.5) * 3;
+          const oy = world.surfaceY(Math.floor(ox), Math.floor(oz)) + 1;
+          if (!this.collides(world, kind, ox, oy, oz)) this.add(kind, ox, oy, oz);
+        }
+        return true;
+      }
       this.add(kind, x + 0.5, y + 1, z + 0.5);
       return true;
     }
@@ -168,18 +241,21 @@ export class Mobs {
     if (m.invuln > 0 || m.hp <= 0) return false;
     m.hp -= dmg;
     m.invuln = M.invulnTicks;
-    const dx = m.x - fromX, dz = m.z - fromZ;
-    const l = Math.hypot(dx, dz) || 1;
-    m.vx += (dx / l) * knock;
-    m.vz += (dz / l) * knock;
-    m.vy = Math.max(m.vy, 4);
-    m.onGround = false;
+    if (m.kind === 'giant') knock *= M.giant.knockbackTaken; // 巨人は吹き飛ばされにくい
+    if (knock > 0) {
+      const dx = m.x - fromX, dz = m.z - fromZ;
+      const l = Math.hypot(dx, dz) || 1;
+      m.vx += (dx / l) * knock;
+      m.vz += (dz / l) * knock;
+      m.vy = Math.max(m.vy, m.kind === 'giant' ? 0 : 4);
+      m.onGround = false;
+    }
     if (m.kind === 'bomb_mushroom') m.swell = Math.max(0, m.swell - 10);
     return m.hp <= 0;
   }
 
   /** 1ティック分の動き（16 の 4章） */
-  tick(world: World, px: number, py: number, pz: number, rand: Rand, ev: MobEvents) {
+  tick(world: World, px: number, py: number, pz: number, rand: Rand, ev: MobEvents, night = false) {
     const dt = 1 / B.ticksPerSecond;
     for (const m of [...this.list]) {
       m.px = m.x; m.py = m.y; m.pz = m.z;
@@ -188,6 +264,8 @@ export class Mobs {
       const dist = Math.hypot(dx, dz);
       const dist3 = Math.hypot(dx, py - m.y, dz);
       if (dist > M.despawnDist) { this.remove(m); continue; }
+      // 夜明け：カゲノコは煙になって消える（17 の 2章）
+      if (m.kind === 'shadow' && !night) { ev.vanish(m); this.remove(m); continue; }
       if (m.invuln > 0) m.invuln--;
       if (m.cooldown > 0) m.cooldown--;
       if (m.attackAnim > 0) m.attackAnim--;
@@ -205,11 +283,21 @@ export class Mobs {
         if (mx || mz) m.yaw = Math.atan2(-mx, -mz);
       }
 
-      if (m.kind === 'zombie') {
-        const z = M.zombie;
+      if (m.kind === 'zombie' || m.kind === 'shadow') {
+        const z = M[m.kind];
         if (chasing && dist < z.reach && Math.abs(py - m.y) < 1.6) {
           mx = mz = 0;
           if (m.cooldown === 0) { m.cooldown = z.cooldown; m.attackAnim = 6; ev.hitPlayer(m, z.attack); }
+        }
+      } else if (m.kind === 'giant') {
+        // 振り下ろし：4マス以内で1秒の予告 → まわりをまとめて攻撃（17 の 4章）
+        const G = M.giant;
+        if (m.slam > 0) {
+          mx = mz = 0;
+          if (--m.slam === 0) { ev.slam(m); m.cooldown = G.slamCooldown; m.attackAnim = 8; }
+        } else if (chasing && dist3 < G.slamRange && m.cooldown === 0) {
+          m.slam = G.slamWindup;
+          mx = mz = 0;
         }
       } else {
         const b = M.bomb_mushroom;
@@ -234,6 +322,14 @@ export class Mobs {
         if (this.collides(world, m.kind, ax, m.y + 0.01, az) && !this.collides(world, m.kind, ax, m.y + 1.01, az)) m.vy = B.player.jumpVelocity;
       }
       const nx = m.x + m.vx * dt;
+      const nz0 = m.z + m.vz * dt;
+      const blocked = this.collides(world, m.kind, nx, m.y, m.z) || this.collides(world, m.kind, m.x, m.y, nz0);
+      // 巨人：前に壁があれば壊して進む（17 の 4章）
+      if (m.kind === 'giant' && blocked && chasing && (mx || mz) && --m.smash <= 0) {
+        m.smash = M.giant.smashTicks;
+        const cells = this.frontCells(world, m, mx, mz);
+        if (cells.length) ev.smash(m, cells);
+      }
       if (!this.collides(world, m.kind, nx, m.y, m.z)) m.x = nx; else m.vx = 0;
       const nz = m.z + m.vz * dt;
       if (!this.collides(world, m.kind, m.x, m.y, nz)) m.z = nz; else m.vz = 0;
@@ -241,8 +337,29 @@ export class Mobs {
       if (!this.collides(world, m.kind, m.x, ny, m.z)) { m.y = ny; m.onGround = false; }
       else { if (m.vy < 0) { m.onGround = true; m.y = Math.ceil(ny - 1e-6); while (this.collides(world, m.kind, m.x, m.y, m.z)) m.y += 0.05; } m.vy = 0; }
       if (m.y < -10) { this.remove(m); continue; }
+      // マグマブロックの上ではやけど（17 の 5章）。岩の巨人は平気
+      if (m.onGround && m.kind !== 'giant' && m.invuln === 0) {
+        const hot = block(world.get(Math.floor(m.x), Math.floor(m.y - 0.05), Math.floor(m.z)))?.hot;
+        if (hot && this.hurt(m, hot, m.x, m.z, 0)) { ev.killed(m); continue; }
+      }
       m.walk += Math.hypot(m.x - m.px, m.z - m.pz);
     }
+  }
+
+  /** 巨人の体の少し前にある、壊せるブロック（石より柔らかい物） */
+  private frontCells(world: World, m: Mob, mx: number, mz: number): [number, number, number][] {
+    const { w, h } = this.size(m.kind);
+    const hw = w / 2;
+    const fx = m.x + Math.sign(mx) * 0.6, fz = m.z + Math.sign(mz) * 0.6;
+    const out: [number, number, number][] = [];
+    for (let by = Math.floor(m.y + 0.5); by <= Math.floor(m.y + h - 0.01); by++)
+      for (let bz = Math.floor(fz - hw); bz <= Math.floor(fz + hw - 0.01); bz++)
+        for (let bx = Math.floor(fx - hw); bx <= Math.floor(fx + hw - 0.01); bx++) {
+          const d = block(world.get(bx, by, bz));
+          if (!d || !d.solid || d.hardness < 0 || d.hardness > M.giant.smashMaxHardness) continue;
+          out.push([bx, by, bz]);
+        }
+    return out;
   }
 
   /** 画面上の線（目から伸ばした線）に当たる、いちばん近い敵 */
@@ -277,9 +394,12 @@ export class Mobs {
       m.parts.legL.rotation.x = sw;
       m.parts.legR.rotation.x = -sw;
       if (m.parts.armL && m.parts.armR) {
+        const rest = m.parts.armRest ?? 1.45;
         const hit = m.attackAnim > 0 ? Math.sin((m.attackAnim / 6) * Math.PI) * 0.6 : 0;
-        m.parts.armL.rotation.x = 1.45 + sw * 0.15 - hit;
-        m.parts.armR.rotation.x = 1.45 - sw * 0.15 - hit;
+        // 巨人：予告の間は腕を高く振り上げる
+        const raise = m.kind === 'giant' && m.slam > 0 ? Math.PI * 0.9 * (1 - m.slam / M.giant.slamWindup) : 0;
+        m.parts.armL.rotation.x = rest + sw * 0.15 - hit + raise;
+        m.parts.armR.rotation.x = rest - sw * 0.15 - hit + raise;
       }
       // ダメージを受けたら赤く光る
       const red = m.invuln > 0;

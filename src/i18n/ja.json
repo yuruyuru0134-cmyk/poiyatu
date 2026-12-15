@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.5（セーブ機能つき）",
+  "app.subtitle": "試作版 v0.6（昼と夜・巨人・武器）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -9,10 +9,10 @@
   "pause.help": "操作のしかた",
   "orient.rotate": "端末を横向きにしてください",
   "pickup": "拾った：{name} ×{count}",
-  "inv.title": "拾った物",
+  "inv.title": "持ち物",
   "inv.empty": "まだ何も拾っていません",
   "help.body": "左下の十字キー：移動（▲を2回すばやく押すと走る）／中央◆：しゃがむ／右下：ジャンプ／画面をなぞる：見回す／長押し：壊す／タップ：置く・爆弾に着火（着火具を持って）",
-  "notice.prototype": "試作版です。保存・体力・クラフトはまだありません",
+  "notice.prototype": "試作版です。クラフト（物作り）はまだありません",
   "title.worlds": "続きから遊ぶ",
   "title.import": "ファイルから読み込む",
   "title.noworlds": "保存した世界はまだありません",
@@ -21,5 +21,8 @@
   "save.done": "保存しました",
   "save.failed": "保存できませんでした。端末の空き容量を確認してください",
   "save.exported": "書き出しました",
-  "save.imported": "読み込みました"
+  "save.imported": "読み込みました",
+  "time.day": "{n}日目",
+  "inv.stock": "持ち物（タップすると、選んでいるホットバーの枠と入れ替わる）",
+  "inv.picked": "拾った物"
 }

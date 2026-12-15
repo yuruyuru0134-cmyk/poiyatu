@@ -54,7 +54,7 @@ function padded(world: World, cx: number, cz: number): Uint8Array {
   return out;
 }
 
-export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: MeshData; water: MeshData } {
+export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: MeshData; water: MeshData; glow: MeshData } {
   const vox = padded(world, cx, cz);
   const at = (x: number, y: number, z: number) => (y < 0 || y >= HEIGHT ? AIR : vox[(y * P + (z + 1)) * P + (x + 1)]);
   const occ = (x: number, y: number, z: number) => {
@@ -64,7 +64,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
     return b && b.solid && !b.transparent ? 1 : 0;
   };
 
-  const out = { opaque: newBuf(), water: newBuf() };
+  const out = { opaque: newBuf(), water: newBuf(), glow: newBuf() };
 
   for (let y = 0; y < HEIGHT; y++)
     for (let z = 0; z < CHUNK; z++)
@@ -74,7 +74,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         const def = block(id);
         if (!def) continue;
         const isWater = isLiquid(id);
-        const buf = isWater ? out.water : out.opaque;
+        // 光るブロック（マグマなど）は別にして、夜でも暗くしない（17 の 1章）
+        const buf = isWater ? out.water : def.light > 0 ? out.glow : out.opaque;
         // 水面の高さ（15 の 2章）。上も水なら上までつなげる
         const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : 1;
         for (const f of FACES) {
@@ -124,7 +125,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
           else buf.idx.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
         }
       }
-  return { opaque: finish(out.opaque), water: finish(out.water) };
+  return { opaque: finish(out.opaque), water: finish(out.water), glow: finish(out.glow) };
 }
 
 function newBuf() {

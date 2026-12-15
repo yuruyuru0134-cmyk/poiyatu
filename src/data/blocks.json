@@ -610,5 +610,28 @@
    "level": 0,
    "falling": true
   }
+ },
+ {
+  "id": 33,
+  "key": "magma_block",
+  "name": "マグマブロック",
+  "textures": {
+   "all": "magma"
+  },
+  "solid": true,
+  "transparent": false,
+  "hardness": 0.5,
+  "tool": "pickaxe",
+  "minTier": "wood",
+  "drops": [
+   {
+    "item": "magma_block",
+    "count": 1
+   }
+  ],
+  "light": 3,
+  "gravity": false,
+  "blastResistance": 0.5,
+  "hot": 1
  }
 ]
