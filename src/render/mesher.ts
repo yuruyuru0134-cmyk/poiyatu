@@ -137,10 +137,10 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
 }
 
 // 箱でない形の大きさ（16分の1マス単位）：[x0,y0,z0,x1,y1,z1]
-const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16] } as const;
+const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: [0, 0, 0, 16, 16, 3], door_z: [0, 0, 0, 3, 16, 16] } as const;
 
 /** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
-function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: 'torch' | 'bed' }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
+function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof SHAPES }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
   const b = SHAPES[def.shape!].map((v) => v / 16);
   for (const f of FACES) {
     const [u0, v0, u1, v1] = tileUV(faceTiles[id][f.tile]);

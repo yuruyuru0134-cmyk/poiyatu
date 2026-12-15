@@ -545,5 +545,78 @@
       "item": "straw_bed",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PP",
+      "PP",
+      "PP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "wooden_door",
+      "count": 3
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "iron_helmet",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "iron_chestplate",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "iron_leggings",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "iron_boots",
+      "count": 1
+    }
   }
 ]

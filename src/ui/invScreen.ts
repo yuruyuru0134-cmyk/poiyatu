@@ -65,8 +65,9 @@ export class InvScreen {
       b.title = item(s.key)?.name ?? s.key;
       if (s.count > 1 && s.count !== Infinity) b.insertAdjacentHTML('beforeend', `<span class="cnt">${s.count}</span>`);
       const def = item(s.key);
-      if (s.dur !== undefined && def?.tool) {
-        const r = Math.max(0, s.dur / def.tool.durability);
+      const maxDur = def?.tool?.durability ?? def?.armor?.durability;
+      if (s.dur !== undefined && maxDur) {
+        const r = Math.max(0, s.dur / maxDur);
         if (r < 1) b.insertAdjacentHTML('beforeend', `<span class="dur"><i style="width:${r * 100}%;background:${r > 0.5 ? '#5bbf3a' : r > 0.2 ? '#e6c229' : '#c0392b'}"></i></span>`);
       }
     }
@@ -86,8 +87,17 @@ export class InvScreen {
       return;
     }
     const all = g.allSlots();
+    // 防具の4枠（23 の 3章）：持ち物画面だけ
+    if (this.mode === 'inv') {
+      const ar = document.createElement('div');
+      ar.className = 'irow armor';
+      ar.insertAdjacentHTML('beforeend', `<span class="ilabel">${t('inv.armor')}</span>`);
+      g.armor.forEach((s, k) => ar.appendChild(this.slotButton(s, () => g.unequipArmor(k), 'arm')));
+      this.grid.appendChild(ar);
+    }
     const onTap = (i: number) => {
       const s = all[i];
+      if (this.mode === 'inv' && item(s.key)?.armor) return i < 9 ? g.equipArmor(g.slots, i) : g.equipArmor(g.storage, i - 9);
       if (this.mode === 'chest') return g.moveStack(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, g.chest(this.key));
       if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);
       if (i < 9) return g.select(i);

@@ -1,6 +1,6 @@
 // 世界全体：チャンクの読み込み・ブロックの読み書き・狙う場所の計算（レイキャスト）
 import { CHUNK, HEIGHT } from '../core/balance';
-import { AIR, block, isPlant, isSolid } from '../core/registry';
+import { AIR, block, isPickable, isPlant, isSolid } from '../core/registry';
 import { Chunk, chunkKey } from './chunk';
 import { TerrainGenerator } from './terrain';
 
@@ -127,7 +127,7 @@ export class World {
     let t = 0;
     while (t <= maxDist) {
       const id = this.get(x, y, z);
-      if (id !== AIR && (isSolid(id) || (plants && isPlant(id)))) return { x, y, z, nx, ny, nz, id, dist: t };
+      if (id !== AIR && (isSolid(id) || (plants && isPickable(id)))) return { x, y, z, nx, ny, nz, id, dist: t };
       if (tMaxX < tMaxY && tMaxX < tMaxZ) {
         x += stepX; t = tMaxX; tMaxX += tDeltaX; nx = -stepX; ny = 0; nz = 0;
       } else if (tMaxY < tMaxZ) {

@@ -1104,5 +1104,113 @@
     "gravity": false,
     "blastResistance": 0.2,
     "shape": "bed"
+  },
+  {
+    "textures": {
+      "all": "door"
+    },
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wooden_door",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "id": 54,
+    "key": "door_x",
+    "name": "木のドア",
+    "solid": true,
+    "shape": "door_x",
+    "door": {
+      "open": false,
+      "toggle": "door_x_open"
+    }
+  },
+  {
+    "textures": {
+      "all": "door"
+    },
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wooden_door",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "id": 55,
+    "key": "door_z",
+    "name": "木のドア",
+    "solid": true,
+    "shape": "door_z",
+    "door": {
+      "open": false,
+      "toggle": "door_z_open"
+    }
+  },
+  {
+    "textures": {
+      "all": "door"
+    },
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wooden_door",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "id": 56,
+    "key": "door_x_open",
+    "name": "木のドア",
+    "solid": false,
+    "shape": "door_z",
+    "door": {
+      "open": true,
+      "toggle": "door_x"
+    }
+  },
+  {
+    "textures": {
+      "all": "door"
+    },
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wooden_door",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "id": 57,
+    "key": "door_z_open",
+    "name": "木のドア",
+    "solid": false,
+    "shape": "door_x",
+    "door": {
+      "open": true,
+      "toggle": "door_z"
+    }
   }
 ]

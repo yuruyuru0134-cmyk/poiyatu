@@ -5,6 +5,7 @@ import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/re
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { roughLight } from './world/light';
+import { armoredDamage } from './gameplay/armor';
 import { World } from './world/world';
 import type { Chunk } from './world/chunk';
 import { chunkKey } from './world/chunk';
@@ -23,6 +24,7 @@ import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
+import { Weather } from './gameplay/weather';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
@@ -72,6 +74,8 @@ export class Game {
   xp = 0;
   /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
   crops = new Map<string, number>();
+  /** 天気（23 の 4章） */
+  weather = new Weather(Math.random);
   /** 通算の時間（ティック）。17 の 1章 */
   time = 0;
   paused = false;
@@ -126,7 +130,7 @@ export class Game {
     if (this.creative) {
       // 今までどおり：よく使う物はホットバーに、全部の物は「…」の一覧から取り出せる
       this.slots = (B.creativeHotbar as string[]).map((k) => newStack(k, Infinity));
-      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water' && !/^wheat_\d$/.test(d.key)).map((d) => newStack(d.key, Infinity));
+      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water' && !/^wheat_\d$/.test(d.key) && !d.key.startsWith('door_')).map((d) => newStack(d.key, Infinity));
     } else {
       // サバイバル：何も持たずに始まる（本家と同じ）
       this.slots = Array.from({ length: 9 }, empty);
@@ -140,6 +144,7 @@ export class Game {
     if (saved) this.world.saved = saved.chunks;
     for (const k of info.lootedChests) this.lootedChests.add(k);
     this.time = info.time ?? B.time.startTime;
+    if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left);
     this.water = new WaterFlow(this.world, WATER);
     this.fluid = new FluidSim(this.world, SEA, B.water.flowDelayTicks, (x, y, z) => this.water.opened(x, y, z));
     // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
@@ -253,6 +258,36 @@ export class Game {
   }
 
   /** 持ち物の i 番目と、選んでいるホットバーの枠を入れ替える（17 の 7章）。耐久値はそのまま引き継ぐ */
+  /** 身に着けている防具（0頭 1胴 2脚 3足。23 の 3章） */
+  armor: Slot[] = Array.from({ length: 4 }, empty);
+
+  armorPoints(): number {
+    return this.armor.reduce((n, s) => n + (isEmpty(s) ? 0 : item(s.key)?.armor?.points ?? 0), 0);
+  }
+
+  /** 持ち物の i 番の防具を身に着ける（着けていた物と入れかえ） */
+  equipArmor(slots: Slot[], i: number) {
+    const a = item(slots[i].key)?.armor;
+    if (!a) return;
+    const cur = this.armor[a.slot];
+    this.armor[a.slot] = slots[i];
+    slots[i] = cur;
+    this.sfx.place();
+    this.hud.renderHotbar();
+    this.hud.renderStatus();
+  }
+
+  /** 防具を外して持ち物へ（空きがなければ外さない） */
+  unequipArmor(k: number) {
+    const s = this.armor[k];
+    if (isEmpty(s)) return;
+    for (const arr of [this.slots, this.storage]) {
+      const j = arr.findIndex(isEmpty);
+      if (j >= 0) { arr[j] = s; this.armor[k] = empty(); this.hud.renderHotbar(); this.hud.renderStatus(); return; }
+    }
+    this.hud.toast(t('armor.full'), 1600);
+  }
+
   swapStorage(i: number) {
     if (this.creative) {
       // クリエイティブ：一覧から取り出すだけ（一覧は減らない）
@@ -265,6 +300,35 @@ export class Game {
     this.hud.renderHotbar();
   }
 
+  /** ドアの上下の相方（同じドアの、上か下のマス） */
+  private doorPartner(x: number, y: number, z: number): number | null {
+    if (block(this.world.get(x, y + 1, z))?.door) return y + 1;
+    if (block(this.world.get(x, y - 1, z))?.door) return y - 1;
+    return null;
+  }
+  private toggleDoor(x: number, y: number, z: number) {
+    const d = block(this.world.get(x, y, z))!.door!;
+    const to = blockId(d.toggle);
+    const py = this.doorPartner(x, y, z);
+    if (!d.open && this.player.overlapsBlock(x, y, z)) return;
+    this.world.set(x, y, z, to);
+    if (py !== null) this.world.set(x, py, z, to);
+    this.sfx.place();
+  }
+  private placeDoor(x: number, y: number, z: number) {
+    const free = (yy: number) => { const id = this.world.get(x, yy, z); return id === AIR || isLiquid(id) || isPlant(id); };
+    if (!free(y) || !free(y + 1) || !isSolid(this.world.get(x, y - 1, z))) { this.hud.toast(t('door.space'), 1800); return; }
+    if (this.player.overlapsBlock(x, y, z) || this.player.overlapsBlock(x, y + 1, z)) return;
+    // 見ている向きに対して、正面を向くように置く
+    const p = this.player;
+    const alongZ = Math.abs(Math.cos(p.yaw)) > Math.abs(Math.sin(p.yaw));
+    const id = blockId(alongZ ? 'door_x' : 'door_z');
+    this.world.set(x, y, z, id);
+    this.world.set(x, y + 1, z, id);
+    this.sfx.place();
+    this.useOne();
+  }
+
   /** ベッドをタップ（22 の 4章） */
   private sleep(x: number, y: number, z: number) {
     this.spawnPoint = { x: x + 0.5, y: y + 1, z: z + 0.5, yaw: this.player.yaw };
@@ -274,6 +338,7 @@ export class Game {
     const near = this.mobs.list.some((m) => !isAnimal(m.kind) && Math.hypot(m.x - x, m.y - y, m.z - z) < B.light.bedMonsterRange);
     if (near) { this.hud.toast(t('bed.monsters'), 2200); return; }
     this.time = Math.ceil(this.time / D) * D; // 次の朝
+    this.weather.clear(Math.random);
     this.hud.toast(t('bed.morning'), 2200);
   }
 
@@ -410,6 +475,7 @@ export class Game {
     const slots = decodeSlots(sp.slots);
     if (slots.length === this.slots.length) this.slots = slots;
     if (sp.storage && !this.creative) this.storage = decodeSlots(sp.storage);
+    if (sp.armor) this.armor = decodeSlots(sp.armor);
     this.xp = sp.xp ?? 0;
     if (sp.food !== undefined) { this.health.food = sp.food; this.health.saturation = sp.saturation ?? 0; }
     this.selected = Math.min(sp.selected, this.slots.length - 1);
@@ -420,7 +486,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -441,6 +507,7 @@ export class Game {
     this.info.lastPlayedAt = new Date().toISOString();
     this.info.lootedChests = [...this.lootedChests];
     this.info.time = this.time;
+    this.info.weather = { raining: this.weather.raining, left: this.weather.left };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.furnaces = Object.fromEntries(this.furnaces);
     this.info.crops = Object.fromEntries(this.crops);
@@ -519,6 +586,9 @@ export class Game {
     this.sfx.resume();
     if (this.tryShoot(sx, sy)) return; // 弓を持っていたら矢を撃つ（ブロックは置かない）
     if (this.tryAttack(sx, sy)) return; // 敵をタップしたらブロックは置かない
+    // 防具を持ってタップ → 身に着ける（23 の 3章）
+    const held = this.heldKey();
+    if (held && item(held)?.armor && !this.creative) { this.equipArmor(this.slots, this.selected); return; }
     const hit = this.pick(sx, sy);
     if (!hit) return;
     this.swing = 0.01;
@@ -537,6 +607,10 @@ export class Game {
       this.hud.inv.open('chest', bkey);
       return;
     }
+    // ドア（23 の 2章）：タップで開け閉め（上下2マスいっしょに）
+    if (target?.door) { this.toggleDoor(hit.x, hit.y, hit.z); return; }
+    // ドアを置く：2マスの空きと、下に固いブロックが要る
+    if (def?.key === 'wooden_door') { this.placeDoor(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz); return; }
     // わらのベッド（22 の 4章）：復活地点にする。夜なら眠って朝にする
     if (hit.id === BED) { this.sleep(hit.x, hit.y, hit.z); return; }
     // 作業台：3×3 が要る物も作れる画面（19 の 2章）
@@ -667,7 +741,9 @@ export class Game {
       const id = this.world.get(bx, by, bz);
       const d = block(id);
       if (!d || id === AIR) continue;
+      const partner = d.door ? this.doorPartner(bx, by, bz) : null;
       this.world.set(bx, by, bz, AIR);
+      if (partner !== null) this.world.set(bx, partner, bz, AIR); // ドアは上下いっしょに壊れる（落ちるのは1つ）
       this.effects.blockBreak(id, bx, by, bz);
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
       if (!this.creative && canHarvest(d, def)) {
@@ -742,13 +818,28 @@ export class Game {
   }
 
   /** プレイヤーがダメージを受ける（16 の 2章） */
-  hurtPlayer(n: number, cause: string) {
+  hurtPlayer(n: number, cause: string, bypassArmor = false) {
     if (this.creative) return; // クリエイティブはダメージなし（02 の 12章）
+    const raw = n;
+    // 防具で減らす（落下は減らない。本家と同じ）
+    if (!bypassArmor) n = armoredDamage(n, this.armorPoints());
     if (this.dead || !this.health.damage(n, cause)) return;
+    if (!bypassArmor) this.wearArmor(raw);
     this.health.exhaust(B.food.exhaust.damage);
     this.sfx.hurt();
     this.hud.hurt();
     if (this.health.dead) this.die();
+  }
+
+  /** 攻撃を受けると防具が傷む：1つにつき max(1, ダメージ/4)。0 になると壊れて消える */
+  private wearArmor(dmg: number) {
+    const w = Math.max(1, Math.floor(dmg / 4));
+    this.armor.forEach((s, k) => {
+      if (isEmpty(s) || s.dur === undefined) return;
+      s.dur -= w;
+      if (s.dur <= 0) { this.hud.toast(t('armor.broke', { name: item(s.key)?.name ?? s.key }), 2000); this.armor[k] = empty(); }
+    });
+    this.hud.renderStatus();
   }
 
   private die() {
@@ -903,9 +994,10 @@ export class Game {
   private tick() {
     this.tickCount++;
     this.time++;
+    this.weather.tick(Math.random);
     if (this.tickCount % 40 === 0) this.growCrops();
     if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
-    if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time));
+    if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time), this.weather.raining);
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
     const p = this.player;
     // 体力：溺れる・落下・自然回復（16 の 2章）
@@ -916,7 +1008,7 @@ export class Game {
     if (p.landedFall > 0) {
       const d = p.inWater ? 0 : fallDamage(p.landedFall);
       p.landedFall = 0;
-      if (d > 0) this.hurtPlayer(d, '高い所から落ちた');
+      if (d > 0) this.hurtPlayer(d, '高い所から落ちた', true);
     }
     if (before !== this.health.hp || this.tickCount % 2 === 0) this.hud.renderStatus(); // 変わっていなければ描き直さない（hud 側で判定）
     // 敵（16 の 3〜4章）
@@ -955,7 +1047,8 @@ export class Game {
       if (this.mobs.hurt(m, (item('bow')?.weapon?.arrow ?? 6), m.x - a.vx / l, m.z - a.vz / l, B.mobs.knockback * 0.6)) this.killMob(m);
     });
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
-    if (p.onGround) {
+    // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）
+    if (p.onGround && !p.sneaking) {
       const hot = block(this.world.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z)))?.hot;
       if (hot) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
@@ -1109,7 +1202,13 @@ export class Game {
         this.tick();
       }
       const inp = this.input;
-      this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: inp.sneak, sprint: inp.sprint }, dt);
+      // ダッシュ（23 の 1章）：おなかが空いている（満腹度6以下）ときはできない。走った距離で疲れる
+      const canSprint = this.creative || this.health.food > B.food.sprintMinFood;
+      const sprint = inp.sprint && canSprint && !inp.sneak;
+      const ox = this.player.x, oz = this.player.z;
+      this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: inp.sneak, sprint }, dt);
+      if (sprint) this.health.exhaust(B.food.exhaust.sprintPerM * Math.hypot(this.player.x - ox, this.player.z - oz));
+      this.hud.setSprint(sprint);
       this.effects.update(dt);
       this.streamChunks();
     }
@@ -1119,7 +1218,12 @@ export class Game {
     this.entities.frame(now / 1000);
     this.mobs.frame(Math.min(1, this.acc * TPS), now / 1000);
     const tt = this.time + Math.min(1, this.acc * TPS);
-    this.renderer.setTime(daylight(tt), sunAngle(tt), twilight(tt));
+    // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）
+    const wl = this.weather.level;
+    this.renderer.setTime(daylight(tt) * (1 - B.weather.darken * wl), sunAngle(tt), twilight(tt) * (1 - wl), wl);
+    const c = this.renderer.camera.position;
+    const covered = this.world.surfaceY(Math.floor(c.x), Math.floor(c.z)) > c.y;
+    this.renderer.updateRain(dt, covered ? 0 : wl, (x, z) => this.world.surfaceY(Math.floor(x), Math.floor(z)));
     this.renderer.render();
     if (this.settings.view === 'first') this.viewModel.render();
   }

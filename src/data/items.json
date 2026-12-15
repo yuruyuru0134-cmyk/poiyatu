@@ -1,348 +1,393 @@
 [
- {
-  "key": "iron_pickaxe",
-  "name": "鉄のツルハシ",
-  "maxStack": 1,
-  "tool": {
-   "type": "pickaxe",
-   "tier": "iron",
-   "speed": 6,
-   "durability": 250
-  }
- },
- {
-  "key": "iron_hammer",
-  "name": "鉄のハンマー",
-  "maxStack": 1,
-  "tool": {
-   "type": "hammer",
-   "tier": "iron",
-   "speed": 2.4,
-   "durability": 500,
-   "area": 3
-  }
- },
- {
-  "key": "igniter",
-  "name": "着火具",
-  "maxStack": 1,
-  "igniter": true,
-  "tool": {
-   "type": "none",
-   "tier": "none",
-   "speed": 1,
-   "durability": 64
-  }
- },
- {
-  "key": "iron_shovel",
-  "name": "鉄のシャベル",
-  "maxStack": 1,
-  "tool": {
-   "type": "shovel",
-   "tier": "iron",
-   "speed": 6,
-   "durability": 250
-  }
- },
- {
-  "key": "iron_axe",
-  "name": "鉄の斧",
-  "maxStack": 1,
-  "tool": {
-   "type": "axe",
-   "tier": "iron",
-   "speed": 6,
-   "durability": 250
-  }
- },
- {
-  "key": "coal",
-  "name": "石炭",
-  "maxStack": 64
- },
- {
-  "key": "raw_iron",
-  "name": "鉄の原石",
-  "maxStack": 64
- },
- {
-  "key": "repair_kit",
-  "name": "修理キット",
-  "maxStack": 16,
-  "repairKit": true
- },
- {
-  "key": "iron_sword",
-  "name": "鉄の剣",
-  "maxStack": 1,
-  "tool": {
-   "type": "sword",
-   "tier": "iron",
-   "speed": 1,
-   "durability": 250
+  {
+    "key": "iron_pickaxe",
+    "name": "鉄のツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "iron",
+      "speed": 6,
+      "durability": 250
+    }
   },
-  "weapon": {
-   "damage": 6,
-   "sweep": 3,
-   "sweepRadius": 1.5
-  }
- },
- {
-  "key": "bow",
-  "name": "弓",
-  "maxStack": 1,
-  "tool": {
-   "type": "bow",
-   "tier": "none",
-   "speed": 1,
-   "durability": 384
+  {
+    "key": "iron_hammer",
+    "name": "鉄のハンマー",
+    "maxStack": 1,
+    "tool": {
+      "type": "hammer",
+      "tier": "iron",
+      "speed": 2.4,
+      "durability": 500,
+      "area": 3
+    }
   },
-  "weapon": {
-   "arrow": 6,
-   "cooldownTicks": 12,
-   "speed": 30
-  }
- },
- {
-  "key": "raw_copper",
-  "name": "銅の原石",
-  "maxStack": 64
- },
- {
-  "key": "raw_gold",
-  "name": "金の原石",
-  "maxStack": 64
- },
- {
-  "key": "blue_crystal",
-  "name": "青晶",
-  "maxStack": 64
- },
- {
-  "key": "wooden_pickaxe",
-  "name": "木のツルハシ",
-  "maxStack": 1,
-  "tool": {
-   "type": "pickaxe",
-   "tier": "wood",
-   "speed": 2,
-   "durability": 59
-  }
- },
- {
-  "key": "wooden_axe",
-  "name": "木の斧",
-  "maxStack": 1,
-  "tool": {
-   "type": "axe",
-   "tier": "wood",
-   "speed": 2,
-   "durability": 59
-  }
- },
- {
-  "key": "wooden_shovel",
-  "name": "木のシャベル",
-  "maxStack": 1,
-  "tool": {
-   "type": "shovel",
-   "tier": "wood",
-   "speed": 2,
-   "durability": 59
-  }
- },
- {
-  "key": "wooden_sword",
-  "name": "木の剣",
-  "maxStack": 1,
-  "tool": {
-   "type": "sword",
-   "tier": "wood",
-   "speed": 1,
-   "durability": 59
+  {
+    "key": "igniter",
+    "name": "着火具",
+    "maxStack": 1,
+    "igniter": true,
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 64
+    }
   },
-  "weapon": {
-   "damage": 4,
-   "sweep": 2,
-   "sweepRadius": 1.5
-  }
- },
- {
-  "key": "stone_pickaxe",
-  "name": "石のツルハシ",
-  "maxStack": 1,
-  "tool": {
-   "type": "pickaxe",
-   "tier": "stone",
-   "speed": 4,
-   "durability": 131
-  }
- },
- {
-  "key": "stone_axe",
-  "name": "石の斧",
-  "maxStack": 1,
-  "tool": {
-   "type": "axe",
-   "tier": "stone",
-   "speed": 4,
-   "durability": 131
-  }
- },
- {
-  "key": "stone_shovel",
-  "name": "石のシャベル",
-  "maxStack": 1,
-  "tool": {
-   "type": "shovel",
-   "tier": "stone",
-   "speed": 4,
-   "durability": 131
-  }
- },
- {
-  "key": "stone_sword",
-  "name": "石の剣",
-  "maxStack": 1,
-  "tool": {
-   "type": "sword",
-   "tier": "stone",
-   "speed": 1,
-   "durability": 131
+  {
+    "key": "iron_shovel",
+    "name": "鉄のシャベル",
+    "maxStack": 1,
+    "tool": {
+      "type": "shovel",
+      "tier": "iron",
+      "speed": 6,
+      "durability": 250
+    }
   },
-  "weapon": {
-   "damage": 5,
-   "sweep": 2,
-   "sweepRadius": 1.5
+  {
+    "key": "iron_axe",
+    "name": "鉄の斧",
+    "maxStack": 1,
+    "tool": {
+      "type": "axe",
+      "tier": "iron",
+      "speed": 6,
+      "durability": 250
+    }
+  },
+  {
+    "key": "coal",
+    "name": "石炭",
+    "maxStack": 64
+  },
+  {
+    "key": "raw_iron",
+    "name": "鉄の原石",
+    "maxStack": 64
+  },
+  {
+    "key": "repair_kit",
+    "name": "修理キット",
+    "maxStack": 16,
+    "repairKit": true
+  },
+  {
+    "key": "iron_sword",
+    "name": "鉄の剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1,
+      "durability": 250
+    },
+    "weapon": {
+      "damage": 6,
+      "sweep": 3,
+      "sweepRadius": 1.5
+    }
+  },
+  {
+    "key": "bow",
+    "name": "弓",
+    "maxStack": 1,
+    "tool": {
+      "type": "bow",
+      "tier": "none",
+      "speed": 1,
+      "durability": 384
+    },
+    "weapon": {
+      "arrow": 6,
+      "cooldownTicks": 12,
+      "speed": 30
+    }
+  },
+  {
+    "key": "raw_copper",
+    "name": "銅の原石",
+    "maxStack": 64
+  },
+  {
+    "key": "raw_gold",
+    "name": "金の原石",
+    "maxStack": 64
+  },
+  {
+    "key": "blue_crystal",
+    "name": "青晶",
+    "maxStack": 64
+  },
+  {
+    "key": "wooden_pickaxe",
+    "name": "木のツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "wood",
+      "speed": 2,
+      "durability": 59
+    }
+  },
+  {
+    "key": "wooden_axe",
+    "name": "木の斧",
+    "maxStack": 1,
+    "tool": {
+      "type": "axe",
+      "tier": "wood",
+      "speed": 2,
+      "durability": 59
+    }
+  },
+  {
+    "key": "wooden_shovel",
+    "name": "木のシャベル",
+    "maxStack": 1,
+    "tool": {
+      "type": "shovel",
+      "tier": "wood",
+      "speed": 2,
+      "durability": 59
+    }
+  },
+  {
+    "key": "wooden_sword",
+    "name": "木の剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "wood",
+      "speed": 1,
+      "durability": 59
+    },
+    "weapon": {
+      "damage": 4,
+      "sweep": 2,
+      "sweepRadius": 1.5
+    }
+  },
+  {
+    "key": "stone_pickaxe",
+    "name": "石のツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "stone",
+      "speed": 4,
+      "durability": 131
+    }
+  },
+  {
+    "key": "stone_axe",
+    "name": "石の斧",
+    "maxStack": 1,
+    "tool": {
+      "type": "axe",
+      "tier": "stone",
+      "speed": 4,
+      "durability": 131
+    }
+  },
+  {
+    "key": "stone_shovel",
+    "name": "石のシャベル",
+    "maxStack": 1,
+    "tool": {
+      "type": "shovel",
+      "tier": "stone",
+      "speed": 4,
+      "durability": 131
+    }
+  },
+  {
+    "key": "stone_sword",
+    "name": "石の剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "stone",
+      "speed": 1,
+      "durability": 131
+    },
+    "weapon": {
+      "damage": 5,
+      "sweep": 2,
+      "sweepRadius": 1.5
+    }
+  },
+  {
+    "key": "stick",
+    "name": "棒",
+    "maxStack": 64
+  },
+  {
+    "key": "iron_ingot",
+    "name": "鉄の延べ棒",
+    "maxStack": 64
+  },
+  {
+    "key": "copper_ingot",
+    "name": "銅の延べ棒",
+    "maxStack": 64
+  },
+  {
+    "key": "gold_ingot",
+    "name": "金の延べ棒",
+    "maxStack": 64
+  },
+  {
+    "key": "gunpowder",
+    "name": "火薬",
+    "maxStack": 64
+  },
+  {
+    "key": "shadow_thread",
+    "name": "影の糸",
+    "maxStack": 64
+  },
+  {
+    "key": "apple",
+    "name": "リンゴ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 4,
+      "saturation": 2.4
+    }
+  },
+  {
+    "key": "bread",
+    "name": "パン",
+    "maxStack": 64,
+    "food": {
+      "hunger": 5,
+      "saturation": 6
+    }
+  },
+  {
+    "key": "raw_moko",
+    "name": "生のモコ肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 3,
+      "saturation": 1.8
+    }
+  },
+  {
+    "key": "cooked_moko",
+    "name": "焼いたモコ肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 8,
+      "saturation": 12.8
+    }
+  },
+  {
+    "key": "raw_bird",
+    "name": "生の鳥肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 1.2
+    }
+  },
+  {
+    "key": "cooked_bird",
+    "name": "焼き鳥",
+    "maxStack": 64,
+    "food": {
+      "hunger": 6,
+      "saturation": 7.2
+    }
+  },
+  {
+    "key": "wheat",
+    "name": "小麦",
+    "maxStack": 64
+  },
+  {
+    "key": "wheat_seeds",
+    "name": "小麦の種",
+    "maxStack": 64,
+    "plant": "wheat_0"
+  },
+  {
+    "key": "wooden_hoe",
+    "name": "木のクワ",
+    "maxStack": 1,
+    "tool": {
+      "type": "hoe",
+      "tier": "wood",
+      "speed": 1,
+      "durability": 59
+    }
+  },
+  {
+    "key": "stone_hoe",
+    "name": "石のクワ",
+    "maxStack": 1,
+    "tool": {
+      "type": "hoe",
+      "tier": "stone",
+      "speed": 1,
+      "durability": 131
+    }
+  },
+  {
+    "key": "iron_hoe",
+    "name": "鉄のクワ",
+    "maxStack": 1,
+    "tool": {
+      "type": "hoe",
+      "tier": "iron",
+      "speed": 1,
+      "durability": 250
+    }
+  },
+  {
+    "key": "wooden_door",
+    "name": "木のドア",
+    "maxStack": 64
+  },
+  {
+    "key": "iron_helmet",
+    "name": "鉄のかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 2,
+      "durability": 165
+    }
+  },
+  {
+    "key": "iron_chestplate",
+    "name": "鉄のよろい",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 6,
+      "durability": 240
+    }
+  },
+  {
+    "key": "iron_leggings",
+    "name": "鉄のすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 5,
+      "durability": 225
+    }
+  },
+  {
+    "key": "iron_boots",
+    "name": "鉄のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 2,
+      "durability": 195
+    }
   }
- },
- {
-  "key": "stick",
-  "name": "棒",
-  "maxStack": 64
- },
- {
-  "key": "iron_ingot",
-  "name": "鉄の延べ棒",
-  "maxStack": 64
- },
- {
-  "key": "copper_ingot",
-  "name": "銅の延べ棒",
-  "maxStack": 64
- },
- {
-  "key": "gold_ingot",
-  "name": "金の延べ棒",
-  "maxStack": 64
- },
- {
-  "key": "gunpowder",
-  "name": "火薬",
-  "maxStack": 64
- },
- {
-  "key": "shadow_thread",
-  "name": "影の糸",
-  "maxStack": 64
- },
- {
-  "key": "apple",
-  "name": "リンゴ",
-  "maxStack": 64,
-  "food": {
-   "hunger": 4,
-   "saturation": 2.4
-  }
- },
- {
-  "key": "bread",
-  "name": "パン",
-  "maxStack": 64,
-  "food": {
-   "hunger": 5,
-   "saturation": 6
-  }
- },
- {
-  "key": "raw_moko",
-  "name": "生のモコ肉",
-  "maxStack": 64,
-  "food": {
-   "hunger": 3,
-   "saturation": 1.8
-  }
- },
- {
-  "key": "cooked_moko",
-  "name": "焼いたモコ肉",
-  "maxStack": 64,
-  "food": {
-   "hunger": 8,
-   "saturation": 12.8
-  }
- },
- {
-  "key": "raw_bird",
-  "name": "生の鳥肉",
-  "maxStack": 64,
-  "food": {
-   "hunger": 2,
-   "saturation": 1.2
-  }
- },
- {
-  "key": "cooked_bird",
-  "name": "焼き鳥",
-  "maxStack": 64,
-  "food": {
-   "hunger": 6,
-   "saturation": 7.2
-  }
- },
- {
-  "key": "wheat",
-  "name": "小麦",
-  "maxStack": 64
- },
- {
-  "key": "wheat_seeds",
-  "name": "小麦の種",
-  "maxStack": 64,
-  "plant": "wheat_0"
- },
- {
-  "key": "wooden_hoe",
-  "name": "木のクワ",
-  "maxStack": 1,
-  "tool": {
-   "type": "hoe",
-   "tier": "wood",
-   "speed": 1,
-   "durability": 59
-  }
- },
- {
-  "key": "stone_hoe",
-  "name": "石のクワ",
-  "maxStack": 1,
-  "tool": {
-   "type": "hoe",
-   "tier": "stone",
-   "speed": 1,
-   "durability": 131
-  }
- },
- {
-  "key": "iron_hoe",
-  "name": "鉄のクワ",
-  "maxStack": 1,
-  "tool": {
-   "type": "hoe",
-   "tier": "iron",
-   "speed": 1,
-   "durability": 250
-  }
- }
 ]

@@ -43,5 +43,10 @@
   "torch.floor": "たいまつは、固いブロックの上に置ける",
   "bed.spawn": "ここを復活地点にした（夜にタップすると眠れる）",
   "bed.monsters": "近くに敵がいて眠れない",
-  "bed.morning": "ぐっすり眠った。朝になった"
+  "bed.morning": "ぐっすり眠った。朝になった",
+  "door.space": "ドアは、固いブロックの上の2マスの空きに置ける",
+  "armor.full": "持ち物がいっぱいで外せない",
+  "armor.broke": "{name}が壊れた",
+  "inv.armor": "防具（タップで外す）",
+  "hud.armor": "守り {n}"
 }

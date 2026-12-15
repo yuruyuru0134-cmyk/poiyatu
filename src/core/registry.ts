@@ -29,7 +29,9 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z';
+  /** ドア（23 の 2章）。open＝開いている、toggle＝タップで変わる先 */
+  door?: { open: boolean; toggle: string };
 }
 
 export interface ItemDef {
@@ -45,6 +47,8 @@ export interface ItemDef {
   food?: { hunger: number; saturation: number };
   /** 植える物（種）。置くブロック */
   plant?: string;
+  /** 防具（23 の 3章）。slot 0頭 1胴 2脚 3足、points＝守り、durability＝耐久 */
+  armor?: { slot: number; points: number; durability: number };
   weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number };
 }
 
@@ -109,6 +113,10 @@ export function liquidHeight(id: number): number {
 }
 
 /** 草や作物（狙えるが、ぶつからない。下が無くなると一緒に消える） */
+/** 通り抜けられるが、タップで狙える物（草・作物・たいまつ・開いたドア） */
+export function isPickable(id: number): boolean {
+  return isPlant(id) || !!byId[id]?.door;
+}
 export function isPlant(id: number): boolean {
   const b = byId[id];
   return !!b && (!!b.plant || b.crop !== undefined);

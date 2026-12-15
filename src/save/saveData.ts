@@ -22,6 +22,8 @@ export interface WorldInfo {
   furnaces?: Record<string, unknown>;
   /** 植えた作物（21 の 3章） */
   crops?: Record<string, number>;
+  /** 天気（23 の 4章） */
+  weather?: { raining: boolean; left: number };
 }
 
 export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }
@@ -39,6 +41,8 @@ export interface PlayerSave {
   /** 経験値（20 の 2章） */
   xp?: number;
   /** 満腹度・隠し満腹度（21 の 1章） */
+  /** 身に着けている防具（23 の 3章） */
+  armor?: SavedSlot[];
   food?: number;
   saturation?: number;
 }

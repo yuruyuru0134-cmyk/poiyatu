@@ -149,10 +149,13 @@ export class Renderer {
   }
 
   /** 時刻に合わせて、空・明るさ・太陽と月を変える（17 の 1章） */
-  setTime(light: number, sunAngle: number, dusk: number) {
+  setTime(light: number, sunAngle: number, dusk: number, rain = 0) {
     const day = new THREE.Color('#8cc4ff'), night = new THREE.Color('#0b1430'), glow = new THREE.Color('#f08a4b');
     const k = (light - B.time.nightBrightness) / (1 - B.time.nightBrightness);
     const sky = night.clone().lerp(day, Math.max(0, Math.min(1, k))).lerp(glow, dusk * 0.45);
+    // 雨：空を灰色に寄せ、太陽と月を隠す
+    sky.lerp(new THREE.Color('#7d8590').multiplyScalar(Math.max(0.15, light)), rain * 0.7);
+    this.sunMesh.visible = this.moonMesh.visible = rain < 0.6;
     (this.scene.background as THREE.Color).copy(sky);
     (this.scene.fog as THREE.Fog).color.copy(sky);
     this.itemMat.color.setScalar(light);
@@ -168,6 +171,42 @@ export class Renderer {
     this.sunMesh.lookAt(c);
     this.moonMesh.lookAt(c);
     (this.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - k * 1.5);
+  }
+
+  // 雨つぶ（23 の 4章）：カメラのまわりの箱の中を落ちる短い線。地面より下に来たら上に戻す
+  private rain: THREE.LineSegments | null = null;
+  private rainPos: Float32Array | null = null;
+  updateRain(dt: number, level: number, groundY: (x: number, z: number) => number) {
+    const W = B.weather;
+    if (!this.rain) {
+      this.rainPos = new Float32Array(W.drops * 6);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(this.rainPos, 3));
+      this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xaabbd0, transparent: true, opacity: 0.5, depthWrite: false }));
+      this.rain.frustumCulled = false;
+      this.scene.add(this.rain);
+      for (let i = 0; i < W.drops; i++) this.rainPos[i * 6 + 1] = -1e9; // 最初は全部「下」にいる＝すぐ置き直す
+    }
+    this.rain.visible = level > 0.02;
+    if (!this.rain.visible) return;
+    (this.rain.material as THREE.LineBasicMaterial).opacity = 0.5 * level;
+    const c = this.camera.position, A = W.area, p = this.rainPos!;
+    const n = Math.floor(W.drops * level);
+    for (let i = 0; i < W.drops; i++) {
+      const o = i * 6;
+      if (i >= n) { p[o + 1] = p[o + 4] = -1e9; continue; }
+      let x = p[o], y = p[o + 1] - W.dropSpeed * dt, z = p[o + 2];
+      // 箱から出た・地面より下 → カメラの上のほうに置き直す
+      if (y < c.y - A || Math.abs(x - c.x) > A || Math.abs(z - c.z) > A || y < groundY(x, z) + 1) {
+        x = c.x + (Math.random() * 2 - 1) * A;
+        z = c.z + (Math.random() * 2 - 1) * A;
+        y = c.y + Math.random() * A;
+        if (y < groundY(x, z) + 1) y = -1e9;
+      }
+      p[o] = p[o + 3] = x; p[o + 2] = p[o + 5] = z;
+      p[o + 1] = y; p[o + 4] = y + 0.6;
+    }
+    (this.rain.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
   }
 
   setPixelRatio(r: number) {

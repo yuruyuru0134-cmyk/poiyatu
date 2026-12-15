@@ -97,6 +97,16 @@ Object.assign(ICONS, {
   wheat_seeds: ((px) => { for (const [x, y] of [[5, 7], [9, 6], [7, 10], [11, 10], [4, 11], [9, 12]]) { px(x, y, '#6fa83a'); px(x + 1, y, '#4e8a24'); } }) as Draw,
 });
 
+// 鉄の防具（23 の 3章）
+const shape = (rows: string[]): Draw => (px) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') px(x, y + 1, ch === '#' ? IRON : ch === 'd' ? IRON_D : '#5a5a62'); }));
+Object.assign(ICONS, {
+  iron_helmet: shape(['................', '................', '....########....', '...#dddddddd#...', '...##########...', '...#d......d#...', '...#d......d#...', '...#........#...']),
+  iron_chestplate: shape(['................', '..###......###..', '..##d######d##..', '..#dddddddddd#..', '...#dddddddd#...', '...#d######d#...', '...#dddddddd#...', '...#d######d#...', '...#dddddddd#...', '....########....']),
+  iron_leggings: shape(['................', '...##########...', '...#dddddddd#...', '...#ddd##ddd#...', '...#dd#..#dd#...', '...#dd#..#dd#...', '...#dd#..#dd#...', '...#dd#..#dd#...', '...####..####...']),
+  wooden_door: ((px) => { for (let y = 1; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 || x === 11 || y === 1 || y === 14 ? '#5e3f22' : y >= 3 && y <= 5 && x >= 6 && x <= 9 ? '#bfe4f0' : x % 3 ? '#9a7044' : '#7a5633'); px(10, 8, '#d6d6dc'); }) as Draw,
+  iron_boots: shape(['................', '................', '................', '...###....###...', '...#d#....#d#...', '...#d#....#d#...', '..##d#...##d#...', '..####...####...']),
+});
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

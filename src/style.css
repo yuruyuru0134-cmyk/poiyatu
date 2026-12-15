@@ -323,3 +323,12 @@ h2 { font-family: var(--ui-font); letter-spacing: 0.12em; color: #dff8ff; }
 .vbar.food i { background: linear-gradient(90deg, #ffb35c, #ff8a2a); box-shadow: 0 0 6px #ff8a2a; }
 .vbar.food i.low { background: linear-gradient(90deg, #ff6a5a, #d23a2a); }
 #vital > .vbar.xp { height: 3px; }
+
+/* ダッシュ中（23 の 1章）：画面の左右に流れる線 */
+body.sprinting #hud::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(90deg, rgba(180,240,255,.16), transparent 12%, transparent 88%, rgba(180,240,255,.16)); }
+
+/* 守り（23 の 3章） */
+#vital .varmor { margin-left: auto; font-size: 11px; color: #bfe9ff; border: 1px solid rgba(72,229,255,.5); padding: 0 6px; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+#inventory .irow.armor { align-items: center; margin-bottom: 6px; }
+#inventory .irow.armor .ilabel { font-size: 11px; color: #bfe9ff; margin-right: 6px; white-space: nowrap; }

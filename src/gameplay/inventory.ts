@@ -16,6 +16,7 @@ export function maxStack(key: string): number {
 /** 新しく持つ物の形（道具なら耐久値を満タンで付ける） */
 export function newStack(key: string, count: number): Slot {
   const d = item(key);
+  if (d?.armor) return { key, count: 1, dur: d.armor.durability };
   return d?.tool ? { key, count: 1, dur: d.tool.durability } : { key, count };
 }
 

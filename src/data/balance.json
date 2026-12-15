@@ -522,8 +522,10 @@
       "jump": 0.05,
       "attack": 0.1,
       "damage": 0.1,
-      "swimPerM": 0.01
-    }
+      "swimPerM": 0.01,
+      "sprintPerM": 0.1
+    },
+    "sprintMinFood": 6
   },
   "farm": {
     "_note": "21 の 3章",
@@ -556,5 +558,25 @@
     "minBrightness": 0.15,
     "torch": 14,
     "bedMonsterRange": 8
+  },
+  "armor": {
+    "_note": "23 の 3章",
+    "minDamage": 1
+  },
+  "weather": {
+    "_note": "23 の 4章。1日＝24000ティック（20分）",
+    "clearTicks": [
+      12000,
+      36000
+    ],
+    "rainTicks": [
+      6000,
+      12000
+    ],
+    "fadePerTick": 0.005,
+    "darken": 0.35,
+    "drops": 700,
+    "dropSpeed": 22,
+    "area": 14
   }
 }

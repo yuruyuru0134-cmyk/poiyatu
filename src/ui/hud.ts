@@ -162,9 +162,9 @@ export class Hud {
   }
 
   /** 時計（17 の 1章） */
-  renderClock(day: number, clock: string, night: boolean) {
+  renderClock(day: number, clock: string, night: boolean, rain = false) {
     const el = document.getElementById('clock')!;
-    el.textContent = `${night ? '☾' : '☀'} ${t('time.day').replace('{n}', String(day))} ${clock}`;
+    el.textContent = `${rain ? '☂' : night ? '☾' : '☀'} ${t('time.day').replace('{n}', String(day))} ${clock}`;
   }
 
   /** 大きい敵の体力ゲージ（17 の 4章）。name が null なら隠す */
@@ -177,11 +177,19 @@ export class Hud {
   }
 
   /** ハート10個と、水中の泡10個（16 の 2章） */
+  private sprinting = false;
+  /** ダッシュ中は画面の端に風の線（23 の 1章） */
+  setSprint(on: boolean) {
+    if (on === this.sprinting) return;
+    this.sprinting = on;
+    document.body.classList.toggle('sprinting', on);
+  }
+
   renderStatus() {
     const g = this.game;
     const h = g.health;
     const lv = levelOf(g.xp);
-    const key = `${h.hp}:${h.air}:${g.xp}:${g.creative}:${h.food}`;
+    const key = `${h.hp}:${h.air}:${g.xp}:${g.creative}:${h.food}:${g.armorPoints()}`;
     if (key === this.lastStatus) return;
     this.lastStatus = key;
     const r = Math.max(0, h.hp / 20);
@@ -193,6 +201,10 @@ export class Hud {
     document.getElementById('v-lv')!.textContent = `Lv.${lv.level}`;
     document.getElementById('v-name')!.textContent = g.character.name;
     (document.getElementById('v-xp') as HTMLElement).style.width = `${lv.ratio * 100}%`;
+    // 守り（23 の 3章）
+    const ap = g.armorPoints(), ae = document.getElementById('v-armor')!;
+    ae.hidden = ap === 0;
+    ae.textContent = t('hud.armor', { n: ap });
     // 満腹度（21 の 1章）：オレンジのゲージ。6 以下は赤っぽく
     const food = document.getElementById('v-food')!;
     food.style.width = `${(g.creative ? 20 : h.food) / 20 * 100}%`;
