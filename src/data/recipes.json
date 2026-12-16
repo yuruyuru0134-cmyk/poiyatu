@@ -774,5 +774,45 @@
       "item": "cooked_usa",
       "count": 1
     }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_sakana",
+    "result": {
+      "item": "cooked_sakana",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_sakana"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_sakana",
+      "count": 1
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_sake",
+    "result": {
+      "item": "cooked_sake",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_sake"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_sake",
+      "count": 1
+    }
   }
 ]

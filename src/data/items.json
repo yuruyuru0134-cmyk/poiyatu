@@ -504,5 +504,75 @@
     "key": "ryu_uroko",
     "name": "竜のうろこ",
     "maxStack": 64
+  },
+  {
+    "key": "raw_sakana",
+    "name": "生の魚",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 0.4
+    }
+  },
+  {
+    "key": "cooked_sakana",
+    "name": "焼き魚",
+    "maxStack": 64,
+    "food": {
+      "hunger": 5,
+      "saturation": 6
+    }
+  },
+  {
+    "key": "raw_sake",
+    "name": "生のサケ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 0.4
+    }
+  },
+  {
+    "key": "cooked_sake",
+    "name": "焼きサケ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 6,
+      "saturation": 9.6
+    }
+  },
+  {
+    "key": "mitsu",
+    "name": "ハチミツのかたまり",
+    "maxStack": 64,
+    "food": {
+      "hunger": 6,
+      "saturation": 1.2
+    }
+  },
+  {
+    "key": "fugu",
+    "name": "プクフグ（食べられない）",
+    "maxStack": 64
+  },
+  {
+    "key": "ikasumi",
+    "name": "イカスミ",
+    "maxStack": 64
+  },
+  {
+    "key": "hikari_sumi",
+    "name": "光るイカスミ",
+    "maxStack": 64
+  },
+  {
+    "key": "hane",
+    "name": "羽根",
+    "maxStack": 64
+  },
+  {
+    "key": "kairyu_uroko",
+    "name": "海竜のうろこ",
+    "maxStack": 64
   }
 ]

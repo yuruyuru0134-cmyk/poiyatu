@@ -80,6 +80,8 @@ ICONS.iron_hoe = (px) => {
   for (let x = 8; x <= 13; x++) px(x, 2, IRON), px(x, 3, x % 2 ? IRON : IRON_D);
 };
 for (const [pre, [c1, c2]] of Object.entries(TIER_COLORS)) ICONS[`${pre}_hoe`] = (px) => ICONS.iron_hoe((x, y, c) => px(x, y, c === IRON ? c1 : c === IRON_D ? c2 : c));
+// 魚（29 の 4章）
+const fishIcon = (a: string, b: string): Draw => (px) => { for (let y = 6; y <= 10; y++) for (let x = 3; x <= 11; x++) if ((x - 7) ** 2 / 16 + (y - 8) ** 2 / 4 < 1) px(x, y, a); for (const [x, y] of [[12, 6], [12, 10], [13, 5], [13, 11], [12, 8]]) px(x, y, b); px(5, 7, '#111111'); };
 // 食べ物と畑の物（21 章）
 const meat = (a: string, b: string, bone: boolean): Draw => (px) => {
   for (let y = 5; y <= 11; y++) for (let x = 3; x <= 11; x++) if ((x - 7) ** 2 / 18 + (y - 8) ** 2 / 9 < 1) px(x, y, (x + y) % 4 ? a : b);
@@ -95,6 +97,16 @@ Object.assign(ICONS, {
   cooked_wata: meat('#9a5a34', '#7a4222', true),
   raw_usa: meat('#f0b0a0', '#d8907e', false),
   cooked_usa: meat('#b0703a', '#8a5226', false),
+  raw_sakana: fishIcon('#a7a58f', '#7f7d68'),
+  cooked_sakana: fishIcon('#b0783a', '#8a5a26'),
+  raw_sake: fishIcon('#d8604a', '#3f6a5a'),
+  cooked_sake: fishIcon('#b86a3a', '#8a4a26'),
+  fugu: ((px) => { for (let y = 4; y <= 12; y++) for (let x = 4; x <= 12; x++) if ((x - 8) ** 2 + (y - 8) ** 2 <= 16) px(x, y, (x + y) % 3 ? '#e8c84a' : '#d89a2a'); for (const [x, y] of [[8, 2], [8, 14], [2, 8], [14, 8], [4, 4], [12, 12]]) px(x, y, '#f7f2d0'); }) as Draw,
+  ikasumi: ((px) => { for (let y = 5; y <= 12; y++) for (let x = 5; x <= 11; x++) if ((x - 8) ** 2 + (y - 9) ** 2 <= 10) px(x, y, '#1a1a24'); px(7, 7, '#5a5a70'); }) as Draw,
+  hikari_sumi: ((px) => { for (let y = 5; y <= 12; y++) for (let x = 5; x <= 11; x++) if ((x - 8) ** 2 + (y - 9) ** 2 <= 10) px(x, y, (x + y) % 2 ? '#3fd8c8' : '#8ff8e8'); }) as Draw,
+  hane: ((px) => { for (let i = 0; i < 10; i++) { px(4 + i, 13 - i, '#f2f2f2'); px(5 + i, 13 - i, '#d8d8d8'); px(3 + i, 13 - i, i > 2 ? '#e8e8e8' : '#c8c8c8'); } }) as Draw,
+  mitsu: ((px) => { for (let y = 5; y <= 12; y++) for (let x = 4; x <= 12; x++) px(x, y, (x + y) % 3 ? '#f2b62e' : '#ffd86a'); }) as Draw,
+  kairyu_uroko: ((px) => { for (let y = 3; y <= 13; y++) { const w = Math.max(0, 5 - Math.abs(y - 7)); for (let x = 8 - w; x <= 8 + w; x++) px(x, y, x === 8 - w || y < 5 ? '#9fe0d0' : (x + y) % 3 ? '#1f6f7a' : '#2f8f9a'); } }) as Draw,
   leather: ((px) => { for (let y = 4; y <= 12; y++) for (let x = 3; x <= 12; x++) if (!((x === 3 || x === 12) && (y === 4 || y === 12))) px(x, y, (x + y) % 3 ? '#a8643a' : '#8c4e2a'); }) as Draw,
   wata: ((px) => { for (const [cx, cy, r] of [[6, 8, 3], [10, 7, 3], [8, 10, 3]]) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) px(x, y, (x + y) % 4 ? '#ffffff' : '#e6e6e0'); }) as Draw,
   usa_foot: ((px) => { for (let y = 5; y <= 12; y++) for (let x = 6; x <= 9; x++) px(x, y, '#c9a27a'); for (const x of [5, 7, 9, 10]) px(x, 4, '#e8d0b0'); px(7, 13, '#8a6a4a'); }) as Draw,

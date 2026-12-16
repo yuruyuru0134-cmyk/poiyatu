@@ -211,9 +211,9 @@ export class Renderer {
   }
 
   /** トマラゴンの火の玉（光る球） */
-  makeFireball(): THREE.Object3D {
-    const g = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a }));
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }));
+  makeFireball(outer = 0xff8a2a, inner = 0xfff0a0): THREE.Object3D {
+    const g = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: outer }));
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: inner }));
     g.add(core);
     this.scene.add(g);
     return g;

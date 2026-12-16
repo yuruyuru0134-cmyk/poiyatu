@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { B } from '../core/balance';
 import { block, blockId, isLiquid, isSolid } from '../core/registry';
+import { SEA } from '../core/balance';
 import ANIMALS from '../data/animals.json';
 const GRASS_ID = blockId('grass');
 const SAND_ID = blockId('sand');
@@ -25,23 +26,24 @@ import type { World } from '../world/world';
 const M = B.mobs;
 // 敵と動物の種類。動物は data/animals.json で足せる（29 の 2章）
 export type MobKind = string;
-export interface AnimalPart { r: 'body' | 'leg' | 'head' | 'tail' | 'deco'; s: [number, number, number]; o: [number, number, number]; c: string }
+export interface AnimalPart { r: 'body' | 'leg' | 'head' | 'tail' | 'deco' | 'wing'; s: [number, number, number]; o: [number, number, number]; c: string }
 export interface AnimalDef {
   key: string; name: string; replaces: string; hp: number; speed: number; width: number; height: number;
-  biomes: string[]; weight: number; group: [number, number]; move: 'walk' | 'hop'; parts: AnimalPart[];
+  biomes: string[]; weight: number; group: [number, number]; move: 'walk' | 'hop' | 'swim' | 'fly'; parts: AnimalPart[];
+  glow?: boolean; sting?: number; night?: boolean;
   drops: { item: string; min: number; max: number; chance: number }[]; xp: number;
-  neutral?: { attack: number; reach: number; pack?: boolean; spit?: boolean; ram?: boolean };
+  neutral?: { attack: number; reach: number; pack?: boolean; spit?: boolean; ram?: boolean; sting?: boolean };
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
-  zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ', pig: 'モコブタ', chicken: 'コケドリ', tomaragon: 'トマラゴン',
+  zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ', pig: 'モコブタ', chicken: 'コケドリ', tomaragon: 'トマラゴン', leviathan: 'リバイアサン',
   ...Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a.name])),
 };
 /** おとなしい動物（21 の 2章）：襲ってこない。叩くと逃げる */
 export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in ANIMAL_DEFS;
 const A = B.animals;
 /** 種類ごとの数値（敵は B.mobs、動物は B.animals） */
-const stat = (k: MobKind) => (k in ANIMAL_DEFS ? ANIMAL_DEFS[k] : k === 'tomaragon' ? B.dragon : isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
+const stat = (k: MobKind) => (k in ANIMAL_DEFS ? ANIMAL_DEFS[k] : k === 'tomaragon' ? B.dragon : k === 'leviathan' ? B.leviathan : isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
 
 export interface Mob {
   kind: MobKind;
@@ -68,8 +70,12 @@ export interface Mob {
   angry: number;
   /** トマラゴンの状態（29 の 1章） */
   dragon?: { mode: 'orbit' | 'fire' | 'dive' | 'leave'; t: number; ang: number; shots: number; hidden: number };
+  /** リバイアサンの状態（29 の 5章） */
+  levi?: { mode: 'hunt' | 'leave'; t: number; away: number; spout: number; trail: { x: number; y: number; z: number }[] };
+  /** 怪獣大決戦の相手（29 の 6章） */
+  rival?: Mob;
   root: THREE.Group;
-  parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean };
+  parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
 }
 
@@ -90,6 +96,11 @@ export interface MobEvents {
   dragonFire(m: Mob, x: number, y: number, z: number, dx: number, dy: number, dz: number): void;
   /** トマラゴンが飛び去った（あきらめた） */
   dragonLeft(m: Mob): void;
+  /** リバイアサンが水を吹いた／帰った（29 の 5章） */
+  leviSpout(m: Mob, x: number, y: number, z: number, dx: number, dy: number, dz: number): void;
+  leviLeft(m: Mob): void;
+  /** 怪獣どうしの攻撃（29 の 6章） */
+  bossHit(from: Mob, to: Mob, dmg: number): void;
 }
 
 function box(w: number, h: number, d: number, color: number, mats: THREE.MeshLambertMaterial[]): THREE.Mesh {
@@ -246,11 +257,23 @@ function buildChicken(mats: THREE.MeshLambertMaterial[]) {
 function buildFromParts(def: AnimalDef, mats: THREE.MeshLambertMaterial[]) {
   const root = new THREE.Group();
   const legs: THREE.Object3D[] = [];
+  const wings: THREE.Object3D[] = [];
   let body: THREE.Object3D = root;
   let tail: THREE.Object3D | undefined;
   const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
   for (const pt of def.parts) {
     const col = parseInt(pt.c.slice(1), 16);
+    if (pt.r === 'wing') {
+      // 翼：付け根（体の側）で羽ばたく
+      const g = new THREE.Group();
+      const w = box(pt.s[0], pt.s[1], pt.s[2], col, mats);
+      w.position.x = Math.sign(pt.o[0]) * pt.s[0] / 2;
+      g.add(w);
+      g.position.set(pt.o[0] - Math.sign(pt.o[0]) * pt.s[0] / 2, pt.o[1], pt.o[2]);
+      wings.push(g);
+      root.add(g);
+      continue;
+    }
     if (pt.r === 'leg') {
       const g = hang(box(pt.s[0], pt.s[1], pt.s[2], col, mats), pt.s[1], pt.o[0], pt.o[1], pt.o[2]);
       legs.push(g);
@@ -275,7 +298,9 @@ function buildFromParts(def: AnimalDef, mats: THREE.MeshLambertMaterial[]) {
   const legL = new THREE.Group(), legR = new THREE.Group();
   const pairs = { a: [] as THREE.Object3D[], b: [] as THREE.Object3D[] };
   legs.forEach((l, i) => (i === 0 || i === 3 ? pairs.a : pairs.b).push(l));
-  return { root, parts: { body, legL, legR, legsA: pairs.a, legsB: pairs.b, tail } };
+  // 光る生き物（ヒカリイカ・フワリ）
+  if (def.glow) for (const mt of mats) mt.emissive.copy(mt.color).multiplyScalar(0.6);
+  return { root, parts: { body, legL, legR, legsA: pairs.a, legsB: pairs.b, tail, wingList: wings, glow: !!def.glow } };
 }
 
 // トマラゴン（29 の 1章・オリジナル）：赤い大きな竜。金色の角、こうもりのような翼
@@ -306,6 +331,28 @@ function buildDragon(mats: THREE.MeshLambertMaterial[]) {
   return { root, parts: { body, legL, legR, wings: true } };
 }
 
+// リバイアサン（29 の 5章・オリジナル）：青緑の大きな海へび。頭と、あとを追う胴の節
+function buildLeviathan(mats: THREE.MeshLambertMaterial[], scene: THREE.Scene) {
+  const root = new THREE.Group();
+  const SK = 0x1f6f7a, BE = 0x9fe0d0, FIN = 0x0f4a58;
+  const head = box(1.8, 1.4, 2.6, SK, mats); head.position.y = 0.8; root.add(head);
+  const jaw = box(1.5, 0.4, 2.0, BE, mats); jaw.position.set(0, 0.1, -0.4); root.add(jaw);
+  for (const hx of [-0.6, 0.6]) { const fn = box(0.15, 1.0, 1.2, FIN, mats); fn.position.set(hx, 1.8, 0.6); fn.rotation.z = hx * 0.6; root.add(fn); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0xff4a4a });
+  for (const ex of [-0.92, 0.92]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.3), eyeM); e.position.set(ex, 1.1, -0.7); root.add(e); }
+  const segs: THREE.Object3D[] = [];
+  for (let i = 0; i < B.leviathan.segments; i++) {
+    const k = 1 - i / (B.leviathan.segments + 2);
+    const g = new THREE.Group();
+    const sg = box(1.6 * k, 1.3 * k, 1.7, SK, mats); sg.position.y = 0.7 * k; g.add(sg);
+    const bl = box(1.3 * k, 0.3 * k, 1.6, BE, mats); bl.position.y = 0.1; g.add(bl);
+    if (i % 2 === 0) { const fn = box(0.12, 0.9 * k, 0.9, FIN, mats); fn.position.y = 1.5 * k; g.add(fn); }
+    scene.add(g);
+    segs.push(g);
+  }
+  return { root, parts: { body: head, legL: new THREE.Group(), legR: new THREE.Group(), segs } };
+}
+
 export class Mobs {
   list: Mob[] = [];
   private spawnTimer = 0;
@@ -328,7 +375,7 @@ export class Mobs {
 
   add(kind: MobKind, x: number, y: number, z: number): Mob {
     const mats: THREE.MeshLambertMaterial[] = [];
-    const built = kind in ANIMAL_DEFS ? buildFromParts(ANIMAL_DEFS[kind], mats) : kind === 'tomaragon' ? buildDragon(mats) : kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : kind === 'pig' ? buildPig(mats) : kind === 'chicken' ? buildChicken(mats) : buildMushroom(mats);
+    const built = kind in ANIMAL_DEFS ? buildFromParts(ANIMAL_DEFS[kind], mats) : kind === 'tomaragon' ? buildDragon(mats) : kind === 'leviathan' ? buildLeviathan(mats, this.scene) : kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : kind === 'pig' ? buildPig(mats) : kind === 'chicken' ? buildChicken(mats) : buildMushroom(mats);
     built.root.position.set(x, y, z);
     this.scene.add(built.root);
     const m: Mob = {
@@ -341,6 +388,8 @@ export class Mobs {
 
   remove(m: Mob) {
     this.scene.remove(m.root);
+    for (const sg of m.parts.segs ?? []) { this.scene.remove(sg); sg.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
+    for (const o of this.list) if (o.rival === m) o.rival = undefined;
     m.root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     for (const mt of m.mats) mt.dispose();
     this.list.splice(this.list.indexOf(m), 1);
@@ -457,6 +506,7 @@ export class Mobs {
       const dist = Math.hypot(dx, dz);
       const dist3 = Math.hypot(dx, py - m.y, dz);
       if (m.kind === 'tomaragon') { if (m.invuln > 0) m.invuln--; this.tickDragon(m, world, px, py, pz, rand, ev); continue; }
+      if (m.kind === 'leviathan') { if (m.invuln > 0) m.invuln--; this.tickLeviathan(m, world, px, py, pz, ev); continue; }
       if (dist > M.despawnDist) { this.remove(m); continue; }
       // 夜明け：カゲノコは煙になって消える（17 の 2章）
       if (m.kind === 'shadow' && !night) { ev.vanish(m); this.remove(m); continue; }
@@ -513,6 +563,12 @@ export class Mobs {
         if (m.swell >= b.fuse) { ev.explode(m); this.remove(m); continue; }
       }
 
+      const ad = ANIMAL_DEFS[m.kind];
+      if (ad && (ad.move === 'swim' || ad.move === 'fly')) {
+        if (this.tickMedium(m, ad, world, mx, mz, px, py, pz, dist3, rand, ev)) continue;
+        m.walk += Math.hypot(m.x - m.px, m.z - m.pz);
+        continue;
+      }
       // 動き：地上はすぐ向きを変え、空中は少し流れる。攻撃で飛ばされている間は動かせない
       const inWater = isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.4), Math.floor(m.z)));
       const sp = S.speed * (inWater ? 0.5 : 1);
@@ -554,6 +610,193 @@ export class Mobs {
     }
   }
 
+  /** 水の中を泳ぐ・空を飛ぶ生き物の動き（29 の 4章）。消えたら true */
+  private tickMedium(m: Mob, ad: AnimalDef, world: World, mx: number, mz: number, px: number, py: number, pz: number, dist3: number, rand: Rand, ev: MobEvents): boolean {
+    const dt = 1 / B.ticksPerSecond;
+    const cell = world.get(Math.floor(m.x), Math.floor(m.y + 0.2), Math.floor(m.z));
+    const water = isLiquid(cell);
+    // 上下の行き先：ときどき選び直す
+    if (m.wander.t % 37 === 0 || m.flee === A.fleeTicks - 1) (m as Mob & { ty?: number }).ty = rand();
+    const tyr = (m as Mob & { ty?: number }).ty ?? 0.5;
+    let vyT = 0;
+    if (ad.move === 'swim') {
+      if (water) {
+        const floor = world.surfaceY(Math.floor(m.x), Math.floor(m.z)) + 1.2;
+        const top = SEA - 0.6;
+        const target = floor + (top - floor) * tyr;
+        vyT = Math.max(-1.5, Math.min(1.5, (target - m.y) * 1.2));
+        // プクフグ：近くに来るとトゲで刺す
+        if (ad.sting && dist3 < 1.6 && m.cooldown === 0) { m.cooldown = 40; m.attackAnim = 6; ev.hitPlayer(m, ad.sting); }
+      } else {
+        // 水の外：ぴちぴち跳ねて、少しずつ弱る（ウパルパは平気）
+        m.vy = Math.max(-20, m.vy - B.player.gravity * dt);
+        if (m.onGround && rand() < 0.1) { m.vy = 4; m.vx = (rand() - 0.5) * 3; m.vz = (rand() - 0.5) * 3; }
+        if (m.kind !== 'uparupa' && ++m.smash >= A.dryDamageTicks) { m.smash = 0; if (this.hurt(m, 1, m.x, m.z, 0)) { ev.killed(m); return true; } }
+        mx = mz = 0;
+      }
+    } else {
+      // 空：地面から 1〜5マスの高さをふわふわ飛ぶ（コウモリは洞窟の中も）
+      const g = world.surfaceY(Math.floor(m.x), Math.floor(m.z));
+      const target = (g < m.y ? Math.max(g, SEA) : m.y - 2) + 1.5 + tyr * 3.5;
+      vyT = Math.max(-2, Math.min(2, (target - m.y) * 1.0));
+      // ハチは怒っていれば刺しに来る（中立の攻撃は上の判定で済む）
+    }
+    const sp = ad.speed * (m.flee > 0 ? 1.6 : 1);
+    if (water || ad.move === 'fly') {
+      m.vx += (mx * sp - m.vx) * 0.15;
+      m.vz += (mz * sp - m.vz) * 0.15;
+      m.vy += (vyT - m.vy) * 0.2;
+    }
+    const nx = m.x + m.vx * dt, ny = m.y + m.vy * dt, nz = m.z + m.vz * dt;
+    // 泳ぐ生き物は水から出ない（水の外にいるときを除く）。ぶつかったら向きを変える
+    const okCell = (x: number, y: number, z: number) => {
+      if (this.collides(world, m.kind, x, y, z)) return false;
+      if (ad.move === 'swim' && water) return isLiquid(world.get(Math.floor(x), Math.floor(y + 0.2), Math.floor(z)));
+      return true;
+    };
+    if (okCell(nx, m.y, m.z)) m.x = nx; else { m.vx = 0; m.wander.t = 0; }
+    if (okCell(m.x, m.y, nz)) m.z = nz; else { m.vz = 0; m.wander.t = 0; }
+    if (okCell(m.x, ny, m.z)) { m.y = ny; m.onGround = false; } else { if (m.vy < 0) m.onGround = true; m.vy = 0; }
+    if (mx || mz) m.yaw = Math.atan2(-m.vx, -m.vz);
+    if (m.y < -10) { this.remove(m); return true; }
+    return false;
+  }
+
+  /** 水と空の生き物を出す（29 の 4章）。medium＝'water' か 'air' */
+  trySpawnCreature(world: World, px: number, py: number, pz: number, rand: Rand, night: boolean, medium: 'water' | 'air'): boolean {
+    const cap = medium === 'water' ? A.waterMax : A.airMax;
+    const mv = medium === 'water' ? 'swim' : 'fly';
+    if (this.list.filter((m) => ANIMAL_DEFS[m.kind]?.move === mv).length >= cap) return false;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const a = rand() * Math.PI * 2, d = 12 + rand() * 28;
+      const x = Math.floor(px + Math.cos(a) * d), z = Math.floor(pz + Math.sin(a) * d);
+      const g = world.surfaceY(x, z);
+      if (g <= 0) continue;
+      let y: number, biome: string;
+      if (medium === 'water') {
+        if (!isLiquid(world.get(x, SEA, z)) || SEA - g < 2) continue;
+        biome = world.gen.biomeAt(x, z, g);
+        y = g + 1 + rand() * Math.max(0.5, SEA - g - 2);
+      } else {
+        // 夜はコウモリ（洞窟の中か外）、昼は森・草原の鳥や虫
+        const cave = night || rand() < 0.3;
+        if (cave) {
+          let found = -1;
+          for (let yy = Math.max(6, g - 4); yy > 5; yy -= 2) if (world.get(x, yy, z) === 0 && world.get(x, yy + 1, z) === 0 && yy < g - 3) { found = yy; break; }
+          if (found < 0 && !night) continue;
+          y = found > 0 ? found : g + 3;
+          biome = 'cave';
+        } else {
+          if (isLiquid(world.get(x, g + 1, z))) continue;
+          biome = world.gen.biomeAt(x, z, g);
+          y = g + 2 + rand() * 3;
+        }
+      }
+      const cands = (ANIMALS as AnimalDef[]).filter((x2) => x2.move === mv && x2.biomes.includes(biome) && (!x2.night || night || biome === 'cave'));
+      const total = cands.reduce((n, c) => n + c.weight, 0);
+      if (!total) continue;
+      let r = rand() * total, def = cands[0];
+      for (const c of cands) { if ((r -= c.weight) < 0) { def = c; break; } }
+      const n = def.group[0] + Math.floor(rand() * (def.group[1] - def.group[0] + 1));
+      for (let i = 0; i < n; i++) this.add(def.key, x + 0.5 + (rand() - 0.5) * 2, y, z + 0.5 + (rand() - 0.5) * 2);
+      return true;
+    }
+    return false;
+  }
+
+  /** プレイヤーの近くに深い海があるか（リバイアサンが来られる所） */
+  private deepSeaNear(world: World, px: number, pz: number, r: number): [number, number] | null {
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, d = r * (0.5 + (i % 3) * 0.25);
+      const x = Math.floor(px + Math.cos(a) * d), z = Math.floor(pz + Math.sin(a) * d);
+      const fl = world.surfaceY(x, z);
+      if (isLiquid(world.get(x, SEA, z)) && SEA - fl >= 4 && world.gen.biomeAt(x, z, fl) === 'ocean') return [x, z]; // 川ではなく海だけ
+    }
+    return null;
+  }
+
+  /** リバイアサンを出す（29 の 5章）。海の近くにいるとき、めったに出ない。1匹まで */
+  trySpawnLeviathan(world: World, px: number, py: number, pz: number, rand: Rand, time: number): Mob | null {
+    const L = B.leviathan;
+    if (time < L.minTicks || this.list.some((m) => m.kind === 'leviathan') || rand() >= L.chance) return null;
+    if (!this.deepSeaNear(world, px, pz, L.nearWater)) return null;
+    return this.spawnLeviathan(world, px, pz);
+  }
+
+  spawnLeviathan(world: World, px: number, pz: number): Mob | null {
+    const spot = this.deepSeaNear(world, px, pz, 30) ?? this.deepSeaNear(world, px, pz, 16);
+    if (!spot) return null;
+    const [x, z] = spot;
+    const m = this.add('leviathan', x + 0.5, Math.max(world.surfaceY(x, z) + 1.5, SEA - 3), z + 0.5);
+    m.levi = { mode: 'hunt', t: 0, away: 0, spout: B.leviathan.spoutGap, trail: [] };
+    return m;
+  }
+
+  /** 怪獣大決戦（29 の 6章）：海の近くで、まれにトマラゴンとリバイアサンが同時に現れて戦う */
+  trySpawnKaiju(world: World, px: number, py: number, pz: number, rand: Rand, time: number): boolean {
+    if (time < B.dragon.minTicks || rand() >= B.kaiju.chance) return false;
+    if (this.list.some((m) => m.kind === 'leviathan' || m.kind === 'tomaragon')) return false;
+    if (!this.deepSeaNear(world, px, pz, B.leviathan.nearWater)) return false;
+    const lv = this.spawnLeviathan(world, px, pz);
+    if (!lv) return false;
+    const dr = this.add('tomaragon', lv.x + 30, py + 30, lv.z);
+    dr.dragon = { mode: 'orbit', t: 60, ang: 0, shots: 0, hidden: 0 };
+    dr.rival = lv; lv.rival = dr;
+    return true;
+  }
+
+  /** リバイアサンの動き：水の中だけを泳ぐ。水にいる人にはかみつき、岸の人には水しぶきを飛ばす。
+   * 水から 10マス以上はなれて 10秒たつと、あきらめて深い海へ帰る */
+  private tickLeviathan(m: Mob, world: World, px0: number, py0: number, pz0: number, ev: MobEvents) {
+    const L = B.leviathan, dt = 1 / B.ticksPerSecond, st = m.levi!;
+    const rv = m.rival && this.list.includes(m.rival) ? m.rival : undefined;
+    const px = rv ? rv.x : px0, py = rv ? rv.y : py0, pz = rv ? rv.z : pz0;
+    if (m.cooldown > 0) m.cooldown--;
+    if (m.attackAnim > 0) m.attackAnim--;
+    const dist = Math.hypot(px - m.x, pz - m.z);
+    const targetInWater = !rv && isLiquid(world.get(Math.floor(px), Math.floor(py + 0.5), Math.floor(pz)));
+    if (!rv && !targetInWater && dist > L.nearWater) st.away++; else st.away = Math.max(0, st.away - 2);
+    if (st.away > L.loseTicks && st.mode !== 'leave') { st.mode = 'leave'; st.t = 100; }
+    let tx = px, tz = pz;
+    let ty = Math.min(SEA - 0.8, Math.max(py - 0.5, world.surfaceY(Math.floor(m.x), Math.floor(m.z)) + 1.2));
+    if (st.mode === 'leave') {
+      tx = m.x + (m.x - px0); tz = m.z + (m.z - pz0); ty = world.surfaceY(Math.floor(m.x), Math.floor(m.z)) + 1;
+      if (--st.t <= 0) { ev.leviLeft(m); this.remove(m); return; }
+    } else {
+      // かみつき
+      const d3 = Math.hypot(px - m.x, py + 0.8 - (m.y + 0.8), pz - m.z);
+      if (d3 < L.biteReach + (rv ? 2.5 : 0) && m.cooldown === 0) {
+        m.cooldown = 30; m.attackAnim = 8;
+        if (rv) ev.bossHit(m, rv, B.kaiju.biteDamageToMob); else ev.hitPlayer(m, L.bite);
+      }
+      // 水しぶき（岸や空にいる相手へ）
+      if (--st.spout <= 0 && dist < L.spoutRange && !targetInWater) {
+        st.spout = L.spoutGap;
+        const hy = m.y + 1.2, ax = px - m.x, ay = py + 1 - hy, az = pz - m.z, l = Math.hypot(ax, ay, az) || 1;
+        ev.leviSpout(m, m.x, hy, m.z, ax / l, ay / l, az / l);
+        m.attackAnim = 6;
+        ty = SEA - 0.5; // 水面に顔を出す
+      }
+    }
+    const ax = tx - m.x, ay = ty - m.y, az = tz - m.z, l = Math.hypot(ax, az) || 1;
+    m.px = m.x; m.py = m.y; m.pz = m.z;
+    const sp = st.mode === 'leave' ? L.speed * 1.2 : L.speed;
+    m.vx += ((ax / l) * sp - m.vx) * 0.06;
+    m.vz += ((az / l) * sp - m.vz) * 0.06;
+    m.vy = Math.max(-3, Math.min(3, ay * 1.5));
+    const water = (x: number, y: number, z: number) => isLiquid(world.get(Math.floor(x), Math.floor(y + 0.5), Math.floor(z)));
+    const nx = m.x + m.vx * dt, nz = m.z + m.vz * dt, ny = m.y + m.vy * dt;
+    if (water(nx, m.y, m.z)) m.x = nx; else m.vx *= -0.3;
+    if (water(m.x, m.y, nz)) m.z = nz; else m.vz *= -0.3;
+    if (water(m.x, ny, m.z)) m.y = ny;
+    if (Math.hypot(m.vx, m.vz) > 0.3) m.yaw = Math.atan2(-m.vx, -m.vz);
+    // 胴の節：頭の通った道をなぞる
+    st.trail.unshift({ x: m.x, y: m.y, z: m.z });
+    const need = 400;
+    if (st.trail.length > need) st.trail.length = need;
+    m.walk += Math.hypot(m.x - m.px, m.z - m.pz);
+  }
+
   /** トマラゴンを出す（29 の 1章）。めったに出ない。1匹まで。昼も夜も、地上にいるときだけ */
   trySpawnDragon(world: World, px: number, py: number, pz: number, rand: Rand, time: number): boolean {
     const D = B.dragon;
@@ -567,11 +810,14 @@ export class Mobs {
 
   /** トマラゴンの動き：プレイヤーのまわりを回る → 火の玉か急降下 → また回る。
    * 屋根の下や洞窟に10秒隠れるか、遠くまで逃げると、あきらめて飛び去る */
-  private tickDragon(m: Mob, world: World, px: number, py: number, pz: number, rand: Rand, ev: MobEvents) {
+  private tickDragon(m: Mob, world: World, px0: number, py0: number, pz0: number, rand: Rand, ev: MobEvents) {
     const D = B.dragon, dt = 1 / B.ticksPerSecond, st = m.dragon!;
-    const covered = world.surfaceY(Math.floor(px), Math.floor(pz)) > py + 1.5;
+    // 怪獣大決戦：相手がいれば、プレイヤーではなく相手をねらう
+    const rv = m.rival && this.list.includes(m.rival) ? m.rival : undefined;
+    const px = rv ? rv.x : px0, py = rv ? rv.y : py0, pz = rv ? rv.z : pz0;
+    const covered = !rv && world.surfaceY(Math.floor(px), Math.floor(pz)) > py + 1.5;
     st.hidden = covered ? st.hidden + 1 : Math.max(0, st.hidden - 2);
-    const far = Math.hypot(px - m.x, pz - m.z) > D.leaveDist;
+    const far = !rv && Math.hypot(px - m.x, pz - m.z) > D.leaveDist;
     if ((st.hidden > D.loseTicks || far) && st.mode !== 'leave') { st.mode = 'leave'; st.t = 120; }
     let tx: number, ty: number, tz: number;
     if (m.cooldown > 0) m.cooldown--;
@@ -592,7 +838,7 @@ export class Mobs {
       if (st.t <= 0) {
         // 口から、プレイヤーの方へ火の玉
         const hx = m.x - Math.sin(m.yaw) * 3, hz = m.z - Math.cos(m.yaw) * 3, hy = m.y + 1.9;
-        const ax = px - hx, ay = py + 1 - hy, az = pz - hz, l = Math.hypot(ax, ay, az) || 1;
+        const ax = px - hx, ay = py + (rv ? 0.8 : 1) - hy, az = pz - hz, l = Math.hypot(ax, ay, az) || 1;
         ev.dragonFire(m, hx, hy, hz, ax / l, ay / l, az / l);
         m.attackAnim = 6;
         st.shots--; st.t = D.fireGap;
@@ -602,7 +848,7 @@ export class Mobs {
       // 急降下してかみつく
       tx = px; ty = py + 0.5; tz = pz;
       const d = Math.hypot(px - m.x, py + 0.8 - (m.y + 1), pz - m.z);
-      if (d < D.biteReach && m.cooldown === 0) { ev.hitPlayer(m, D.bite); m.cooldown = 30; m.attackAnim = 8; st.t = 0; }
+      if (d < D.biteReach + (rv ? 2 : 0) && m.cooldown === 0) { if (rv) ev.bossHit(m, rv, B.kaiju.biteDamageToMob); else ev.hitPlayer(m, D.bite); m.cooldown = 30; m.attackAnim = 8; st.t = 0; }
       if (st.t <= 0 || covered) { st.mode = 'orbit'; st.t = D.orbitTicks[0] + Math.floor(rand() * (D.orbitTicks[1] - D.orbitTicks[0])); }
     }
     // 目標へ向かって飛ぶ（地面には潜らない）
@@ -613,7 +859,7 @@ export class Mobs {
     m.vy += ((ay / l) * sp - m.vy) * 0.08;
     m.vz += ((az / l) * sp - m.vz) * 0.08;
     m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
-    const ground = world.surfaceY(Math.floor(m.x), Math.floor(m.z)) + 1.5;
+    const ground = Math.max(world.surfaceY(Math.floor(m.x), Math.floor(m.z)), SEA) + 1.5;
     if (m.y < ground) { m.y = ground; m.vy = Math.max(0, m.vy); }
     if (Math.hypot(m.vx, m.vz) > 0.5) m.yaw = Math.atan2(-m.vx, -m.vz);
   }
@@ -674,6 +920,21 @@ export class Mobs {
       if (m.parts.legsA) for (const l of m.parts.legsA) l.rotation.x = sw;
       if (m.parts.legsB) for (const l of m.parts.legsB) l.rotation.x = -sw;
       if (m.parts.tail) m.parts.tail.rotation.y = Math.sin(time * 6 + m.walk) * 0.25;
+      if (m.parts.segs && m.levi) {
+        // 頭の通った道を、節の間かくごとにさかのぼって置く
+        const tr = m.levi.trail, G = B.leviathan.segGap;
+        let k = 0, acc = 0, prev = { x, y, z };
+        m.parts.segs.forEach((sg, i) => {
+          const want = G * (i + 1);
+          while (k < tr.length - 1 && acc < want) { acc += Math.hypot(tr[k + 1].x - tr[k].x, tr[k + 1].z - tr[k].z, tr[k + 1].y - tr[k].y); k++; }
+          const a = tr[k] ?? { x: x + Math.sin(m.yaw) * want, y, z: z + Math.cos(m.yaw) * want };
+          sg.position.set(a.x, a.y + Math.sin(time * 3 + i * 0.8) * 0.15, a.z);
+          const dx = prev.x - a.x, dz = prev.z - a.z;
+          if (Math.hypot(dx, dz) > 0.01) sg.rotation.y = Math.atan2(-dx, -dz);
+          prev = a;
+        });
+      }
+      if (m.parts.wingList) m.parts.wingList.forEach((w, i) => { w.rotation.z = Math.sin(time * 18 + i * Math.PI) * 0.7 * (i % 2 ? -1 : 1); });
       if (m.parts.armL && m.parts.armR) {
         const rest = m.parts.armRest ?? 1.45;
         const hit = m.attackAnim > 0 ? Math.sin((m.attackAnim / 6) * Math.PI) * 0.6 : 0;
@@ -684,7 +945,11 @@ export class Mobs {
       }
       // ダメージを受けたら赤く光る
       const red = m.invuln > 0;
-      for (const mt of m.mats) mt.emissive.setHex(red ? 0x991111 : 0x000000);
+      for (const mt of m.mats) {
+        if (red) mt.emissive.setHex(0x991111);
+        else if (m.parts.glow) mt.emissive.copy(mt.color).multiplyScalar(0.6);
+        else mt.emissive.setHex(0x000000);
+      }
       // ボムキノコ：膨らむほど大きく、白く点滅する
       if (m.kind === 'bomb_mushroom') {
         const s = m.swell / M.bomb_mushroom.fuse;

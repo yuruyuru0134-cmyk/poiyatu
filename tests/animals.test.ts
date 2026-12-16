@@ -5,15 +5,24 @@ import balance from '../src/data/balance.json';
 
 describe('動物のデータ（29 の 2章）', () => {
   it('T-74：全部の動物に体と頭と4本の足があり、出る地形と落とす物が正しい', () => {
-    expect(ANIMALS.length).toBeGreaterThanOrEqual(19);
+    expect(ANIMALS.length).toBeGreaterThanOrEqual(31);
+    expect(ANIMALS.filter((a) => a.move === 'swim').length).toBeGreaterThanOrEqual(8);
+    expect(ANIMALS.filter((a) => a.move === 'fly').length).toBeGreaterThanOrEqual(4);
     for (const a of ANIMALS) {
       expect(a.parts.some((p) => p.r === 'body')).toBe(true);
       expect(a.parts.some((p) => p.r === 'head')).toBe(true);
-      expect(a.parts.filter((p) => p.r === 'leg').length).toBe(4);
-      for (const b of a.biomes) expect(['plains', 'forest', 'beach', 'mountain']).toContain(b);
+      // 歩く動物は足4本、泳ぐ・飛ぶ生き物は足なし（29 の 4章）
+      if (a.move === 'walk' || a.move === 'hop') expect(a.parts.filter((p) => p.r === 'leg').length).toBe(4);
+      if (a.move === 'fly') expect(a.parts.filter((p) => p.r === 'wing').length).toBe(2);
+      for (const b of a.biomes) expect(['plains', 'forest', 'beach', 'mountain', 'ocean', 'cave']).toContain(b);
       for (const d of a.drops) expect(item(d.item), `${a.key} の ${d.item}`).toBeTruthy();
       expect(a.group[0]).toBeLessThanOrEqual(a.group[1]);
     }
+  });
+  it('T-76：リバイアサンは体力300、海竜のうろこを落とす。怪獣大決戦は めったに起きない', () => {
+    expect(balance.leviathan.hp).toBe(300);
+    expect(balance.loot.leviathan[0].item).toBe('kairyu_uroko');
+    expect(balance.kaiju.chance).toBeLessThan(balance.dragon.chance);
   });
   it('T-75：トマラゴンは体力200、落とすのは竜のうろこ', () => {
     expect(balance.dragon.hp).toBe(200);

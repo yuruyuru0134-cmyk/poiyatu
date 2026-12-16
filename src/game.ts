@@ -1042,32 +1042,41 @@ export class Game {
   private killMob(m: Mob) {
     if (!this.mobs.list.includes(m)) return;
     const def = ANIMAL_DEFS[m.kind];
-    this.gainXp(def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0);
+    this.gainXp(def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0);
     const table = def ? def.drops : (B.loot as unknown as Record<string, LootEntry[]>)[m.kind] ?? [];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
-    const col = def ? parseInt(def.parts[0].c.slice(1), 16) : ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48, tomaragon: 0xa8242a } as Record<string, number>)[m.kind] ?? 0xffffff;
+    const col = def ? parseInt(def.parts[0].c.slice(1), 16) : ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48, tomaragon: 0xa8242a, leviathan: 0x1f6f7a } as Record<string, number>)[m.kind] ?? 0xffffff;
     this.effects.poof(m.x, m.y, m.z, col);
     if (m.kind === 'tomaragon') this.hud.toast(t('dragon.beat'), 4000);
+    if (m.kind === 'leviathan') this.hud.toast(t('levi.beat'), 4000);
     this.sfx.mobDeath();
     if (!isAnimal(m.kind)) this.hud.toast(`${MOB_NAMES[m.kind]}をたおした`, 1200);
     this.mobs.remove(m);
   }
 
   /** トマラゴンの火の玉（29 の 1章）：まっすぐ飛び、プレイヤーかブロックに当たると燃え広がる。地形は壊さない */
-  private fireballs: { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; mesh: THREE.Object3D }[] = [];
+  private fireballs: { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; mesh: THREE.Object3D; water?: boolean; from?: Mob }[] = [];
   private tickFireballs() {
     const dt = 1 / B.ticksPerSecond, p = this.player, D = B.dragon;
     for (const f of [...this.fireballs]) {
       f.age++;
+      if (f.water) f.vy -= 9 * dt; // 水しぶきは山なり
       f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt;
       f.mesh.position.set(f.x, f.y, f.z);
       const nearPlayer = Math.hypot(p.x - f.x, p.y + 0.9 - f.y, p.z - f.z) < 1.2;
-      const hitBlock = isSolid(this.world.get(Math.floor(f.x), Math.floor(f.y), Math.floor(f.z)));
-      if (nearPlayer || hitBlock || f.age > 120) {
+      const hitBlock = isSolid(this.world.get(Math.floor(f.x), Math.floor(f.y), Math.floor(f.z))) || (f.water && f.age > 4 && isLiquid(this.world.get(Math.floor(f.x), Math.floor(f.y), Math.floor(f.z))));
+      // 怪獣どうし：撃った者以外の大きな敵に当たる（29 の 6章）
+      const boss = this.mobs.list.find((m) => m !== f.from && (m.kind === 'tomaragon' || m.kind === 'leviathan') && Math.hypot(m.x - f.x, m.y + 1 - f.y, m.z - f.z) < 3.5);
+      if (nearPlayer || hitBlock || boss || f.age > 140) {
         const d = Math.hypot(p.x - f.x, p.y + 0.9 - f.y, p.z - f.z);
-        if (d < D.fireRadius) this.hurtPlayer(Math.max(1, Math.round(D.fireDamage * (1 - d / D.fireRadius * 0.6))), t('dragon.fire'));
-        this.effects.poof(f.x, f.y, f.z, 0xff7a20);
-        this.effects.poof(f.x, f.y + 0.5, f.z, 0xffd24a);
+        const dmg = f.water ? B.leviathan.spout : D.fireDamage;
+        if (d < D.fireRadius) {
+          this.hurtPlayer(Math.max(1, Math.round(dmg * (1 - d / D.fireRadius * 0.6))), f.water ? t('levi.spout') : t('dragon.fire'));
+          if (f.water) { const l = d || 1; p.push(((p.x - f.x) / l) * 6, 4, ((p.z - f.z) / l) * 6); }
+        }
+        if (boss) { if (this.mobs.hurt(boss, B.kaiju.fireDamageToMob, f.x, f.z, 1)) this.killMob(boss); }
+        this.effects.poof(f.x, f.y, f.z, f.water ? 0x4ab8ff : 0xff7a20);
+        this.effects.poof(f.x, f.y + 0.5, f.z, f.water ? 0xffffff : 0xffd24a);
         this.sfx.explosion(0.5, d);
         this.renderer.removeObject(f.mesh);
         this.fireballs.splice(this.fireballs.indexOf(f), 1);
@@ -1131,9 +1140,14 @@ export class Game {
     // 敵はたいまつなどの光の近くには出ない（昼の地上にも出る。22 の 3章・v0.8.1 で変更）
     this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0));
     this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
-    if (this.tickCount % 60 === 0 && this.mobs.trySpawnDragon(this.world, p.x, p.y, p.z, Math.random, this.time)) {
-      this.hud.toast(t('dragon.come'), 3500);
-      this.sfx.explosion(0.6, 40);
+    if (this.tickCount % 60 === 0) {
+      if (this.mobs.trySpawnKaiju(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('kaiju.start'), 4500); this.sfx.explosion(1, 30); }
+      else if (this.mobs.trySpawnDragon(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('dragon.come'), 3500); this.sfx.explosion(0.6, 40); }
+      else if (this.mobs.trySpawnLeviathan(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('levi.come'), 3500); this.sfx.explosion(0.6, 30); }
+      // 水と空の生き物
+      const md = Math.random();
+      if (md < B.animals.mediumShare.water) this.mobs.trySpawnCreature(this.world, p.x, p.y, p.z, Math.random, night, 'water');
+      else if (md < B.animals.mediumShare.water + B.animals.mediumShare.air) this.mobs.trySpawnCreature(this.world, p.x, p.y, p.z, Math.random, night, 'air');
     }
     this.tickFireballs();
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
@@ -1155,14 +1169,20 @@ export class Game {
       },
       vanish: (m) => this.effects.poof(m.x, m.y, m.z, 0x2a1838),
       killed: (m) => this.killMob(m),
-      dragonFire: (m, x, y, z, dx, dy, dz) => this.fireballs.push({ x, y, z, vx: dx * B.dragon.fireSpeed, vy: dy * B.dragon.fireSpeed, vz: dz * B.dragon.fireSpeed, age: 0, mesh: this.renderer.makeFireball() }),
+      dragonFire: (m, x, y, z, dx, dy, dz) => this.fireballs.push({ x, y, z, vx: dx * B.dragon.fireSpeed, vy: dy * B.dragon.fireSpeed, vz: dz * B.dragon.fireSpeed, age: 0, mesh: this.renderer.makeFireball(), from: m }),
       dragonLeft: () => this.hud.toast(t('dragon.left'), 3000),
+      leviSpout: (m, x, y, z, dx, dy, dz) => this.fireballs.push({ x, y, z, vx: dx * 14, vy: dy * 14 + 3, vz: dz * 14, age: 0, mesh: this.renderer.makeFireball(0x4ab8ff, 0xd8f4ff), water: true, from: m }),
+      leviLeft: () => this.hud.toast(t('levi.left'), 3000),
+      bossHit: (from, to, dmg) => { if (this.mobs.hurt(to, dmg, from.x, from.z, 2)) this.killMob(to); },
     }, night);
     // 大きい敵の体力ゲージ（17 の 4章）
     const giant = this.mobs.list.find((m) => m.kind === 'giant' && Math.hypot(m.x - p.x, m.z - p.z) < B.mobs.giant.barDist);
     const dragon = this.mobs.list.find((m) => m.kind === 'tomaragon');
     if (this.tickCount % 5 === 0) {
-      if (dragon) this.hud.renderBoss(MOB_NAMES.tomaragon, dragon.hp / B.dragon.hp);
+      const levi = this.mobs.list.find((m) => m.kind === 'leviathan' && Math.hypot(m.x - p.x, m.z - p.z) < 60);
+      if (dragon && levi && dragon.rival === levi) this.hud.renderBoss(`${MOB_NAMES.tomaragon} ${Math.ceil(dragon.hp)} 対 ${Math.ceil(levi.hp)} ${MOB_NAMES.leviathan}`, dragon.hp / B.dragon.hp);
+      else if (dragon) this.hud.renderBoss(MOB_NAMES.tomaragon, dragon.hp / B.dragon.hp);
+      else if (levi) this.hud.renderBoss(MOB_NAMES.leviathan, levi.hp / B.leviathan.hp);
       else this.hud.renderBoss(giant ? MOB_NAMES.giant : null, giant ? giant.hp / B.mobs.giant.hp : 0);
     }
     // 矢（17 の 6章）
