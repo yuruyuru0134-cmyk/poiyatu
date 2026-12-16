@@ -22,8 +22,16 @@
     <div id="flash"></div>
 
     <section id="title" class="screen">
+      <!-- 背景：ゲームの中の風景（24 の 1章） -->
+      <div class="title-bg" style="background-image: url(./title/scenery.jpg)" aria-hidden="true"></div>
       <h1 data-t="app.title"></h1>
       <p class="sub" data-t="app.subtitle"></p>
+      <!-- タイトルの動画（24 の 2章）：ゲームの中で撮った、敵に追われて逃げる場面 -->
+      <figure class="title-movie" aria-hidden="true">
+        <video autoplay muted loop playsinline preload="auto" poster="./title/chase-poster.jpg">
+          <source src="./title/chase.mp4" type="video/mp4" />
+        </video>
+      </figure>
       <div id="worlds"></div>
       <div class="row modes" id="modes">
         <button class="btn small on" data-mode="survival" data-t="title.mode.survival"></button>
