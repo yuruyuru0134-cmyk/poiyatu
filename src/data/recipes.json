@@ -653,5 +653,31 @@
       "item": "cooked_bird",
       "count": 1
     }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "bone"
+    ],
+    "result": {
+      "item": "bone_meal",
+      "count": 3
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "B",
+      "B",
+      "S"
+    ],
+    "keys": {
+      "B": "bone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "bone_club",
+      "count": 1
+    }
   }
 ]

@@ -394,5 +394,31 @@
     "key": "cooking_kit",
     "name": "調理キット",
     "maxStack": 1
+  },
+  {
+    "key": "bone",
+    "name": "骨",
+    "maxStack": 64
+  },
+  {
+    "key": "bone_meal",
+    "name": "骨粉",
+    "maxStack": 64
+  },
+  {
+    "key": "bone_club",
+    "name": "骨のこん棒",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "stone",
+      "speed": 1,
+      "durability": 100
+    },
+    "weapon": {
+      "damage": 5,
+      "sweep": 2,
+      "sweepRadius": 1.5
+    }
   }
 ]

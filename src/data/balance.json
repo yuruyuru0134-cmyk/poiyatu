@@ -148,6 +148,12 @@
     ],
     "zombie": [
       {
+        "item": "bone",
+        "min": 1,
+        "max": 2,
+        "chance": 0.6
+      },
+      {
         "item": "coal",
         "min": 1,
         "max": 2,
@@ -208,6 +214,12 @@
         "min": 1,
         "max": 1,
         "chance": 0.3
+      },
+      {
+        "item": "bone",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
       }
     ],
     "giant": [
@@ -242,6 +254,12 @@
         "min": 1,
         "max": 3,
         "chance": 1
+      },
+      {
+        "item": "bone",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
       }
     ],
     "chicken": [
@@ -250,6 +268,12 @@
         "min": 1,
         "max": 1,
         "chance": 1
+      },
+      {
+        "item": "bone",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
       }
     ]
   },
@@ -579,5 +603,19 @@
     "drops": 700,
     "dropSpeed": 22,
     "area": 14
+  },
+  "bone": {
+    "_note": "25 の 1章",
+    "damage": 3,
+    "speed": 22,
+    "lift": 1.0,
+    "gravity": 14,
+    "knockback": 0.8,
+    "cooldownTicks": 8,
+    "recoverOnHit": 0.5,
+    "mealStages": [
+      2,
+      5
+    ]
   }
 }

@@ -1,20 +1,36 @@
-// 弓の矢（17 の 6章）。重力で少し落ちながら飛び、敵に当たれば消え、ブロックに当たれば刺さって少しあとで消える
+// 弓の矢（17 の 6章）と、投げた骨（25 の 1章）。重力で落ちながら飛び、敵に当たれば消える。
+// 矢はブロックに刺さって少しあとで消え、骨は地面に落ちて拾える物になる
 import * as THREE from 'three';
 import { B } from '../core/balance';
 import type { World } from '../world/world';
 import type { Mob, Mobs } from './mobs';
 
-interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group }
+export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone'; damage: number; gravity: number }
 
 export class Arrows {
   list: Arrow[] = [];
   private mat = new THREE.MeshLambertMaterial({ color: 0x8d6639 });
   private tip = new THREE.MeshLambertMaterial({ color: 0xd6d6dc });
   private feather = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 });
+  private boneMat = new THREE.MeshLambertMaterial({ color: 0xeee6d2 });
 
   constructor(private scene: THREE.Scene) {}
 
-  shoot(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number) {
+  /** 骨を投げる（25 の 1章）：くるくる回りながら山なりに飛ぶ */
+  throwBone(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage: number) {
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.42), this.boneMat);
+    g.add(shaft);
+    for (const z0 of [-0.22, 0.22]) for (const x0 of [-0.05, 0.05]) {
+      const knob = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), this.boneMat);
+      knob.position.set(x0, 0, z0);
+      g.add(knob);
+    }
+    this.scene.add(g);
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed + B.bone.lift, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'bone', damage, gravity: B.bone.gravity });
+  }
+
+  shoot(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage = 6) {
     const g = new THREE.Group();
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.7), this.mat);
     const tip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.12), this.tip);
@@ -23,7 +39,7 @@ export class Arrows {
     fe.position.z = 0.3;
     g.add(shaft, tip, fe);
     this.scene.add(g);
-    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g });
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'arrow', damage, gravity: B.arrow.gravity });
   }
 
   private remove(a: Arrow) {
@@ -33,13 +49,13 @@ export class Arrows {
   }
 
   /** 1ティック分。当たった敵を hit で知らせる */
-  tick(world: World, mobs: Mobs, hit: (m: Mob, a: { vx: number; vz: number }) => void) {
+  tick(world: World, mobs: Mobs, hit: (m: Mob, a: Arrow) => void, land: (a: Arrow) => void = () => {}) {
     const dt = 1 / B.ticksPerSecond;
     for (const a of [...this.list]) {
       a.age++;
       if (a.stuck) { if (++a.stuck > B.arrow.stuckTicks) this.remove(a); continue; }
       if (a.age > B.arrow.maxTicks) { this.remove(a); continue; }
-      a.vy -= B.arrow.gravity * dt;
+      a.vy -= a.gravity * dt;
       const len = Math.hypot(a.vx, a.vy, a.vz) * dt;
       const dx = (a.vx * dt) / len, dy = (a.vy * dt) / len, dz = (a.vz * dt) / len;
       const m = mobs.pick(a.x, a.y, a.z, dx, dy, dz, len);
@@ -47,10 +63,13 @@ export class Arrows {
       if (m && (!b || m.dist < b.dist)) { hit(m.mob, a); this.remove(a); continue; }
       if (b) {
         a.x += dx * b.dist; a.y += dy * b.dist; a.z += dz * b.dist;
+        // 骨は刺さらずに落ちて、拾える物になる
+        if (a.kind === 'bone') { land({ ...a, x: a.x - dx * 0.3, y: a.y - dy * 0.3 + 0.2, z: a.z - dz * 0.3 }); this.remove(a); continue; }
         a.stuck = 1;
       } else { a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; }
       a.mesh.position.set(a.x, a.y, a.z);
-      a.mesh.lookAt(a.x - a.vx, a.y - a.vy, a.z - a.vz);
+      if (a.kind === 'bone') { a.mesh.rotation.y = Math.atan2(a.vx, a.vz); a.mesh.rotation.x = a.age * 0.9; }
+      else a.mesh.lookAt(a.x - a.vx, a.y - a.vy, a.z - a.vz);
     }
   }
 }

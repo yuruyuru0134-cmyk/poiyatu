@@ -646,6 +646,19 @@ export class Game {
       this.wearTool(1);
       return;
     }
+    // 骨粉：作物にかけると一気に育つ（25 の 2章。本家と同じく 2〜5 段階）
+    if (def?.key === 'bone_meal') {
+      const cur = target?.crop;
+      if (cur === undefined || cur >= 7) { this.hud.toast(t('bonemeal.hint'), 1800); return; }
+      const [lo, hi] = B.bone.mealStages;
+      const n = Math.min(7, cur + lo + Math.floor(Math.random() * (hi - lo + 1)));
+      this.world.set(hit.x, hit.y, hit.z, blockId(`wheat_${n}`));
+      // 植えた時間を、育った分だけ前にずらす（このあとも普通に育つ）
+      this.crops.set(bkey, this.time - n * B.farm.growTicks);
+      this.effects.blockBreak(blockId('tall_grass'), hit.x, hit.y, hit.z);
+      this.useOne();
+      return;
+    }
     // 種：畑の上に植える
     if (def?.plant) {
       if (hit.id === FARMLAND && hit.ny === 1 && this.world.get(hit.x, hit.y + 1, hit.z) === AIR) {
@@ -908,6 +921,19 @@ export class Game {
   /** 弓を持っているなら、画面の点の方向へ矢を撃つ（17 の 6章）。撃とうとしたら true */
   private tryShoot(sx: number, sy: number): boolean {
     const key = this.heldKey();
+    // 骨を持ってタップ → 投げる（25 の 1章）。ブロックや敵を狙ったところへ山なりに飛ぶ
+    if (key === 'bone') {
+      if (this.bowCooldown > 0) return true;
+      this.bowCooldown = B.bone.cooldownTicks;
+      const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+      this.raycaster.setFromCamera(ndc, this.renderer.camera);
+      const d = this.raycaster.ray.direction;
+      const p = this.player;
+      this.arrows.throwBone(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, B.bone.speed, B.bone.damage);
+      this.swing = 0.01;
+      this.useOne();
+      return true;
+    }
     const w = key ? item(key)?.weapon : undefined;
     if (!w?.arrow) return false;
     if (this.bowCooldown > 0) return true;
@@ -916,7 +942,7 @@ export class Game {
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction;
     const p = this.player;
-    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30);
+    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, w.arrow);
     this.swing = 0.01;
     this.sfx.hit();
     this.wearTool(1);
@@ -1049,7 +1075,12 @@ export class Game {
       if (m.invuln > 0) return;
       this.sfx.hit();
       const l = Math.hypot(a.vx, a.vz) || 1;
-      if (this.mobs.hurt(m, (item('bow')?.weapon?.arrow ?? 6), m.x - a.vx / l, m.z - a.vz / l, B.mobs.knockback * 0.6)) this.killMob(m);
+      if (this.mobs.hurt(m, a.damage, m.x - a.vx / l, m.z - a.vz / l, B.mobs.knockback * (a.kind === 'bone' ? B.bone.knockback : 0.6))) this.killMob(m);
+      // 当たった骨は、その場に落ちる（拾えば何度でも投げられる）
+      if (a.kind === 'bone' && Math.random() < B.bone.recoverOnHit) this.entities.dropItem('bone', 1, m.x, m.y + 1, m.z, 0.3);
+    }, (a) => {
+      // 外れた骨は地面に落ちて、拾える物になる
+      if (a.kind === 'bone') this.entities.dropItem('bone', 1, a.x, a.y, a.z, 0.2);
     });
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
     // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）

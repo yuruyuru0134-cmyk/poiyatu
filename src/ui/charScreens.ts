@@ -114,7 +114,8 @@ export function confirmDialogInfo(text: string): Promise<void> {
 let preview: { gl: THREE.WebGLRenderer; scene: THREE.Scene; cam: THREE.PerspectiveCamera; raf: number } | null = null;
 
 /** キャラを作る・直す（S-18）。保存したら resolve、戻ったら null */
-export function editCharacter(base: CharacterDef | null, canCancel: boolean): Promise<CharacterDef | null> {
+/** keepInList＝false なら、共通のキャラ一覧には入れない（世界ごとのキャラ。14 の 4章 v0.8.3） */
+export function editCharacter(base: CharacterDef | null, canCancel: boolean, keepInList = true): Promise<CharacterDef | null> {
   const el = $('charedit');
   el.hidden = false;
   let c: CharacterDef = base ? { ...base } : defaultCharacter();
@@ -204,9 +205,23 @@ export function editCharacter(base: CharacterDef | null, canCancel: boolean): Pr
     cancel.onclick = () => close(null);
     (el.querySelector('[data-act="save"]') as HTMLButtonElement).onclick = () => {
       c = { ...c, name: cleanName(name.value) };
-      if (!saveCharacter(c)) { $('charmsg').textContent = `保存できるのは ${B.character.maxSaved} 体までです`; return; }
-      setLastCharacter(c.id);
+      if (keepInList) {
+        if (!saveCharacter(c)) { $('charmsg').textContent = `保存できるのは ${B.character.maxSaved} 体までです`; return; }
+        setLastCharacter(c.id);
+      }
       close(c);
     };
   });
+}
+
+/** 世界ごとのキャラ（14 の 4章 v0.8.3）：その世界に保存したキャラがあれば、それで遊ぶ。
+ * なければ作る（前の版で作ったキャラがあれば、それを下書きにする）。キャラは世界の保存データに入り、ほかの世界では使わない */
+export async function characterForWorld(saved: CharacterDef | undefined): Promise<CharacterDef | null> {
+  if (saved) return saved;
+  const legacy = loadCharacters();
+  const last = lastCharacterId();
+  const base = legacy.find((c) => c.id === last) ?? legacy[0] ?? null;
+  // 新しい id にして、ほかの世界のキャラとは別物にする
+  const draft = base ? { ...base, id: `c_${Date.now().toString(36)}` } : null;
+  return editCharacter(draft, true, false);
 }

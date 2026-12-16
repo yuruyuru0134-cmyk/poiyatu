@@ -43,6 +43,7 @@
       </div>
       <button id="btn-import" class="btn small" data-t="title.import"></button>
       <input id="import-file" type="file" accept=".poiworld,.json,application/gzip,application/json" hidden />
+      <p class="note" id="fs-hint" hidden></p>
       <p class="note">素材はすべてオリジナル。Mojang・Microsoft とは関係のない個人制作です。</p>
     </section>
 
@@ -59,12 +60,13 @@
       <div class="editwrap">
         <canvas id="preview"></canvas>
         <div class="form">
+          <p class="tip">このキャラは、この世界だけで使います</p>
           <label>名前 <input id="cname" maxlength="12" autocomplete="off" /></label>
           <div id="opts"></div>
           <div class="row">
             <button class="btn small" data-act="random">おまかせ</button>
             <button class="btn small" data-act="cancel">戻る</button>
-            <button class="btn small go" data-act="save">保存して遊ぶ</button>
+            <button class="btn small go" data-act="save">この世界で遊ぶ</button>
           </div>
           <p class="msg" id="charmsg"></p>
         </div>
@@ -128,6 +130,7 @@
     <section id="pause" class="screen dim" hidden>
       <button class="btn" data-act="resume" data-t="pause.resume"></button>
       <button class="btn" data-act="control"></button>
+      <button class="btn" data-act="fullscreen"></button>
       <button class="btn" data-act="help" data-t="pause.help"></button>
       <p class="help" data-t="help.body" hidden></p>
       <button class="btn" data-act="export" data-t="pause.export"></button>

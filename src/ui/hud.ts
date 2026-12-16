@@ -1,6 +1,7 @@
 // 画面の表示（HUD・ポーズ・拾った物の一覧）。文言は ja.json から（03 UI設計書）
 import { block, blockId, item } from '../core/registry';
 import { t } from '../core/i18n';
+import { fullscreenSupported, fullscreenWanted, setFullscreenWanted } from './fullscreen';
 import { tileDataURL } from '../render/atlas';
 import { toolIconURL } from './icons';
 import type { Game } from '../game';
@@ -62,6 +63,11 @@ export class Hud {
       ctlLabel();
     });
     ctlLabel();
+    // 全画面の切りかえ（26 章）
+    const fs = this.pauseEl.querySelector('[data-act="fullscreen"]') as HTMLButtonElement;
+    const fsLabel = () => { fs.textContent = !fullscreenSupported() ? t('fs.unsupported') : fullscreenWanted() ? t('fs.on') : t('fs.off'); fs.disabled = !fullscreenSupported(); };
+    fs.addEventListener('click', (e) => { e.stopPropagation(); setFullscreenWanted(!fullscreenWanted()); fsLabel(); });
+    fsLabel();
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
     // 保存して終了：保存できたらタイトルに戻る（04 の 5章）
     this.pauseEl.querySelector('[data-act="quit"]')!.addEventListener('click', async () => {

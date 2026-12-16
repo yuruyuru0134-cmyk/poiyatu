@@ -1,10 +1,14 @@
 import './style.css';
 import { t } from './core/i18n';
 import { Game } from './game';
-import { chooseCharacter, confirmDialog, confirmDialogInfo } from './ui/charScreens';
+import { characterForWorld, confirmDialog, confirmDialogInfo } from './ui/charScreens';
 import { Sfx } from './audio/sfx';
 import { FORMAT_VERSION, decodeFile, newWorldId, versionCheck, type PlayerSave, type WorldInfo } from './save/saveData';
 import { askPersist, deleteWorld, listWorlds, loadWorld, saveWorld, store } from './save/store';
+import { initFullscreen } from './ui/fullscreen';
+
+// 全画面表示：最初のタップから（26 章）
+initFullscreen();
 
 const sfx = new Sfx();
 
@@ -28,9 +32,10 @@ async function play(info: WorldInfo, saved: { player: PlayerSave | null; chunks:
   sfx.start();
   askPersist();
   title.hidden = true;
-  // キャラを選ぶ（なければ作る）→ 遊ぶ（14 の 4章）
-  const character = await chooseCharacter();
+  // キャラ：世界ごと（14 の 4章 v0.8.3）。その世界のキャラがなければ作る → 世界の保存データに入れる
+  const character = await characterForWorld(info.character);
   if (!character) { title.hidden = false; return; }
+  info.character = character;
   loading.hidden = false;
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, info, character, saved);
   game.sfx = sfx;

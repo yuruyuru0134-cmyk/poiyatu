@@ -1,3 +1,4 @@
+import type { CharacterDef } from '../entity/character';
 // 保存データの形（08 データ仕様書 5章）。画面や IndexedDB と切り離して、テストできるようにしている
 import type { Slot } from '../ui/hud';
 
@@ -24,6 +25,8 @@ export interface WorldInfo {
   crops?: Record<string, number>;
   /** 天気（23 の 4章） */
   weather?: { raining: boolean; left: number };
+  /** この世界のキャラ（14 の 4章 v0.8.3）。ほかの世界では使わない */
+  character?: CharacterDef;
 }
 
 export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }
