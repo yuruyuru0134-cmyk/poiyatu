@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.8（食べ物・明かり・防具・雨）",
+  "app.subtitle": "試作版 v0.8.1（食べ物・明かり・防具・雨）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -48,5 +48,7 @@
   "armor.full": "持ち物がいっぱいで外せない",
   "armor.broke": "{name}が壊れた",
   "inv.armor": "防具（タップで外す）",
-  "hud.armor": "守り {n}"
+  "hud.armor": "守り {n}",
+  "inv.withTool": "（{name}が要る・なくならない）",
+  "food.full": "おなかはいっぱい（満腹度が減ると食べられる）"
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Health } from '../src/gameplay/health';
 import { item, block, blockId } from '../src/core/registry';
-import { canCraft, smeltOf, CRAFT_RECIPES } from '../src/gameplay/crafting';
+import { canCraft, craft, smeltOf, CRAFT_RECIPES } from '../src/gameplay/crafting';
 
 describe('食べ物と満腹度（21 の 1章）', () => {
   it('T-58：疲れ 4 で隠し満腹度→満腹度の順に 1 減る', () => {
@@ -52,5 +52,21 @@ describe('畑と作物（21 の 3章）', () => {
     expect(canCraft([{ key: 'wheat', count: 3 }] as never, CRAFT_RECIPES.find((r) => r.result.item === 'bread')!)).toBe(true);
     expect(smeltOf('raw_moko')?.result.item).toBe('cooked_moko');
     expect(smeltOf('raw_bird')?.result.item).toBe('cooked_bird');
+  });
+});
+
+describe('調理キット（21 の 4章）', () => {
+  const kitRecipe = CRAFT_RECIPES.find((r) => r.result.item === 'cooked_moko' && r.tool === 'cooking_kit')!;
+  it('T-68：調理キットを持っていれば生肉を焼ける。キットはなくならない', () => {
+    expect(canCraft([{ key: 'raw_moko', count: 1 }] as never, kitRecipe)).toBe(false);
+    const slots = [{ key: 'raw_moko', count: 2 }, { key: 'cooking_kit', count: 1 }, { key: '', count: 0 }];
+    expect(canCraft(slots as never, kitRecipe)).toBe(true);
+    craft(slots as never, kitRecipe);
+    expect(slots.find((s) => s.key === 'cooking_kit')?.count).toBe(1);
+    expect(slots.find((s) => s.key === 'cooked_moko')?.count).toBe(1);
+  });
+  it('生肉はそのまま食べ物', () => {
+    expect(item('raw_moko')!.food!.hunger).toBe(3);
+    expect(item('raw_bird')!.food!.hunger).toBe(2);
   });
 });

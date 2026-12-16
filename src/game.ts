@@ -355,7 +355,7 @@ export class Game {
   eat(key: string) {
     const f = item(key)?.food;
     if (!f) return;
-    if (this.creative || this.health.food >= 20) { this.hud.toast('おなかはいっぱい', 1200); return; }
+    if (this.creative || this.health.food >= 20) { this.hud.toast(t('food.full'), 1600); return; }
     this.health.eat(f.hunger, f.saturation);
     this.useOne();
     this.sfx.place();
@@ -589,7 +589,11 @@ export class Game {
     // 防具を持ってタップ → 身に着ける（23 の 3章）
     const held = this.heldKey();
     if (held && item(held)?.armor && !this.creative) { this.equipArmor(this.slots, this.selected); return; }
+    // 食べ物を持ってタップ → どこをタップしても食べる（空でもよい。生肉もそのまま食べられる。21 の 1章）
     const hit = this.pick(sx, sy);
+    // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
+    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === BED || !!block(hit.id)?.door);
+    if (held && item(held)?.food && !interactive) { this.eat(held); return; }
     if (!hit) return;
     this.swing = 0.01;
     const key = this.heldKey();
@@ -1013,7 +1017,8 @@ export class Game {
     if (before !== this.health.hp || this.tickCount % 2 === 0) this.hud.renderStatus(); // 変わっていなければ描き直さない（hud 側で判定）
     // 敵（16 の 3〜4章）
     const night = isNight(this.time);
-    this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, daylight(this.time)));
+    // 敵はたいまつなどの光の近くには出ない（昼の地上にも出る。22 の 3章・v0.8.1 で変更）
+    this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0));
     this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {

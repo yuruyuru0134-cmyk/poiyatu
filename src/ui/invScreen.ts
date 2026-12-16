@@ -143,7 +143,7 @@ export class InvScreen {
       const b = document.createElement('button');
       b.className = 'recipe' + (usable ? '' : ' off');
       const name = item(r.result.item)?.name ?? r.result.item;
-      const mats = [...needs(r)].map(([k, n]) => `${item(k)?.name ?? k}×${n}`).join('・');
+      const mats = [...needs(r)].map(([k, n]) => `${item(k)?.name ?? k}×${n}`).join('・') + (r.tool ? t('inv.withTool', { name: item(r.tool)?.name ?? r.tool }) : '');
       b.innerHTML = `<img alt=""><span class="rn"></span><span class="rm"></span>`;
       (b.querySelector('img') as HTMLImageElement).src = this.hud.icon(r.result.item);
       b.querySelector('.rn')!.textContent = `${name}${r.result.count > 1 ? ' ×' + r.result.count : ''}`;

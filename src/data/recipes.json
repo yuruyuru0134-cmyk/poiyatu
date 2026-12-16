@@ -618,5 +618,40 @@
       "item": "iron_boots",
       "count": 1
     }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot",
+      "cobblestone",
+      "cobblestone",
+      "stick"
+    ],
+    "result": {
+      "item": "cooking_kit",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_moko"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_moko",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_bird"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_bird",
+      "count": 1
+    }
   }
 ]

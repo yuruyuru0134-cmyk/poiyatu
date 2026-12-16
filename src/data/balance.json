@@ -267,8 +267,8 @@
   "mobs": {
     "_note": "16 の 3〜5章",
     "spawnIntervalTicks": 40,
-    "spawnChance": 0.35,
-    "minDist": 24,
+    "spawnChance": 0.5,
+    "minDist": 20,
     "maxDist": 44,
     "maxHostile": 12,
     "despawnDist": 64,
@@ -341,7 +341,8 @@
       "minDist": 30,
       "barDist": 48
     },
-    "maxSpawnLight": 7
+    "maxSpawnLight": 7,
+    "caveShare": 0.3
   },
   "save": {
     "_note": "04 の 5章",

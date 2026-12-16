@@ -389,5 +389,10 @@
       "points": 2,
       "durability": 195
     }
+  },
+  {
+    "key": "cooking_kit",
+    "name": "調理キット",
+    "maxStack": 1
   }
 ]

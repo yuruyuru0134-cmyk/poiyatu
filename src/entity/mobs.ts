@@ -266,7 +266,7 @@ export class Mobs {
       let y = world.surfaceY(x, z);
       if (y <= 0) continue; // まだ読み込んでいない所
       // 半分は地下（洞窟）の暗い空き地を探す（22 の 3章）。巨人とカゲノコは地上だけ
-      if (kind !== 'giant' && kind !== 'shadow' && rand() < 0.5) {
+      if (kind !== 'giant' && kind !== 'shadow' && rand() < M.caveShare) {
         let yy = 5 + Math.floor(rand() * Math.max(1, y - 8)), found = -1;
         for (let k = 0; k < 24 && yy > 1; k++, yy--) if (isSolid(world.get(x, yy, z)) && world.get(x, yy + 1, z) === 0 && world.get(x, yy + 2, z) === 0) { found = yy; break; }
         if (found < 0) continue;

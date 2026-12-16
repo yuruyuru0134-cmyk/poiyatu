@@ -12,6 +12,8 @@ export interface Recipe {
   input?: string;
   result: { item: string; count: number };
   time?: number;
+  /** 持っていれば使える道具（なくならない）。調理キットなど（21 の 4章） */
+  tool?: string;
 }
 
 export const RECIPES = recipesData as Recipe[];
@@ -42,6 +44,7 @@ export function fitsSmall(r: Recipe): boolean {
 /** 材料が足りているか */
 export function canCraft(slots: Slot[], r: Recipe): boolean {
   for (const [k, n] of needs(r)) if (countOf(slots, k) < n) return false;
+  if (r.tool && countOf(slots, r.tool) < 1) return false;
   return true;
 }
 
