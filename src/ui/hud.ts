@@ -59,6 +59,9 @@ export class Hud {
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
     document.getElementById('btn-inv')!.addEventListener('click', () => this.toggleInventory());
     document.getElementById('btn-view')!.addEventListener('click', () => this.game.toggleView());
+    // タッチの操作部品の上では click が来ないので、押した瞬間（pointerdown）で回す
+    document.getElementById('btn-turn-l')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.turn(1); });
+    document.getElementById('btn-turn-r')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.turn(-1); });
     const ctl = this.pauseEl.querySelector('[data-act="control"]') as HTMLElement;
     const ctlLabel = () => { ctl.textContent = `操作方式：${this.game.settings.control === 'tap' ? 'タップで操作' : '十字線＋ボタン'}`; };
     ctl.addEventListener('click', () => {

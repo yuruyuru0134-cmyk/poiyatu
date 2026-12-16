@@ -377,3 +377,13 @@ body.sprinting #hud::before { content: ''; position: fixed; inset: 0; pointer-ev
 .enchant .recipe .rn { white-space: nowrap; font-size: 14px; }
 .enchant .recipe .rm { white-space: nowrap; }
 .enchant .ihead { text-align: left; }
+
+/* 90度旋回ボタン（10 の 4.4）：ジャンプの上に2つ並べる */
+.pad.turn { position: absolute; display: flex; align-items: center; justify-content: center; width: calc(var(--u) * 0.95); height: calc(var(--u) * 0.8); font-size: 20px; line-height: 1; flex-direction: column; gap: 1px;
+  bottom: calc(30px + var(--safe-b) + var(--u) * 1.5); color: #e8fbff; }
+.pad.turn small { font-size: 9px; opacity: .8; }
+.pad.turn.tr { right: calc(18px + var(--safe-r)); }
+.pad.turn.tl { right: calc(24px + var(--safe-r) + var(--u) * 0.95); }
+.pad.turn:active, .pad.turn.on { background: rgba(72,229,255,.35); }
+/* 十字線方式では［置く］［壊す］と重ならないよう上へ */
+body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); }

@@ -593,6 +593,13 @@ export class Game {
     return s && s.count > 0 && !s.broken ? s.key : null;
   }
 
+  /** 90度旋回（10 の 4.4）：sign＝1 で左、-1 で右。0.16秒でなめらかに回る */
+  private turnLeft = 0;
+  turn(sign: 1 | -1) {
+    if (this.paused || this.dead) return;
+    this.turnLeft += sign * Math.PI / 2;
+  }
+
   private look(dx: number, dy: number) {
     const k = (B.touch.lookDegPerPx * Math.PI) / 180;
     this.player.yaw -= dx * k;
@@ -1217,6 +1224,13 @@ export class Game {
   }
 
   private updateCamera(dt: number) {
+    // 旋回の途中なら、残りの角度を少しずつ回す
+    if (this.turnLeft !== 0) {
+      const step = (Math.PI / 2) * (dt * 1000 / B.touch.turnMs);
+      const d = Math.sign(this.turnLeft) * Math.min(Math.abs(this.turnLeft), step);
+      this.player.yaw += d;
+      this.turnLeft -= d;
+    }
     const cam = this.renderer.camera;
     const p = this.player;
     const [sx, sy] = this.effects.shakeOffset(dt);

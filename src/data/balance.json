@@ -40,7 +40,8 @@
     "lookDegPerPx": 0.15,
     "doubleTapMs": 300,
     "restMs": 350,
-    "restMovePx": 3
+    "restMovePx": 3,
+    "turnMs": 160
   },
   "explosion": {
     "rayGrid": 16,

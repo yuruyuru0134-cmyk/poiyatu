@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.9.2（指で押さえた所を壊す・攻撃）",
+  "app.subtitle": "試作版 v0.9.3（90度旋回・指で押さえた所を攻撃）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
