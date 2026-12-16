@@ -633,5 +633,27 @@
     "everyLevels": 5,
     "hpPerStep": 2,
     "maxHp": 40
+  },
+  "graphics": {
+    "_note": "28 章。画質ごとの設定",
+    "default": "mid",
+    "low": {
+      "texScale": 1,
+      "smooth": false,
+      "renderDistance": 3,
+      "maxPixelRatio": 1.0
+    },
+    "mid": {
+      "texScale": 2,
+      "smooth": true,
+      "renderDistance": 4,
+      "maxPixelRatio": 1.5
+    },
+    "high": {
+      "texScale": 2,
+      "smooth": true,
+      "renderDistance": 6,
+      "maxPixelRatio": 2.0
+    }
   }
 }

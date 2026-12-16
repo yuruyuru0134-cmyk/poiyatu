@@ -5,6 +5,7 @@ import { B, CHUNK } from '../core/balance';
 import { chunkKey } from '../world/chunk';
 import type { World } from '../world/world';
 import { buildAtlasCanvas, tileIndex, tileUV } from './atlas';
+import { QUALITY } from './quality';
 import { buildChunkMesh, type MeshData } from './mesher';
 
 const BASE_UV = new THREE.BoxGeometry(1, 1, 1).attributes.uv as THREE.BufferAttribute;
@@ -37,11 +38,11 @@ export class Renderer {
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, QUALITY.maxPixelRatio);
     this.renderer.setPixelRatio(this.pixelRatio);
     const sky = new THREE.Color('#8cc4ff');
     this.scene.background = sky;
-    this.scene.fog = new THREE.Fog(sky, CHUNK * (B.world.renderDistance - 1.5), CHUNK * (B.world.renderDistance + 0.2));
+    this.scene.fog = new THREE.Fog(sky, CHUNK * (QUALITY.renderDistance - 1.5), CHUNK * (QUALITY.renderDistance + 0.2));
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 400);
     this.camera.rotation.order = 'YXZ';
     // キャラ用の光（地形は頂点の色で明るさを付けているので、光の影響を受けない）

@@ -2,6 +2,7 @@
 import { block, blockId, item } from '../core/registry';
 import { t } from '../core/i18n';
 import { fullscreenSupported, fullscreenWanted, setFullscreenWanted } from './fullscreen';
+import { nextQuality, setNextQuality, type QualityName } from '../render/quality';
 import { tileDataURL } from '../render/atlas';
 import { toolIconURL } from './icons';
 import type { Game } from '../game';
@@ -70,6 +71,17 @@ export class Hud {
     const fsLabel = () => { fs.textContent = !fullscreenSupported() ? t('fs.unsupported') : fullscreenWanted() ? t('fs.on') : t('fs.off'); fs.disabled = !fullscreenSupported(); };
     fs.addEventListener('click', (e) => { e.stopPropagation(); setFullscreenWanted(!fullscreenWanted()); fsLabel(); });
     fsLabel();
+    // 画質（28 章）：低→中→高 の順に切りかえ。次に世界を開いたときから
+    const q = this.pauseEl.querySelector('[data-act="quality"]') as HTMLButtonElement;
+    const qLabel = () => { q.textContent = t('gfx.label', { q: t(`gfx.${nextQuality()}`) }); };
+    q.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const order: QualityName[] = ['low', 'mid', 'high'];
+      setNextQuality(order[(order.indexOf(nextQuality()) + 1) % 3]);
+      qLabel();
+      this.toast(t('gfx.next'), 2200);
+    });
+    qLabel();
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
     // 保存して終了：保存できたらタイトルに戻る（04 の 5章）
     this.pauseEl.querySelector('[data-act="quit"]')!.addEventListener('click', async () => {

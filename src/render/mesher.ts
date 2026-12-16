@@ -5,6 +5,7 @@ import { AIR, allBlocks, block, isLiquid, liquidHeight } from '../core/registry'
 import { tileIndex, tileUV } from './atlas';
 import type { World } from '../world/world';
 import { computeLight } from '../world/light';
+import { QUALITY } from './quality';
 
 export interface MeshData {
   positions: Float32Array;
@@ -108,6 +109,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
             buf.uv.push(uv[0] ? u1 : u0, uv[1] ? v1 : v0);
             // 角の影：その角に接する3つのマスを調べる
             let ao = 3;
+            let vls = ls, vlb = lb;
             if (!def.transparent) {
               const a = f.n.map((v, i) => (v !== 0 ? 0 : c[i] === 1 ? 1 : -1));
               const ax = [0, 1, 2].filter((i) => f.n[i] === 0);
@@ -122,11 +124,20 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
               const o2 = occ(s2[0], s2[1], s2[2]);
               const o3 = occ(cr[0], cr[1], cr[2]);
               ao = o1 && o2 ? 0 : 3 - (o1 + o2 + o3);
+              // なめらかな明るさ（28 の 1章）：角に接する空きマスの明るさの平均
+              if (QUALITY.smooth) {
+                let ss = ls, sb = lb, n = 1;
+                const add = (p: number[]) => { const [a1, a2] = L.at(p[0], p[1], p[2]); ss += a1; sb += a2; n++; };
+                if (!o1) add(s1);
+                if (!o2) add(s2);
+                if (!o3 && !(o1 && o2)) add(cr);
+                vls = ss / n; vlb = sb / n;
+              }
             }
             aos.push(ao);
             const l = f.shade * (0.55 + 0.15 * ao);
             buf.col.push(l, l, l);
-            buf.lt.push(ls / 15, lb / 15);
+            buf.lt.push(vls / 15, vlb / 15);
           }
           // 影の向きで四角の分け方を変えると、すじが出にくい
           if (aos[0] + aos[2] > aos[1] + aos[3]) buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);

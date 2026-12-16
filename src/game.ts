@@ -5,6 +5,7 @@ import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/re
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { roughLight } from './world/light';
+import { QUALITY } from './render/quality';
 import { armoredDamage } from './gameplay/armor';
 import { World } from './world/world';
 import type { Chunk } from './world/chunk';
@@ -229,7 +230,7 @@ export class Game {
 
   /** 最初の読み込み：スポーン周りのチャンクを作る */
   async load(progress: (p: number) => void) {
-    const R = B.world.renderDistance;
+    const R = QUALITY.renderDistance;
     const [scx, scz] = this.world.gen.spawnChunk();
     // 続きから遊ぶときは、前回いた場所のまわりを読み込む
     const sp = this.saved?.player;
@@ -1190,7 +1191,7 @@ export class Game {
 
   /** プレイヤーの周りのチャンクを読み込み、遠いものを外す */
   private streamChunks() {
-    const R = B.world.renderDistance;
+    const R = QUALITY.renderDistance;
     const pcx = Math.floor(this.player.x / CHUNK);
     const pcz = Math.floor(this.player.z / CHUNK);
     let made = 0;

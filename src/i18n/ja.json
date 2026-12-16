@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.9（レベルで解放・強化・体力アップ）",
+  "app.subtitle": "試作版 v0.9.1（画質の設定・レベル・強化）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -66,5 +66,10 @@
   "ench.need": "レベルか青晶石が足りない",
   "inv.needLevel": "Lv.{n} で作れる",
   "lv.unlock": "Lv.{n}：{list} が作れるようになった",
-  "lv.hpUp": "体力の最大が {n} になった"
+  "lv.hpUp": "体力の最大が {n} になった",
+  "gfx.label": "画質：{q}",
+  "gfx.low": "低（軽い）",
+  "gfx.mid": "中",
+  "gfx.high": "高（きれい・重い）",
+  "gfx.next": "画質は、次に世界を開いたときから変わる"
 }

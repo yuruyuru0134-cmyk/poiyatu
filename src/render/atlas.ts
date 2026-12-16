@@ -1,6 +1,7 @@
 // ブロックの絵柄（テクスチャ）をプログラムで描いて1枚の画像（アトラス）にまとめる。
 // すべてオリジナル。本家の画像は使わない・まねない（11 素材制作仕様書 1章）
 import { makeRng, type Rand } from '../core/rng';
+import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
@@ -205,7 +206,10 @@ function paint(name: string, p: Painter, r: Rand) {
 }
 
 /** アトラス画像を作る（ブラウザでのみ動く） */
-export function buildAtlasCanvas(): HTMLCanvasElement {
+/** アトラスの1ドットが、画面用の絵の何ドットになるか（画質「中」「高」は 2＝32×32） */
+export const TEX_SCALE = QUALITY.texScale;
+
+export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = COLS * TILE;
   cv.height = ROWS * TILE;
@@ -216,6 +220,42 @@ export function buildAtlasCanvas(): HTMLCanvasElement {
     paint(name, p, makeRng('tex:' + name));
   });
   ctx.putImageData(img, 0, 0);
+  return scale > 1 ? refine(img, scale) : cv;
+}
+
+// 細かい絵（28 の 2章）：16×16 の絵を 32×32 に広げてから、
+// ①1ドットごとに少し明るさをゆらす（木目・石のざらつきが細かくなる）
+// ②ブロックの面の上と左のふちを少し明るく、下と右を少し暗くする（角が立って見える）
+// 絵の形は変えないので、ドットの雰囲気は残る
+const NO_BEVEL = new Set<string>(['water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+function refine(src: ImageData, k: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = src.width * k;
+  cv.height = src.height * k;
+  const ctx = cv.getContext('2d')!;
+  const out = ctx.createImageData(cv.width, cv.height);
+  const T = TILE * k;
+  TILE_NAMES.forEach((name, ti) => {
+    const ox = (ti % COLS) * TILE, oy = Math.floor(ti / COLS) * TILE;
+    const r = makeRng('fine:' + name);
+    const crack = name.startsWith('crack');
+    const bevel = !crack && !NO_BEVEL.has(name);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const si = ((oy + Math.floor(y / k)) * src.width + ox + Math.floor(x / k)) * 4;
+      const di = ((oy * k + y) * cv.width + ox * k + x) * 4;
+      const a = src.data[si + 3];
+      let f = crack || a === 0 ? 1 : 1 + (r() * 2 - 1) * 0.07;
+      if (bevel && a === 255) {
+        if (x === 0 || y === 0) f *= 1.12;
+        else if (x === T - 1 || y === T - 1) f *= 0.86;
+      }
+      out.data[di] = Math.min(255, src.data[si] * f);
+      out.data[di + 1] = Math.min(255, src.data[si + 1] * f);
+      out.data[di + 2] = Math.min(255, src.data[si + 2] * f);
+      out.data[di + 3] = a;
+    }
+  });
+  ctx.putImageData(out, 0, 0);
   return cv;
 }
 
@@ -226,6 +266,7 @@ export function tileDataURL(atlas: HTMLCanvasElement, name: string, size = 48): 
   cv.width = cv.height = size;
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(atlas, (i % COLS) * TILE, Math.floor(i / COLS) * TILE, TILE, TILE, 0, 0, size, size);
+  const k = atlas.width / (COLS * TILE); // 細かい絵なら 2
+  ctx.drawImage(atlas, (i % COLS) * TILE * k, Math.floor(i / COLS) * TILE * k, TILE * k, TILE * k, 0, 0, size, size);
   return cv.toDataURL();
 }
