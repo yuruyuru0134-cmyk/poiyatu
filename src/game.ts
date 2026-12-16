@@ -86,7 +86,7 @@ export class Game {
   private acc = 0;
   private last = performance.now();
   private raycaster = new THREE.Raycaster();
-  private hold: { x: number; y: number } | null = null;
+  private hold: { x: number; y: number; attackOnly?: boolean } | null = null;
   private breaking: { x: number; y: number; z: number; progress: number } | null = null;
   private breakDelay = 0;
   private blasts: QueuedBlast[] = [];
@@ -187,8 +187,10 @@ export class Game {
         if (!down) { this.breaking = null; this.renderer.hideTarget(); }
       },
       placeButton: () => this.use(window.innerWidth / 2, window.innerHeight / 2),
-      holdStart: (x, y) => { this.hold = { x, y }; },
-      holdMove: (x, y) => { this.hold = { x, y }; },
+      holdStart: (x, y, attackOnly) => { this.hold = { x, y, attackOnly: !!attackOnly }; },
+      holdMove: (x, y) => { if (this.hold) { this.hold.x = x; this.hold.y = y; } },
+      // 押した瞬間に指の下の敵を叩く（弓なら撃つ）。tap 方式のときだけ
+      pressAttack: (x, y) => this.settings.control === 'tap' && !this.paused && !this.dead && (this.heldKey() === 'bow' || this.heldKey() === 'bone' ? false : this.tryAttack(x, y)),
       holdEnd: () => { this.hold = null; this.breaking = null; this.renderer.hideTarget(); },
       look: (dx, dy) => this.look(dx, dy),
       selectSlot: (i) => this.select(i),
@@ -1161,6 +1163,8 @@ export class Game {
     if (aim && this.swing === 0) this.swing = 0.01; // 壊している間は腕を振り続ける
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
     if (aim && (this.tryShoot(aim.x, aim.y) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.renderer.hideTarget(); return; }
+    // 敵を押さえて始めた長押しは、敵がいなくなってもブロックは壊さない
+    if (this.hold?.attackOnly) { this.breaking = null; this.renderer.hideTarget(); return; }
     if (aim && this.breakDelay === 0) {
       const hit = this.pick(aim.x, aim.y);
       if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }

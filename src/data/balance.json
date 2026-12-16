@@ -35,10 +35,12 @@
   },
   "touch": {
     "tapMs": 200,
-    "tapMovePx": 24,
+    "tapMovePx": 28,
     "holdMs": 180,
     "lookDegPerPx": 0.15,
-    "doubleTapMs": 300
+    "doubleTapMs": 300,
+    "restMs": 350,
+    "restMovePx": 3
   },
   "explosion": {
     "rayGrid": 16,

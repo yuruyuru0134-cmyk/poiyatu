@@ -2,13 +2,18 @@
 // ・指が最初に触れた場所で役割を決め、離すまで変えない
 // ・ボタンに触れた指は、ずらしても視点を動かさない
 // ・見回しの指：すぐ離す＝タップ／動かす＝見回し／動かさず押し続ける＝長押し（壊す）
+// ・指で押さえた場所を壊す・攻撃する（10 の 4.3 v0.9.2）：敵の上を押したらその場で攻撃。
+//   見回したあと指を止めて押さえ続けたら、そこを壊し始める
 import { B } from '../core/balance';
 
 const T = B.touch;
 
 export interface TouchCallbacks {
   tap(x: number, y: number): void;
-  holdStart(x: number, y: number): void;
+  /** attackOnly＝敵を押さえた長押し（敵がいなくなってもブロックは壊さない） */
+  holdStart(x: number, y: number, attackOnly?: boolean): void;
+  /** 押した瞬間：指の下に敵がいれば攻撃して true */
+  pressAttack(x: number, y: number): boolean;
   holdMove(x: number, y: number): void;
   holdEnd(): void;
   look(dxPx: number, dyPx: number): void;
@@ -35,6 +40,8 @@ interface Finger {
   state: 'pending' | 'look' | 'hold';
   timer: number | null;
   dir?: string;
+  /** 見回しのあと指が止まったかを見るタイマー */
+  rest?: number | null;
 }
 
 export class TouchInput {
@@ -138,6 +145,12 @@ export class TouchInput {
     } else if (role === 'look' && this.mode === 'crosshair') {
       f.state = 'look'; // 十字線方式では右側の指は見回すだけ
     } else if (role === 'look') {
+      // 指の下に敵がいれば、待たずにその場で攻撃（押さえている間は攻撃し続ける）
+      if (this.cb.pressAttack(e.clientX, e.clientY)) {
+        f.state = 'hold';
+        this.cb.holdStart(e.clientX, e.clientY, true);
+        return;
+      }
       f.timer = window.setTimeout(() => {
         if (f.state === 'pending') {
           f.state = 'hold';
@@ -198,8 +211,16 @@ export class TouchInput {
         if (f.timer) clearTimeout(f.timer);
       }
     }
-    if (f.state === 'look') this.cb.look(dx, dy);
-    else if (f.state === 'hold') this.cb.holdMove(e.clientX, e.clientY); // 長押し中は狙いだけ動かす
+    if (f.state === 'look') {
+      this.cb.look(dx, dy);
+      // 見回したあと、指を止めて押さえ続けたら、そこを壊し始める
+      if (Math.hypot(dx, dy) > T.restMovePx || !f.rest) {
+        if (f.rest) clearTimeout(f.rest);
+        f.rest = window.setTimeout(() => {
+          if (f.state === 'look' && this.fingers.get(e.pointerId) === f) { f.state = 'hold'; this.cb.holdStart(f.lastX, f.lastY); }
+        }, T.restMs);
+      }
+    } else if (f.state === 'hold') this.cb.holdMove(e.clientX, e.clientY); // 長押し中は狙いだけ動かす
   }
 
   private up(e: PointerEvent) {
@@ -207,6 +228,7 @@ export class TouchInput {
     if (!f) return;
     this.fingers.delete(e.pointerId);
     if (f.timer) clearTimeout(f.timer);
+    if (f.rest) clearTimeout(f.rest);
     if (f.role === 'look') {
       // 長押しになる前に離したらタップ（判定の時間は実機で調整）
       if (f.state === 'pending') this.cb.tap(f.lastX, f.lastY);
@@ -222,6 +244,7 @@ export class TouchInput {
     if (!f) return;
     this.fingers.delete(e.pointerId);
     if (f.timer) clearTimeout(f.timer);
+    if (f.rest) clearTimeout(f.rest);
     if (f.role === 'look' && f.state === 'hold') this.cb.holdEnd();
     if (f.role === 'move') this.setDir(f.dir!, false);
     if (f.role === 'jump') this.jump = false;
