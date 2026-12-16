@@ -1212,5 +1212,29 @@
       "open": true,
       "toggle": "door_z"
     }
+  },
+  {
+    "id": 58,
+    "key": "enhance_table",
+    "name": "強化台",
+    "textures": {
+      "top": "enhance_top",
+      "side": "enhance_side",
+      "bottom": "planks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "enhance_table",
+        "count": 1
+      }
+    ],
+    "light": 4,
+    "gravity": false,
+    "blastResistance": 6
   }
 ]

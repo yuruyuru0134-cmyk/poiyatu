@@ -17,7 +17,7 @@ import { Entities, type PrimedBomb } from './entity/entities';
 import { TouchInput } from './input/touch';
 import { canHarvest, progressPerTick } from './gameplay/breaking';
 import { addItem, countOf, empty, isEmpty, newStack, removeItem } from './gameplay/inventory';
-import { burnTime, craft, furnaceTick, newFurnace, smeltOf, type Furnace, type Recipe } from './gameplay/crafting';
+import { burnTime, craft, furnaceTick, levelOk, newFurnace, smeltOf, unlockedAt, type Furnace, type Recipe } from './gameplay/crafting';
 import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
@@ -28,7 +28,8 @@ import { Weather } from './gameplay/weather';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
-import { levelOf } from './gameplay/level';
+import { levelOf, maxHpFor, spendLevels } from './gameplay/level';
+import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, type EnchantKey } from './gameplay/enchant';
 import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
 import { loadWorld, saveWorld } from './save/store';
 import { Sfx } from './audio/sfx';
@@ -48,6 +49,7 @@ const BED = blockId('straw_bed');
 const TABLE = blockId('crafting_table');
 const FURNACE = blockId('furnace');
 const REPAIR = blockId('repair_table');
+const ENHANCE = blockId('enhance_table');
 
 interface QueuedBlast { blocks: [number, number, number][]; power: number; cx: number; cy: number; cz: number; done: number; broken: { id: number; x: number; y: number; z: number }[] }
 
@@ -258,11 +260,14 @@ export class Game {
   }
 
   /** 持ち物の i 番目と、選んでいるホットバーの枠を入れ替える（17 の 7章）。耐久値はそのまま引き継ぐ */
+  /** 今までに届いた一番高いレベル（27 の 1章。物作りの解放に使う） */
+  bestLevel = 0;
+
   /** 身に着けている防具（0頭 1胴 2脚 3足。23 の 3章） */
   armor: Slot[] = Array.from({ length: 4 }, empty);
 
   armorPoints(): number {
-    return this.armor.reduce((n, s) => n + (isEmpty(s) ? 0 : item(s.key)?.armor?.points ?? 0), 0);
+    return this.armor.reduce((n, s) => n + (isEmpty(s) ? 0 : (item(s.key)?.armor?.points ?? 0) + guardBonus(s)), 0);
   }
 
   /** 持ち物の i 番の防具を身に着ける（着けていた物と入れかえ） */
@@ -408,11 +413,35 @@ export class Game {
 
   /** 物作り：1回作る（19 の 2章） */
   craftOnce(r: Recipe): boolean {
+    if (!this.creative && !levelOk(r, this.bestLevel)) return false;
     const left = craft(this.allSlots(), r);
     if (left < 0) return false;
     if (left > 0) { const p = this.player; this.entities.dropItem(r.result.item, left, p.x, p.y + 1, p.z, 0.3); }
     this.sfx.place();
     this.hud.renderHotbar();
+    return true;
+  }
+
+  /** 強化する（27 の 2章）。all＝allSlots() の何番目か。成功したら true */
+  enchantSlot(i: number, e: EnchantKey): boolean {
+    const all = this.allSlots();
+    const s = all[i];
+    if (!s || isEmpty(s)) return false;
+    const next = rankOf(s, e) + 1;
+    const c = cost(next);
+    const lv = levelOf(this.xp).level;
+    if (!this.creative && (lv < c.levels || countOf(all, 'blue_crystal') < c.crystals)) { this.hud.toast(t('ench.need'), 1600); return false; }
+    const r = addRank(s, e);
+    if (r === null) { this.hud.toast(t('ench.max'), 1400); return false; }
+    if (!this.creative) {
+      removeItem(all, 'blue_crystal', c.crystals);
+      this.xp = spendLevels(this.xp, c.levels);
+    }
+    const name = ENCHANT_DEFS.find((d) => d.key === e)!.name;
+    this.hud.toast(t('ench.done', { item: item(s.key)?.name ?? s.key, name, rank: ROMAN[r] }), 1800);
+    this.sfx.place();
+    this.hud.renderHotbar();
+    this.hud.renderStatus();
     return true;
   }
 
@@ -477,6 +506,8 @@ export class Game {
     if (sp.storage && !this.creative) this.storage = decodeSlots(sp.storage);
     if (sp.armor) this.armor = decodeSlots(sp.armor);
     this.xp = sp.xp ?? 0;
+    this.bestLevel = Math.max(sp.bestLevel ?? 0, levelOf(this.xp).level);
+    this.health.maxHp = maxHpFor(this.bestLevel);
     if (sp.food !== undefined) { this.health.food = sp.food; this.health.saturation = sp.saturation ?? 0; }
     this.selected = Math.min(sp.selected, this.slots.length - 1);
   }
@@ -486,7 +517,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, bestLevel: this.bestLevel, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -592,7 +623,7 @@ export class Game {
     // 食べ物を持ってタップ → どこをタップしても食べる（空でもよい。生肉もそのまま食べられる。21 の 1章）
     const hit = this.pick(sx, sy);
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
-    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === BED || !!block(hit.id)?.door);
+    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BED || !!block(hit.id)?.door);
     if (held && item(held)?.food && !interactive) { this.eat(held); return; }
     if (!hit) return;
     this.swing = 0.01;
@@ -619,6 +650,7 @@ export class Game {
     if (hit.id === BED) { this.sleep(hit.x, hit.y, hit.z); return; }
     // 作業台：3×3 が要る物も作れる画面（19 の 2章）
     if (hit.id === TABLE) { this.hud.inv.open('table'); return; }
+    if (hit.id === ENHANCE) { this.hud.inv.open('enchant'); return; }
     // かまど（19 の 4章）
     if (hit.id === FURNACE) { this.hud.inv.open('furnace', bkey); return; }
     // 修理台：持っている道具を直す（02 の 8.1）
@@ -688,6 +720,7 @@ export class Game {
     if (this.creative) return;
     const s = this.slots[this.selected];
     if (s.dur === undefined || s.broken) return;
+    if (!shouldWear(s, Math.random)) return; // 長持ちの強化（27 の 2章）
     s.dur = Math.max(0, s.dur - n);
     if (s.dur <= 0) {
       // 壊れても消えず、修理台か修理キットで直せる（02 の 8.1）
@@ -853,6 +886,7 @@ export class Game {
     const w = Math.max(1, Math.floor(dmg / 4));
     this.armor.forEach((s, k) => {
       if (isEmpty(s) || s.dur === undefined) return;
+      if (!shouldWear(s, Math.random)) return; // 長持ち
       s.dur -= w;
       if (s.dur <= 0) { this.hud.toast(t('armor.broke', { name: item(s.key)?.name ?? s.key }), 2000); this.armor[k] = empty(); }
     });
@@ -901,7 +935,7 @@ export class Game {
     const key = this.heldKey();
     const weapon = key ? item(key)?.weapon : undefined;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
-    const dmg = weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none;
+    const dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]);
     if (m.invuln > 0) return true;
     this.sfx.hit();
     this.health.exhaust(B.food.exhaust.attack);
@@ -942,7 +976,7 @@ export class Game {
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction;
     const p = this.player;
-    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, w.arrow);
+    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]));
     this.swing = 0.01;
     this.sfx.hit();
     this.wearTool(1);
@@ -974,7 +1008,23 @@ export class Game {
     const before = levelOf(this.xp).level;
     this.xp += n;
     const after = levelOf(this.xp).level;
-    if (after > before) { this.hud.toast(`レベルアップ！ Lv.${after}`, 1600); this.sfx.place(); }
+    if (after > before) {
+      this.hud.toast(`レベルアップ！ Lv.${after}`, 1600);
+      this.sfx.place();
+      // 新しく作れるようになった物を知らせる（27 の 1章）
+      for (let lv = this.bestLevel + 1; lv <= after; lv++) {
+        const names = [...new Set(unlockedAt(lv).map((r) => item(r.result.item)?.name ?? r.result.item))];
+        if (names.length) setTimeout(() => this.hud.toast(t('lv.unlock', { n: lv, list: names.join('・') }), 3200), 1700);
+      }
+      this.bestLevel = Math.max(this.bestLevel, after);
+      // 体力アップ（27 の 3章）
+      const mh = maxHpFor(this.bestLevel);
+      if (mh > this.health.maxHp) {
+        this.health.hp += mh - this.health.maxHp;
+        this.health.maxHp = mh;
+        setTimeout(() => this.hud.toast(t('lv.hpUp', { n: mh }), 2600), 900);
+      }
+    }
     this.hud.renderStatus();
   }
 
@@ -1128,7 +1178,7 @@ export class Game {
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }
-      this.breaking.progress += this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater });
+      this.breaking.progress += this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]);
       if (this.breaking.progress >= 1) {
         this.breakAt(hit.x, hit.y, hit.z, hit.nx, hit.ny, hit.nz);
         this.breaking = null;

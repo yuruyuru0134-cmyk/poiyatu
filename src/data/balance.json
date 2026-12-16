@@ -617,5 +617,21 @@
       2,
       5
     ]
+  },
+  "enchant": {
+    "_note": "27 の 2章",
+    "levelPerRank": 2,
+    "crystalPerRank": 1,
+    "digPerRank": 0.3,
+    "sharpPerRank": 1,
+    "guardPerRank": 1,
+    "powerPerRank": 0.25,
+    "_hp": "27 の 3章"
+  },
+  "levelHp": {
+    "_note": "27 の 3章",
+    "everyLevels": 5,
+    "hpPerStep": 2,
+    "maxHp": 40
   }
 }

@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.8.3（世界ごとのキャラ・骨・全画面）",
+  "app.subtitle": "試作版 v0.9（レベルで解放・強化・体力アップ）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -55,5 +55,16 @@
   "fs.iosHint": "全画面で遊ぶには：Safari の共有ボタン →「ホーム画面に追加」から開いてください",
   "fs.on": "全画面：オン",
   "fs.off": "全画面：オフ",
-  "fs.unsupported": "全画面：このブラウザでは使えません"
+  "fs.unsupported": "全画面：このブラウザでは使えません",
+  "inv.enchant": "強化",
+  "inv.tipEnchant": "右の持ち物から強くしたい物をタップ → 左から強化を選ぶ",
+  "ench.pick": "強くしたい物を、右の持ち物からタップしてください",
+  "ench.none": "この物には付けられる強化がありません",
+  "ench.cost": "{lv}レベル＋青晶石{c}",
+  "ench.max": "これ以上は上げられない",
+  "ench.done": "{item}に「{name} {rank}」を付けた",
+  "ench.need": "レベルか青晶石が足りない",
+  "inv.needLevel": "Lv.{n} で作れる",
+  "lv.unlock": "Lv.{n}：{list} が作れるようになった",
+  "lv.hpUp": "体力の最大が {n} になった"
 }

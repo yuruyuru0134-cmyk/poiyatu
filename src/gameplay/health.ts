@@ -17,6 +17,8 @@ export function explosionDamage(distance: number, power: number): number {
 }
 
 export class Health {
+  /** 最大の体力（27 の 3章：レベルで増える） */
+  maxHp = H.max;
   hp = H.max;
   air = H.airTicks;
   invuln = 0;
@@ -68,7 +70,7 @@ export class Health {
     if (this.dead) return 0;
     if (this.invuln > 0) this.invuln--;
     // 自然回復は満腹度 18 以上のときだけ（1 回復ごとに疲れ 6）。満腹度 0 なら 4秒ごとに 1 減る（体力 1 まで）
-    if (this.hp < H.max && (!this.hunger || this.food >= B.food.regenMin) && ++this.regen >= H.regenTicks) { this.regen = 0; this.hp++; this.exhaust(B.food.regenCost); }
+    if (this.hp < this.maxHp && (!this.hunger || this.food >= B.food.regenMin) && ++this.regen >= H.regenTicks) { this.regen = 0; this.hp++; this.exhaust(B.food.regenCost); }
     if (this.hunger && this.food <= 0 && this.hp > B.food.starveFloor && ++this.starve >= H.regenTicks) { this.starve = 0; this.invuln = 0; this.damage(1, 'おなかがすきすぎた'); }
     if (!headInWater) { this.air = Math.min(H.airTicks, this.air + H.airRefillPerTick); this.drown = 0; return 0; }
     if (this.air > 0) { this.air--; return 0; }
@@ -81,7 +83,7 @@ export class Health {
   }
 
   reset() {
-    this.hp = H.max; this.air = H.airTicks; this.invuln = 0; this.regen = 0; this.drown = 0; this.cause = '';
+    this.hp = this.maxHp; this.air = H.airTicks; this.invuln = 0; this.regen = 0; this.drown = 0; this.cause = '';
     this.food = H.max; this.saturation = B.food.startSaturation; this.exhaustion = 0; this.starve = 0;
   }
 }

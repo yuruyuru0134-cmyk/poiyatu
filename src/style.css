@@ -365,3 +365,15 @@ body.sprinting #hud::before { content: ''; position: fixed; inset: 0; pointer-ev
   #title > #worlds { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { #title > .title-bg { animation: none; background-position: 50% 50%; } }
+
+/* 強化（27 章） */
+.islot.ench { box-shadow: inset 0 0 0 2px rgba(190,120,255,.85), 0 0 8px rgba(170,90,255,.6); }
+#hotbar .slot.ench { box-shadow: inset 0 0 0 2px rgba(190,120,255,.85), 0 0 8px rgba(170,90,255,.6); }
+.recipe.locked .rm { color: #ffd166; }
+.enchant .etarget { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 13px; }
+.enchant .etarget img { width: 32px; height: 32px; image-rendering: pixelated; }
+.enchant .emsg { font-size: 12px; opacity: .85; }
+.enchant .recipe { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; }
+.enchant .recipe .rn { white-space: nowrap; font-size: 14px; }
+.enchant .recipe .rm { white-space: nowrap; }
+.enchant .ihead { text-align: left; }

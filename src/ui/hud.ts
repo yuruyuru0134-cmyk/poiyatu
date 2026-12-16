@@ -14,6 +14,8 @@ export interface Slot {
   dur?: number;
   /** 耐久値が 0 になった道具（修理するまで使えない） */
   broken?: boolean;
+  /** 強化（27 の 2章） */
+  ench?: Partial<Record<string, number>>;
 }
 
 const iconCache = new Map<string, string>();
@@ -138,7 +140,7 @@ export class Hud {
     this.hotbar.innerHTML = '';
     g.slots.forEach((s, i) => {
       const el = document.createElement('button');
-      el.className = 'slot' + (i === g.selected ? ' sel' : '') + (s.broken ? ' broken' : '');
+      el.className = 'slot' + (i === g.selected ? ' sel' : '') + (s.broken ? ' broken' : '') + (s.ench && Object.keys(s.ench).length ? ' ench' : '');
       el.dataset.ui = 'slot';
       if (s.count > 0) {
         el.style.backgroundImage = `url(${this.icon(s.key)})`;
@@ -195,15 +197,15 @@ export class Hud {
     const g = this.game;
     const h = g.health;
     const lv = levelOf(g.xp);
-    const key = `${h.hp}:${h.air}:${g.xp}:${g.creative}:${h.food}:${g.armorPoints()}`;
+    const key = `${h.hp}/${h.maxHp}:${h.air}:${g.xp}:${g.creative}:${h.food}:${g.armorPoints()}`;
     if (key === this.lastStatus) return;
     this.lastStatus = key;
-    const r = Math.max(0, h.hp / 20);
+    const r = Math.max(0, h.hp / h.maxHp);
     const hp = document.getElementById('v-hp')!;
     hp.style.width = `${r * 100}%`;
     // 体力が減ると 緑 → 黄 → 赤（20 の 1章）
     hp.className = r > 0.5 ? '' : r > 0.25 ? 'mid' : 'low';
-    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${h.hp} / 20`;
+    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${h.hp} / ${h.maxHp}`;
     document.getElementById('v-lv')!.textContent = `Lv.${lv.level}`;
     document.getElementById('v-name')!.textContent = g.character.name;
     (document.getElementById('v-xp') as HTMLElement).style.width = `${lv.ratio * 100}%`;

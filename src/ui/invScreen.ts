@@ -1,12 +1,14 @@
 // 持ち物・物作り・チェスト・かまどの画面（19 章）。スマホで指1本で使えるように「タップで動く」だけにしている
 import { item } from '../core/registry';
 import { t } from '../core/i18n';
-import { CRAFT_RECIPES, canCraft, fitsSmall, needs, type Recipe } from '../gameplay/crafting';
+import { CRAFT_RECIPES, canCraft, fitsSmall, levelOk, needs, type Recipe } from '../gameplay/crafting';
+import { ROMAN, applicable, cost, enchantLabel, rankOf } from '../gameplay/enchant';
+import { levelOf } from '../gameplay/level';
 import { isEmpty, type Slot } from '../gameplay/inventory';
 import type { Game } from '../game';
 import type { Hud } from './hud';
 
-type Mode = 'inv' | 'table' | 'chest' | 'furnace';
+type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant';
 
 export class InvScreen {
   private el = document.getElementById('inventory')!;
@@ -14,6 +16,8 @@ export class InvScreen {
   private grid = document.getElementById('inv-grid')!;
   private mode: Mode = 'inv';
   private key = '';
+  /** 強化画面で選んでいる物（allSlots の何番目か） */
+  private target = -1;
 
   constructor(private hud: Hud, private game: Game) {
     this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
@@ -29,6 +33,7 @@ export class InvScreen {
   open(mode: Mode, key = '') {
     this.mode = mode;
     this.key = key;
+    if (mode === 'enchant') this.target = this.game.selected;
     this.el.hidden = false;
     this.game.input.releaseAll();
     this.refresh();
@@ -42,13 +47,14 @@ export class InvScreen {
   refresh() {
     if (!this.isOpen) return;
     const g = this.game;
-    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace') }[this.mode];
+    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant') }[this.mode];
     document.getElementById('inv-title')!.textContent = title;
-    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : t('inv.tipInv');
+    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : t('inv.tipInv');
     this.left.innerHTML = '';
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
     else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
     else if (this.mode === 'chest') this.renderChest();
+    else if (this.mode === 'enchant') this.renderEnchant();
     else this.renderFurnace();
     this.renderGrid();
   }
@@ -62,7 +68,9 @@ export class InvScreen {
     b.className = 'islot ' + extraClass + (s.broken ? ' broken' : '');
     if (!isEmpty(s)) {
       b.style.backgroundImage = `url(${this.hud.icon(s.key)})`;
-      b.title = item(s.key)?.name ?? s.key;
+      const el = enchantLabel(s);
+      b.title = (item(s.key)?.name ?? s.key) + (el ? `（${el}）` : '');
+      if (el) b.classList.add('ench');
       if (s.count > 1 && s.count !== Infinity) b.insertAdjacentHTML('beforeend', `<span class="cnt">${s.count}</span>`);
       const def = item(s.key);
       const maxDur = def?.tool?.durability ?? def?.armor?.durability;
@@ -100,6 +108,7 @@ export class InvScreen {
       if (this.mode === 'inv' && item(s.key)?.armor) return i < 9 ? g.equipArmor(g.slots, i) : g.equipArmor(g.storage, i - 9);
       if (this.mode === 'chest') return g.moveStack(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, g.chest(this.key));
       if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);
+      if (this.mode === 'enchant') { this.target = i; return; }
       if (i < 9) return g.select(i);
       if (s.key === 'repair_kit') return g.useRepairKit();
       g.swapStorage(i - 9);
@@ -107,12 +116,13 @@ export class InvScreen {
     for (let r = 0; r < 3; r++) {
       const row = document.createElement('div');
       row.className = 'irow';
-      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i))); }
+      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i), this.mode === 'enchant' && i === this.target ? 'sel' : '')); }
       this.grid.appendChild(row);
     }
     const hot = document.createElement('div');
     hot.className = 'irow hot';
-    for (let i = 0; i < 9; i++) hot.appendChild(this.slotButton(all[i], () => onTap(i), i === g.selected ? 'sel' : ''));
+    const mark = (i: number) => (this.mode === 'enchant' ? (i === this.target ? 'sel' : '') : i === g.selected ? 'sel' : '');
+    for (let i = 0; i < 9; i++) hot.appendChild(this.slotButton(all[i], () => onTap(i), mark(i)));
     this.grid.appendChild(hot);
   }
 
@@ -136,7 +146,7 @@ export class InvScreen {
     h.textContent = t('inv.recipes');
     const list = document.createElement('div');
     list.className = 'recipes';
-    const rows = CRAFT_RECIPES.map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) }));
+    const rows = CRAFT_RECIPES.map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) && levelOk(r, g.bestLevel) }));
     rows.sort((a, b) => Number(b.ok && (table || b.small)) - Number(a.ok && (table || a.small)));
     for (const { r, small, ok } of rows) {
       const usable = ok && (table || small);
@@ -147,7 +157,8 @@ export class InvScreen {
       b.innerHTML = `<img alt=""><span class="rn"></span><span class="rm"></span>`;
       (b.querySelector('img') as HTMLImageElement).src = this.hud.icon(r.result.item);
       b.querySelector('.rn')!.textContent = `${name}${r.result.count > 1 ? ' ×' + r.result.count : ''}`;
-      b.querySelector('.rm')!.textContent = !table && !small ? `${mats}（${t('inv.needTable')}）` : mats;
+      b.querySelector('.rm')!.textContent = !levelOk(r, g.bestLevel) ? `${mats}（${t('inv.needLevel', { n: r.level ?? 0 })}）` : !table && !small ? `${mats}（${t('inv.needTable')}）` : mats;
+      if (!levelOk(r, g.bestLevel)) b.classList.add('locked');
       b.addEventListener('click', (e) => { e.stopPropagation(); if (usable) { this.craft(r); this.refresh(); } });
       list.appendChild(b);
     }
@@ -156,6 +167,53 @@ export class InvScreen {
 
   private craft(r: Recipe) {
     if (this.game.craftOnce(r)) this.hud.toast(`${item(r.result.item)?.name ?? r.result.item}を作った`, 900);
+  }
+
+  /** 左（強化台）：選んだ物に付けられる強化と値段（27 の 2章） */
+  private renderEnchant() {
+    const g = this.game;
+    const all = g.allSlots();
+    const s = all[this.target];
+    const box = document.createElement('div');
+    box.className = 'enchant';
+    const lv = levelOf(g.xp).level;
+    const crystals = all.reduce((n, x) => n + (x.key === 'blue_crystal' ? x.count : 0), 0);
+    const head = document.createElement('p');
+    head.className = 'ihead';
+    head.textContent = `Lv.${lv}　${item('blue_crystal')?.name ?? '青晶石'}×${crystals}`;
+    box.appendChild(head);
+    if (!s || isEmpty(s)) {
+      box.insertAdjacentHTML('beforeend', `<p class="emsg"></p>`);
+      box.querySelector('.emsg')!.textContent = t('ench.pick');
+      this.left.append(box);
+      return;
+    }
+    const top = document.createElement('div');
+    top.className = 'etarget';
+    top.innerHTML = '<img alt=""><span></span>';
+    (top.querySelector('img') as HTMLImageElement).src = this.hud.icon(s.key);
+    const lab = enchantLabel(s);
+    top.querySelector('span')!.textContent = (item(s.key)?.name ?? s.key) + (lab ? `：${lab}` : '');
+    box.appendChild(top);
+    const opts = applicable(s.key);
+    if (!opts.length) {
+      box.insertAdjacentHTML('beforeend', `<p class="emsg"></p>`);
+      box.querySelector('.emsg')!.textContent = t('ench.none');
+    }
+    for (const e of opts) {
+      const now = rankOf(s, e.key);
+      const max = now >= e.max;
+      const c = cost(now + 1);
+      const afford = g.creative || (lv >= c.levels && crystals >= c.crystals);
+      const b = document.createElement('button');
+      b.className = 'recipe' + (!max && afford ? '' : ' off');
+      b.innerHTML = '<span class="rn"></span><span class="rm"></span>';
+      b.querySelector('.rn')!.textContent = `${e.name} ${max ? ROMAN[now] : ROMAN[now + 1]}`;
+      b.querySelector('.rm')!.textContent = max ? t('ench.max') : t('ench.cost', { lv: c.levels, c: c.crystals });
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); if (!max && g.enchantSlot(this.target, e.key)) this.refresh(); else if (!max) this.hud.toast(t('ench.need'), 1400); });
+      box.appendChild(b);
+    }
+    this.left.append(box);
   }
 
   private renderChest() {

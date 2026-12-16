@@ -29,7 +29,7 @@ export interface WorldInfo {
   character?: CharacterDef;
 }
 
-export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean }
+export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean; ench?: Partial<Record<string, number>> }
 
 export interface PlayerSave {
   x: number; y: number; z: number; yaw: number; pitch: number;
@@ -44,6 +44,8 @@ export interface PlayerSave {
   /** 経験値（20 の 2章） */
   xp?: number;
   /** 満腹度・隠し満腹度（21 の 1章） */
+  /** 今までに届いた一番高いレベル（27 の 1章） */
+  bestLevel?: number;
   /** 身に着けている防具（23 の 3章） */
   armor?: SavedSlot[];
   food?: number;

@@ -1,7 +1,7 @@
 // 持ち物の出し入れ（19 の 1章）。数に限りがあり、同じ物は重ねられる（道具は1つずつ）
 import { item } from '../core/registry';
 
-export interface Slot { key: string; count: number; dur?: number; broken?: boolean }
+export interface Slot { key: string; count: number; dur?: number; broken?: boolean; /** 強化（27 の 2章） */ ench?: Partial<Record<string, number>> }
 
 export const empty = (): Slot => ({ key: '', count: 0 });
 export const isEmpty = (s: Slot) => !s.key || s.count <= 0;

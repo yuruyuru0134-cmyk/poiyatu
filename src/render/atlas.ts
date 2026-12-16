@@ -15,7 +15,7 @@ export const TILE_NAMES = [
   'copper_ore', 'gold_ore', 'crystal_ore', 'red_granite', 'gray_tuff', 'raw_iron_block', 'raw_copper_block',
   'furnace_top', 'furnace_front',
   'farmland', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'tall_grass',
-  'torch', 'torch_top', 'bed_top', 'bed_side', 'door',
+  'torch', 'torch_top', 'bed_top', 'bed_side', 'door', 'enhance_top', 'enhance_side',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -145,6 +145,9 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'bed_side': p.fill((x, y) => (y < 7 ? null : y < 11 ? vary(hex('#e3c25a'), r, 0.08) : vary(hex(x === 0 || x === 15 ? '#5e3f22' : '#8d6639'), r, 0.06))); break;
     // 木のドア（23 の 2章）：縦の板、上に小さな窓、取っ手
     case 'door': p.fill((x, y) => (x === 0 || x === 15 || y === 0 || y === 15 ? hex('#5e3f22') : y >= 2 && y <= 5 && x >= 4 && x <= 11 ? hex('#bfe4f0', 200) : x === 12 && (y === 9 || y === 10) ? hex('#d6d6dc') : vary(hex(x % 4 === 0 ? '#7a5633' : '#9a7044'), r, 0.06))); break;
+    // 強化台（27 の 2章）：上は青晶石の模様、横は濃い木に紫の線
+    case 'enhance_top': p.fill((x, y) => { const cx = Math.abs(x - 7.5), cy = Math.abs(y - 7.5); return cx + cy < 5 ? hex((x + y) % 3 ? '#48c8ff' : '#a8ecff') : x === 0 || y === 0 || x === 15 || y === 15 ? hex('#2a1f3d') : vary(hex('#4a3660'), r, 0.06); }); break;
+    case 'enhance_side': p.fill((x, y) => (y < 3 ? vary(hex('#4a3660'), r, 0.06) : y === 3 || y === 12 ? hex('#b47cff') : vary(hex(x % 4 === 0 ? '#5e3f22' : '#7a5633'), r, 0.06))); break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
     case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
     // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない

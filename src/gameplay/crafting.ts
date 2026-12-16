@@ -12,6 +12,8 @@ export interface Recipe {
   input?: string;
   result: { item: string; count: number };
   time?: number;
+  /** 作るのに要るレベル（27 の 1章） */
+  level?: number;
   /** 持っていれば使える道具（なくならない）。調理キットなど（21 の 4章） */
   tool?: string;
 }
@@ -47,6 +49,12 @@ export function canCraft(slots: Slot[], r: Recipe): boolean {
   if (r.tool && countOf(slots, r.tool) < 1) return false;
   return true;
 }
+
+/** レベルが足りているか（27 の 1章）。bestLevel＝今までに届いた一番高いレベル */
+export const levelOk = (r: Recipe, bestLevel: number) => (r.level ?? 0) <= bestLevel;
+
+/** レベル lv で新しく作れるようになるレシピ */
+export const unlockedAt = (lv: number) => RECIPES.filter((r) => r.type !== 'smelt' && (r.level ?? 0) === lv);
 
 /** 1回作る。材料を使い、できた物を入れる。入りきらなかった数を返す（作れなければ -1） */
 export function craft(slots: Slot[], r: Recipe): number {

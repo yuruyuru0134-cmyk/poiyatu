@@ -1,0 +1,52 @@
+[
+  {
+    "key": "dig",
+    "name": "掘り速",
+    "max": 3,
+    "types": [
+      "pickaxe",
+      "axe",
+      "shovel",
+      "hammer"
+    ]
+  },
+  {
+    "key": "keep",
+    "name": "長持ち",
+    "max": 3,
+    "types": [
+      "pickaxe",
+      "axe",
+      "shovel",
+      "hammer",
+      "hoe",
+      "sword",
+      "bow",
+      "armor"
+    ]
+  },
+  {
+    "key": "sharp",
+    "name": "鋭さ",
+    "max": 3,
+    "types": [
+      "sword"
+    ]
+  },
+  {
+    "key": "guard",
+    "name": "守り",
+    "max": 3,
+    "types": [
+      "armor"
+    ]
+  },
+  {
+    "key": "power",
+    "name": "遠矢",
+    "max": 3,
+    "types": [
+      "bow"
+    ]
+  }
+]
