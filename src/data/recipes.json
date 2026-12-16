@@ -717,5 +717,62 @@
       "count": 1
     },
     "level": 5
+  },
+  {
+    "type": "smelt",
+    "input": "raw_gyu",
+    "result": {
+      "item": "cooked_gyu",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_gyu"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_gyu",
+      "count": 1
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_wata",
+    "result": {
+      "item": "cooked_wata",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_wata"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_wata",
+      "count": 1
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_usa",
+    "result": {
+      "item": "cooked_usa",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "raw_usa"
+    ],
+    "tool": "cooking_kit",
+    "result": {
+      "item": "cooked_usa",
+      "count": 1
+    }
   }
 ]

@@ -387,3 +387,5 @@ body.sprinting #hud::before { content: ''; position: fixed; inset: 0; pointer-ev
 .pad.turn:active, .pad.turn.on { background: rgba(72,229,255,.35); }
 /* 十字線方式では［置く］［壊す］と重ならないよう上へ */
 body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); }
+/* ボスの体力ゲージは、左上の体力表示と重ならないよう少し下に（29 の 1章） */
+#bossbar { top: calc(84px + env(safe-area-inset-top)) !important; }

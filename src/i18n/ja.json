@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.9.3（90度旋回・指で押さえた所を攻撃）",
+  "app.subtitle": "試作版 v0.10（トマラゴン・動物21種類）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -71,5 +71,9 @@
   "gfx.low": "低（軽い）",
   "gfx.mid": "中",
   "gfx.high": "高（きれい・重い）",
-  "gfx.next": "画質は、次に世界を開いたときから変わる"
+  "gfx.next": "画質は、次に世界を開いたときから変わる",
+  "dragon.come": "空からトマラゴンがやってきた！ 屋根の下か洞窟に隠れろ！",
+  "dragon.left": "トマラゴンはあきらめて飛び去った",
+  "dragon.beat": "トマラゴンをたおした！",
+  "dragon.fire": "トマラゴンの火の玉"
 }

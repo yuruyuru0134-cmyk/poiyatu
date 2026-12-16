@@ -27,7 +27,7 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { rollLoot, type LootEntry } from './gameplay/loot';
-import { Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
+import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
 import { levelOf, maxHpFor, spendLevels } from './gameplay/level';
 import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, type EnchantKey } from './gameplay/enchant';
@@ -1041,13 +1041,38 @@ export class Game {
   /** 敵が倒れた：ランダムでアイテムを落とす（必ず1個以上。16 の 6章） */
   private killMob(m: Mob) {
     if (!this.mobs.list.includes(m)) return;
-    this.gainXp((B.xp.mob as Record<string, number>)[m.kind] ?? 0);
-    const table = (B.loot as unknown as Record<string, LootEntry[]>)[m.kind];
+    const def = ANIMAL_DEFS[m.kind];
+    this.gainXp(def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0);
+    const table = def ? def.drops : (B.loot as unknown as Record<string, LootEntry[]>)[m.kind] ?? [];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
-    this.effects.poof(m.x, m.y, m.z, ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48 } as const)[m.kind]);
+    const col = def ? parseInt(def.parts[0].c.slice(1), 16) : ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48, tomaragon: 0xa8242a } as Record<string, number>)[m.kind] ?? 0xffffff;
+    this.effects.poof(m.x, m.y, m.z, col);
+    if (m.kind === 'tomaragon') this.hud.toast(t('dragon.beat'), 4000);
     this.sfx.mobDeath();
     if (!isAnimal(m.kind)) this.hud.toast(`${MOB_NAMES[m.kind]}をたおした`, 1200);
     this.mobs.remove(m);
+  }
+
+  /** トマラゴンの火の玉（29 の 1章）：まっすぐ飛び、プレイヤーかブロックに当たると燃え広がる。地形は壊さない */
+  private fireballs: { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; mesh: THREE.Object3D }[] = [];
+  private tickFireballs() {
+    const dt = 1 / B.ticksPerSecond, p = this.player, D = B.dragon;
+    for (const f of [...this.fireballs]) {
+      f.age++;
+      f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt;
+      f.mesh.position.set(f.x, f.y, f.z);
+      const nearPlayer = Math.hypot(p.x - f.x, p.y + 0.9 - f.y, p.z - f.z) < 1.2;
+      const hitBlock = isSolid(this.world.get(Math.floor(f.x), Math.floor(f.y), Math.floor(f.z)));
+      if (nearPlayer || hitBlock || f.age > 120) {
+        const d = Math.hypot(p.x - f.x, p.y + 0.9 - f.y, p.z - f.z);
+        if (d < D.fireRadius) this.hurtPlayer(Math.max(1, Math.round(D.fireDamage * (1 - d / D.fireRadius * 0.6))), t('dragon.fire'));
+        this.effects.poof(f.x, f.y, f.z, 0xff7a20);
+        this.effects.poof(f.x, f.y + 0.5, f.z, 0xffd24a);
+        this.sfx.explosion(0.5, d);
+        this.renderer.removeObject(f.mesh);
+        this.fireballs.splice(this.fireballs.indexOf(f), 1);
+      }
+    }
   }
 
   /** 爆発で壊れるブロックを、1ティックに上限まで処理する（13 の 4.5） */
@@ -1106,6 +1131,11 @@ export class Game {
     // 敵はたいまつなどの光の近くには出ない（昼の地上にも出る。22 の 3章・v0.8.1 で変更）
     this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0));
     this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
+    if (this.tickCount % 60 === 0 && this.mobs.trySpawnDragon(this.world, p.x, p.y, p.z, Math.random, this.time)) {
+      this.hud.toast(t('dragon.come'), 3500);
+      this.sfx.explosion(0.6, 40);
+    }
+    this.tickFireballs();
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
@@ -1125,10 +1155,16 @@ export class Game {
       },
       vanish: (m) => this.effects.poof(m.x, m.y, m.z, 0x2a1838),
       killed: (m) => this.killMob(m),
+      dragonFire: (m, x, y, z, dx, dy, dz) => this.fireballs.push({ x, y, z, vx: dx * B.dragon.fireSpeed, vy: dy * B.dragon.fireSpeed, vz: dz * B.dragon.fireSpeed, age: 0, mesh: this.renderer.makeFireball() }),
+      dragonLeft: () => this.hud.toast(t('dragon.left'), 3000),
     }, night);
     // 大きい敵の体力ゲージ（17 の 4章）
     const giant = this.mobs.list.find((m) => m.kind === 'giant' && Math.hypot(m.x - p.x, m.z - p.z) < B.mobs.giant.barDist);
-    if (this.tickCount % 5 === 0) this.hud.renderBoss(giant ? MOB_NAMES.giant : null, giant ? giant.hp / B.mobs.giant.hp : 0);
+    const dragon = this.mobs.list.find((m) => m.kind === 'tomaragon');
+    if (this.tickCount % 5 === 0) {
+      if (dragon) this.hud.renderBoss(MOB_NAMES.tomaragon, dragon.hp / B.dragon.hp);
+      else this.hud.renderBoss(giant ? MOB_NAMES.giant : null, giant ? giant.hp / B.mobs.giant.hp : 0);
+    }
     // 矢（17 の 6章）
     if (this.bowCooldown > 0) this.bowCooldown--;
     this.arrows.tick(this.world, this.mobs, (m, a) => {

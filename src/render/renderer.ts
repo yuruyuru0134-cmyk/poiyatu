@@ -210,6 +210,19 @@ export class Renderer {
     (this.rain.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
   }
 
+  /** トマラゴンの火の玉（光る球） */
+  makeFireball(): THREE.Object3D {
+    const g = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a }));
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }));
+    g.add(core);
+    this.scene.add(g);
+    return g;
+  }
+  removeObject(o: THREE.Object3D) {
+    this.scene.remove(o);
+    o.traverse((c) => { if (c instanceof THREE.Mesh) { c.geometry.dispose(); (c.material as THREE.Material).dispose(); } });
+  }
+
   setPixelRatio(r: number) {
     this.pixelRatio = r;
     this.renderer.setPixelRatio(r);

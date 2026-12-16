@@ -420,5 +420,89 @@
       "sweep": 2,
       "sweepRadius": 1.5
     }
+  },
+  {
+    "key": "raw_gyu",
+    "name": "生のギュウ肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 3,
+      "saturation": 1.8
+    }
+  },
+  {
+    "key": "cooked_gyu",
+    "name": "焼いたギュウ肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 8,
+      "saturation": 12.8
+    }
+  },
+  {
+    "key": "raw_wata",
+    "name": "生のワタ肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 1.2
+    }
+  },
+  {
+    "key": "cooked_wata",
+    "name": "焼いたワタ肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 6,
+      "saturation": 9.6
+    }
+  },
+  {
+    "key": "raw_usa",
+    "name": "生のピョン肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 3,
+      "saturation": 1.8
+    }
+  },
+  {
+    "key": "cooked_usa",
+    "name": "焼いたピョン肉",
+    "maxStack": 64,
+    "food": {
+      "hunger": 5,
+      "saturation": 6
+    }
+  },
+  {
+    "key": "leather",
+    "name": "なめし皮",
+    "maxStack": 64
+  },
+  {
+    "key": "wata",
+    "name": "ワタ毛",
+    "maxStack": 64
+  },
+  {
+    "key": "usa_foot",
+    "name": "ピョンの足（おまもり）",
+    "maxStack": 64
+  },
+  {
+    "key": "yoroi_kara",
+    "name": "マルヨロイのうろこ",
+    "maxStack": 64
+  },
+  {
+    "key": "kame_kara",
+    "name": "カメのこうら片",
+    "maxStack": 64
+  },
+  {
+    "key": "ryu_uroko",
+    "name": "竜のうろこ",
+    "maxStack": 64
   }
 ]
