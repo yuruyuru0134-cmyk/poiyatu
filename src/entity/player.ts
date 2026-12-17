@@ -31,6 +31,8 @@ export class Player {
   landedFall = 0;
   /** ジャンプした回数（満腹度の疲れに使う。読んだら 0 に戻す） */
   jumps = 0;
+  /** 浮遊のブーツをはいている（34 の 3章） */
+  floatBoots = false;
   /** 今いるマスの水流の向き（無ければ null） */
   current: [number, number, number] | null = null;
   autoJump = true;
@@ -91,6 +93,11 @@ export class Player {
       this.vy -= P.gravity * dt;
       if (input.jump && this.onGround) { this.vy = P.jumpVelocity; this.jumps++; }
       this.vy = Math.max(this.vy, -60);
+      // 浮遊のブーツ：空中でジャンプを押している間はゆっくり上がり、落ちるのもゆっくり
+      if (this.floatBoots) {
+        if (input.jump && !this.onGround) this.vy = Math.max(this.vy, B.gear.floatRise);
+        this.vy = Math.max(this.vy, -B.gear.floatFall);
+      }
     }
 
     // 自動ジャンプ：進む先に1段の段差があり、その上に体が入る空きがあれば上る（10 の 5章）

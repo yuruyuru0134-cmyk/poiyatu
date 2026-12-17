@@ -987,7 +987,7 @@ export class Game {
     const p = this.player;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = -fz, rz = fx;
     const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
-    return (['ruin', 'city', 'mine'] as const).map((kind) => {
+    return (['ruin', 'city', 'mine', 'sea', 'sky'] as const).map((kind) => {
       const name = t('site.' + kind);
       const s: Site | undefined = sitesNear(this.world.gen, kind, p.x, p.z)[0];
       if (!s) return t('compass.none').replace('{name}', name);
@@ -995,7 +995,7 @@ export class Game {
       const rel = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
       const arrow = dist < 3 ? '●' : arrows[((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8];
       const line = t('compass.line').replace('{name}', name).replace('{arrow}', arrow).replace('{dist}', String(dist));
-      return kind !== 'ruin' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
+      return kind === 'sky' ? line + t('compass.height').replace('{y}', String(s.y)) : kind !== 'ruin' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
     });
   }
 
@@ -1232,12 +1232,14 @@ export class Game {
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
     const p = this.player;
     // 体力：溺れる・落下・自然回復（16 の 2章）
-    const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z)));
+    // 潜水ヘルメットをかぶっていれば、水の中でも息が続く（34 の 3章）
+    const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z))) && this.armor[0]?.key !== 'sensui_helmet';
+    p.floatBoots = this.armor[3]?.key === 'fuyu_boots';
     const before = this.health.hp;
     const drown = this.health.tick(headIn);
     if (drown) { this.sfx.hurt(); this.hud.hurt(); if (this.health.dead) this.die(); }
     if (p.landedFall > 0) {
-      const d = p.inWater ? 0 : fallDamage(p.landedFall);
+      const d = p.inWater || p.floatBoots ? 0 : fallDamage(p.landedFall);
       p.landedFall = 0;
       if (d > 0) this.hurtPlayer(d, '高い所から落ちた', true);
     }
@@ -1251,11 +1253,11 @@ export class Game {
     if (this.tickCount % B.sites.spawnEveryTicks === 0) {
       const site = siteAround(this.world.gen, p.x, p.y, p.z);
       const key = site ? `${site.kind}${site.x},${site.z}` : '';
-      if (key && key !== this.lastSite) this.hud.toast(t(site!.kind === 'ruin' ? 'site.enterRuin' : site!.kind === 'city' ? 'site.enterCity' : 'site.enterMine'), 2600);
+      if (key && key !== this.lastSite) this.hud.toast(t('site.enter.' + site!.kind), 2600);
       this.lastSite = key;
       if (site) {
         const P = B.sites[site.kind];
-        this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax);
+        this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax, this.tickCount % B.sites.hostileEveryTicks === 0); // 敵は10秒に1組ずつ（着いた瞬間に囲まれないように）
       }
     }
     // 図鑑・豆知識（32 の 5〜6章）

@@ -38,7 +38,7 @@ export interface AnimalDef {
   /** 話す・交換ができる住人（31 の 5章）。叩いても体力が減らない */
   npc?: boolean;
   /** 遺跡の生き物：その遺跡だけに出る */
-  site?: 'ruin' | 'city' | 'mine' | 'spawn';
+  site?: 'ruin' | 'city' | 'mine' | 'sea' | 'sky' | 'spawn';
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
@@ -481,7 +481,7 @@ export class Mobs {
   }
 
   /** 遺跡の生き物を出す（31 の 6章）。kinds は遺跡の種類の生き物、spot は置ける場所を選ぶ関数 */
-  spawnSite(siteKind: 'ruin' | 'city' | 'mine', site: { x: number; z: number }, spot: () => [number, number, number] | null, rand: Rand, hostileMax: number, animalMax: number) {
+  spawnSite(siteKind: 'ruin' | 'city' | 'mine' | 'sea' | 'sky', site: { x: number; z: number }, spot: () => [number, number, number] | null, rand: Rand, hostileMax: number, animalMax: number, allowHostile = true) {
     const defs = Object.values(ANIMAL_DEFS).filter((d) => d.site === siteKind);
     const near = (k: string) => this.list.filter((m) => m.kind === k && Math.hypot(m.x - site.x, m.z - site.z) < 60).length;
     // NPC は1か所に1人
@@ -492,7 +492,7 @@ export class Mobs {
     }
     const hostiles = defs.filter((d) => d.hostile), calm = defs.filter((d) => !d.hostile && !d.npc);
     const count = (list: AnimalDef[]) => list.reduce((n, d) => n + near(d.key), 0);
-    for (const [list, max] of [[hostiles, hostileMax], [calm, animalMax]] as const) {
+    for (const [list, max] of [[allowHostile ? hostiles : [], hostileMax], [calm, animalMax]] as const) {
       if (!list.length || count(list) >= max) continue;
       const total = list.reduce((n, d) => n + d.weight, 0);
       let r = rand() * total, d = list[0];
@@ -682,6 +682,8 @@ export class Mobs {
       vyT = Math.max(-2, Math.min(2, (target - m.y) * 1.0));
       // ハチは怒っていれば刺しに来る（中立の攻撃は上の判定で済む）
     }
+    // 怒っている（見つけた）ときは、上下もプレイヤーの高さへ向かう（34 の 4章）
+    if (m.angry > 0 && (water || ad.move === 'fly')) vyT = Math.max(-3, Math.min(3, (py + 0.6 - m.y) * 1.5));
     const sp = ad.speed * (m.flee > 0 ? 1.6 : 1);
     if (water || ad.move === 'fly') {
       m.vx += (mx * sp - m.vx) * 0.15;

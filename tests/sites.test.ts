@@ -3,7 +3,7 @@ import { TerrainGenerator } from '../src/world/terrain';
 import { siteIn, sitesNear, siteChestTable } from '../src/world/sites';
 import { breakTicks } from '../src/gameplay/breaking';
 import { blockId, item } from '../src/core/registry';
-import { B, CHUNK } from '../src/core/balance';
+import { B, CHUNK, SEA } from '../src/core/balance';
 import ANIMALS from '../src/data/animals.json';
 import NPCS from '../src/data/npcs.json';
 import RECIPES from '../src/data/recipes.json';
@@ -57,15 +57,15 @@ describe('T-80 データのつながり', () => {
   const ok = (k: string) => expect(item(k), k).toBeTruthy();
   it('交換・宝箱・作り方が存在する物を指している', () => {
     for (const n of NPCS) { expect(n.lines.length).toBeGreaterThan(0); for (const t of n.trades) { t.give.forEach((g) => ok(g.item)); ok(t.get.item); } }
-    for (const k of ['ruin_chest', 'deep_chest', 'mine_chest'] as const) B.loot[k].forEach((l) => ok(l.item));
-    for (const key of ['iseki_compass', 'kussaku_drill']) {
+    for (const k of ['ruin_chest', 'deep_chest', 'mine_chest', 'sea_chest', 'sky_chest'] as const) B.loot[k].forEach((l) => ok(l.item));
+    for (const key of ['iseki_compass', 'kussaku_drill', 'sensui_helmet', 'fuyu_boots']) {
       const r = (RECIPES as { result: { item: string }; keys?: Record<string, string> }[]).find((x) => x.result.item === key);
       expect(r, key).toBeTruthy();
       Object.values(r!.keys ?? {}).forEach(ok);
     }
   });
   it('遺跡ごとに敵・おとなしい動物・NPC がそろっている', () => {
-    for (const site of ['ruin', 'city', 'mine']) {
+    for (const site of ['ruin', 'city', 'mine', 'sea', 'sky']) {
       const list = (ANIMALS as { site?: string; hostile?: unknown; npc?: boolean; key: string }[]).filter((a) => a.site === site);
       expect(list.some((a) => a.hostile)).toBe(true);
       expect(list.some((a) => a.npc)).toBe(true);
@@ -95,5 +95,29 @@ describe('T-84 古代の坑道（仕様書33）', () => {
     }
     expect(chests).toBeGreaterThan(0);
     expect(s.y + 5).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('T-85 沈んだ神殿・天空の都（仕様書34）', () => {
+  it('神殿は深い海の底にあり、中は水。宝箱は表の中身', () => {
+    const s = sitesNear(gen, 'sea', 0, 0, 5)[0];
+    expect(s).toBeTruthy();
+    expect(SEA - s.y).toBeGreaterThanOrEqual(B.sites.sea.basinDepth);
+    const c = chunkAt(s.x + 3, s.z + 3);
+    expect(c.get(local(s.x + 3), s.y + 1, local(s.z + 3))).toBe(blockId('chest'));
+    expect(siteChestTable(gen, s.x + 3, s.y + 1, s.z + 3)).toBe('sea_chest');
+    expect(chunkAt(s.x, s.z).get(local(s.x), s.y + 3, local(s.z))).toBe(blockId('water'));
+  });
+  it('天空の都は高さ96の空中。島の下は空いていて、塔に宝箱とクレリアの塊', () => {
+    const s = sitesNear(gen, 'sky', 0, 0, 5)[0];
+    expect(s).toBeTruthy();
+    expect(s.y).toBe(B.sites.sky.baseY);
+    const c = chunkAt(s.x + 1, s.z + 1);
+    expect(c.get(local(s.x + 1), s.y + 1, local(s.z + 1))).toBe(blockId('chest'));
+    expect(siteChestTable(gen, s.x + 1, s.y + 1, s.z + 1)).toBe('sky_chest');
+    const m = chunkAt(s.x, s.z);
+    expect(m.get(local(s.x), s.y + B.sites.sky.towerHeight + 1, local(s.z))).toBe(blockId('kureria_block'));
+    expect(m.get(local(s.x), s.y - 30, local(s.z))).not.toBe(blockId('cloud_stone'));
+    expect(m.get(local(s.x), s.y - 3, local(s.z))).toBe(blockId('cloud_stone'));
   });
 });

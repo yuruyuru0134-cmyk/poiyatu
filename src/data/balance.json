@@ -356,6 +356,46 @@
         "item": "torch",
         "count": 8
       }
+    ],
+    "sea_chest": [
+      {
+        "item": "fuyuseki",
+        "count": 1
+      },
+      {
+        "item": "kodai_haguruma",
+        "count": 2
+      },
+      {
+        "item": "ruin_coin",
+        "count": 10
+      },
+      {
+        "item": "diamond",
+        "count": 1
+      },
+      {
+        "item": "raw_orichalcum",
+        "count": 1
+      }
+    ],
+    "sky_chest": [
+      {
+        "item": "kureria",
+        "count": 2
+      },
+      {
+        "item": "raw_hihiirokane",
+        "count": 1
+      },
+      {
+        "item": "ruin_coin",
+        "count": 15
+      },
+      {
+        "item": "diamond",
+        "count": 2
+      }
     ]
   },
   "health": {
@@ -914,7 +954,36 @@
       "spawnMaxY": 12,
       "hostileMax": 5,
       "animalMax": 3
-    }
+    },
+    "sea": {
+      "region": 320,
+      "chance": 0.6,
+      "margin": 30,
+      "radius": 14,
+      "minDepth": 3,
+      "spawnRadius": 24,
+      "hostileMax": 4,
+      "animalMax": 3,
+      "samples": 24,
+      "basinDepth": 11
+    },
+    "sky": {
+      "region": 384,
+      "chance": 0.5,
+      "margin": 50,
+      "radius": 22,
+      "baseY": 96,
+      "islets": 4,
+      "isletDist": 34,
+      "isletRadius": 6,
+      "towerHeight": 18,
+      "grid": 10,
+      "spawnRadius": 44,
+      "spawnMinY": 76,
+      "hostileMax": 6,
+      "animalMax": 3
+    },
+    "hostileEveryTicks": 200
   },
   "learn": {
     "default": "easy",
@@ -924,5 +993,10 @@
     "quizXp": 10,
     "quizRepeatXp": 2,
     "hakaseDist": 24
+  },
+  "gear": {
+    "floatRise": 4.5,
+    "floatFall": 5,
+    "_note": "34 の 3章：浮遊のブーツ（上がる速さ・落ちる速さの上限）"
   }
 }

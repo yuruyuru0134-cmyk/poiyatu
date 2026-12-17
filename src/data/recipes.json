@@ -1144,5 +1144,40 @@
       "count": 1
     },
     "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "CGC",
+      "I I"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "C": "copper_ingot",
+      "G": "glass"
+    },
+    "result": {
+      "item": "sensui_helmet",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "F F",
+      "K K",
+      "L L"
+    ],
+    "keys": {
+      "F": "fuyuseki",
+      "K": "kureria",
+      "L": "leather"
+    },
+    "result": {
+      "item": "fuyu_boots",
+      "count": 1
+    },
+    "level": 8
   }
 ]

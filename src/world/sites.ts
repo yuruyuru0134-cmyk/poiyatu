@@ -5,7 +5,7 @@ import { AIR, blockId, isSolid } from '../core/registry';
 import { rngFor } from '../core/rng';
 import type { Chunk } from './chunk';
 
-export type SiteKind = 'ruin' | 'city' | 'mine';
+export type SiteKind = 'ruin' | 'city' | 'mine' | 'sea' | 'sky';
 export interface Site { kind: SiteKind; x: number; y: number; z: number }
 
 /** 地形の高さとバイオームを教えてくれるもの（TerrainGenerator） */
@@ -20,7 +20,9 @@ const S = B.sites;
 const R = S.ruin;
 const C = S.city;
 const MN = S.mine;
-const PARAMS = { ruin: R, city: C, mine: MN } as const;
+const SE = S.sea;
+const SK = S.sky;
+const PARAMS = { ruin: R, city: C, mine: MN, sea: SE, sky: SK } as const;
 const ID = {
   brick: blockId('ruin_brick'),
   moss: blockId('mossy_ruin_brick'),
@@ -35,6 +37,12 @@ const ID = {
   diamond: blockId('diamond_ore'),
   kureria: blockId('kureria_ore'),
   stone: blockId('stone'),
+  water: blockId('water'),
+  seaBrick: blockId('sea_brick'),
+  skyBrick: blockId('sky_brick'),
+  cloud: blockId('cloud_stone'),
+  kureriaBlock: blockId('kureria_block'),
+  dirt: blockId('dirt'),
 };
 
 /** 場所から決まる 0〜1 の数（見た目のばらつき用。シードごとに変わる） */
@@ -71,7 +79,21 @@ export function siteIn(t: SiteTerrain, kind: SiteKind, rx: number, rz: number): 
       const nearSpawn = Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) < 48; // スポーンの小屋と重ねない
       if (b !== 'ocean' && b !== 'beach' && h <= SEA + R.maxAboveSea && !nearSpawn) site = { kind, x, y: h, z };
     } else if (kind === 'city') { if (h > C.floorY + C.domeHeight + C.shell + 6) site = { kind, x, y: C.floorY, z }; } // 天井の上に地面が残る所だけ
-    else if (h > MN.floorY + 12) site = { kind, x, y: MN.floorY, z }; // 古代の坑道（33 章）
+    else if (kind === 'mine') { if (h > MN.floorY + 12) site = { kind, x, y: MN.floorY, z }; } // 古代の坑道（33 章）
+    else if (kind === 'sea') {
+      // 沈んだ神殿（34 の 1章）：区画の中をいくつか調べて、一番深い海の底に置く
+      let bx = x, bz = z, bh = h;
+      for (let k = 0; k < SE.samples; k++) {
+        const sx = rx * P.region + P.margin + Math.floor(r() * (P.region - 2 * P.margin)), sz = rz * P.region + P.margin + Math.floor(r() * (P.region - 2 * P.margin));
+        const sh = t.heightAt(sx, sz);
+        if (sh < bh) { bx = sx; bz = sz; bh = sh; }
+      }
+      if (SEA - bh >= SE.minDepth) site = { kind, x: bx, y: Math.min(bh, SEA - SE.basinDepth), z: bz }; // 海底をくぼませて、深い所に沈める
+    }
+    else {
+      const [sx, sz] = t.spawnChunk();
+      if (Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) >= 48) site = { kind, x, y: SK.baseY, z }; // 天空の都（34 の 2章）
+    }
   }
   m.set(key, site);
   return site;
@@ -98,6 +120,10 @@ export function siteAround(t: SiteTerrain, x: number, y: number, z: number): Sit
   if (c && Math.hypot(c.x - x, c.z - z) < C.spawnRadius && y < C.spawnMaxY && y > C.floorY - 2) return c;
   const m = sitesNear(t, 'mine', x, z, 1)[0];
   if (m && Math.hypot(m.x - x, m.z - z) < MN.spawnRadius && y < MN.spawnMaxY) return m;
+  const se = sitesNear(t, 'sea', x, z, 1)[0];
+  if (se && Math.hypot(se.x - x, se.z - z) < SE.spawnRadius && y < SEA + 2) return se;
+  const sk = sitesNear(t, 'sky', x, z, 1)[0];
+  if (sk && Math.hypot(sk.x - x, sk.z - z) < SK.spawnRadius && y > SK.spawnMinY) return sk;
   return null;
 }
 
@@ -173,6 +199,122 @@ function stampMine(c: Chunk, s: Site, sn: number) {
       // 明かり：交差点と部屋の天井
       if (ox === 0 && oz === 0 && Math.hypot(dx, dz) <= MN.radius) c.set(lx, F + (room ? 5 : 4), lz, ID.lamp);
       if (room && ox === 2 && oz === 2) c.set(lx, F + 1, lz, ID.chest);
+    }
+}
+
+/** 沈んだ神殿・天空の都を書き込む（34 章。木や遺跡のあと） */
+export function stampSeaSky(t: SiteTerrain, c: Chunk) {
+  const sn = seedNumber(t.seed);
+  for (const s of overlapping(t, 'sea', c, SE.radius + 1)) stampSea(c, s, sn);
+  for (const s of overlapping(t, 'sky', c, SK.isletDist + SK.isletRadius + 1)) stampSky(c, s, sn);
+}
+
+function stampSea(c: Chunk, s: Site, sn: number) {
+  const Y = s.y, RR = SE.radius;
+  const open = (lx: number, y: number, lz: number) => c.set(lx, y, lz, y <= SEA ? ID.water : AIR); // 中は水のまま
+  for (let lz = 0; lz < CHUNK; lz++)
+    for (let lx = 0; lx < CHUNK; lx++) {
+      const wx = c.cx * CHUNK + lx, wz = c.cz * CHUNK + lz;
+      const dx = wx - s.x, dz = wz - s.z;
+      if (Math.abs(dx) > RR || Math.abs(dz) > RR) continue;
+      const h = hash(sn, wx, wz, 200);
+      for (let y = Y - 1; y >= Y - 3; y--) c.set(lx, y, lz, ID.seaBrick);
+      c.set(lx, Y, lz, h < 0.12 && Math.max(Math.abs(dx), Math.abs(dz)) > 6 ? ID.stone : ID.seaBrick);
+      for (let y = Y + 1; y <= Y + 9; y++) open(lx, y, lz);
+      const edge = Math.max(Math.abs(dx), Math.abs(dz));
+      // 折れた柱
+      if (edge === RR - 1 && mod(dx, 4) === 0 && mod(dz, 4) === 0) {
+        const ph = 2 + Math.floor(hash(sn, wx, wz, 201) * 5);
+        for (let y = 1; y <= ph; y++) c.set(lx, Y + y, lz, ID.seaBrick);
+      }
+      // 神殿 11×11
+      const ax = Math.abs(dx), az = Math.abs(dz);
+      if (ax <= 5 && az <= 5) {
+        const wall = ax === 5 || az === 5;
+        for (let y = 1; y <= 6; y++) {
+          if (!wall) continue;
+          if (dz === -5 && ax <= 1 && y <= 3) continue; // 入口
+          if (y === 3 && (ax === 2 || az === 2) && !(ax === 5 && az === 5)) continue; // 窓
+          if (hash(sn, wx, wz, 210 + y) < (y - 2) * 0.08) continue; // 少し崩れている
+          c.set(lx, Y + y, lz, ID.seaBrick);
+        }
+        if (hash(sn, wx, wz, 220) > 0.5) c.set(lx, Y + 7, lz, ID.seaBrick); // 屋根は半分
+      }
+      if (dx === 3 && dz === 3) c.set(lx, Y + 1, lz, ID.chest);
+      if (dx === -3 && dz === 3) c.set(lx, Y + 1, lz, ID.lamp);
+      if ((ax === 9 && az === 0) || (ax === 0 && az === 9)) c.set(lx, Y + 1, lz, ID.lamp);
+    }
+}
+
+/** 天空の都の島（中心からの距離 r、島の半径 rad）の上面と下の深さ */
+function islandDepth(r: number, rad: number, k: number): number {
+  return r >= rad ? -1 : 2 + Math.floor((1 - r / rad) * (rad * 0.55) * (0.7 + k * 0.6));
+}
+/** 小島 i の中心と高さ */
+function islet(sn: number, s: Site, i: number) {
+  const a = (i / SK.islets) * Math.PI * 2 + hash(sn, s.x, s.z, 300) * Math.PI;
+  return { x: Math.round(s.x + Math.cos(a) * SK.isletDist), z: Math.round(s.z + Math.sin(a) * SK.isletDist), y: s.y - 6 + Math.floor(hash(sn, s.x + i, s.z, 301) * 12) };
+}
+function skyHouse(sn: number, s: Site, ci: number, cj: number): number {
+  if (ci === 0 && cj === 0) return 0;
+  if (Math.hypot(ci * SK.grid, cj * SK.grid) > SK.radius - 6) return 0;
+  return 4 + Math.floor(hash(sn, s.x + ci, s.z + cj, 310) * 3);
+}
+function skyChest(sn: number, s: Site, ci: number, cj: number): boolean {
+  return hash(sn, s.x + ci, s.z + cj, 311) < 0.5;
+}
+
+function stampSky(c: Chunk, s: Site, sn: number) {
+  const Y = s.y, RA = SK.radius, g = SK.grid;
+  const islets = Array.from({ length: SK.islets }, (_, i) => islet(sn, s, i));
+  for (let lz = 0; lz < CHUNK; lz++)
+    for (let lx = 0; lx < CHUNK; lx++) {
+      const wx = c.cx * CHUNK + lx, wz = c.cz * CHUNK + lz;
+      const dx = wx - s.x, dz = wz - s.z;
+      const k = hash(sn, wx, wz, 320);
+      // 小島
+      for (const it of islets) {
+        const r = Math.hypot(wx - it.x, wz - it.z), d = islandDepth(r, SK.isletRadius, k);
+        if (d < 0) continue;
+        c.set(lx, it.y, lz, ID.grass);
+        c.set(lx, it.y - 1, lz, ID.dirt);
+        for (let y = it.y - 2; y >= it.y - d; y--) c.set(lx, y, lz, ID.cloud);
+      }
+      const r = Math.hypot(dx, dz);
+      const d = islandDepth(r, RA, k);
+      if (d < 0) continue;
+      // 本島：上は草、その下は土、さらに下は雲の石のつらら
+      c.set(lx, Y, lz, ID.grass);
+      c.set(lx, Y - 1, lz, ID.dirt);
+      for (let y = Y - 2; y >= Y - d; y--) c.set(lx, y, lz, ID.cloud);
+      // 真ん中の塔（半径3）。てっぺんにクレリアの塊
+      if (r <= 3) {
+        const wallT = r > 2;
+        for (let y = 1; y <= SK.towerHeight; y++) c.set(lx, Y + y, lz, wallT || y === SK.towerHeight ? ID.skyBrick : AIR);
+        if (wallT && dz <= -2 && Math.abs(dx) <= 1) { c.set(lx, Y + 1, lz, AIR); c.set(lx, Y + 2, lz, AIR); } // 入口
+        if (wallT && (dx === 0 || dz === 0)) for (const y of [6, 11, 16]) c.set(lx, Y + y, lz, AIR); // 窓
+        if (r <= 1.5) c.set(lx, Y + SK.towerHeight + 1, lz, ID.kureriaBlock);
+        if (dx === 1 && dz === 1) c.set(lx, Y + 1, lz, ID.chest);
+        if (dx === 0 && dz === 0) c.set(lx, Y + SK.towerHeight - 1, lz, ID.lamp);
+        continue;
+      }
+      // 家（区画ごとに 5×5）
+      const ci = Math.round(dx / g), cj = Math.round(dz / g), u = dx - ci * g, v = dz - cj * g;
+      const hb = skyHouse(sn, s, ci, cj);
+      if (hb && Math.abs(u) <= 2 && Math.abs(v) <= 2) {
+        const wall = Math.abs(u) === 2 || Math.abs(v) === 2;
+        for (let y = 1; y <= hb; y++) {
+          let id = AIR;
+          if (y === hb) id = ID.skyBrick;
+          else if (wall) {
+            id = ID.skyBrick;
+            if (v === -2 && u === 0 && y <= 2) id = AIR; // 入口
+            if (y === 2 && (u === 0 || v === 0) && v !== -2) id = ID.lamp; // 光る窓
+          }
+          c.set(lx, Y + y, lz, id);
+        }
+        if (u === 1 && v === 1 && skyChest(sn, s, ci, cj)) c.set(lx, Y + 1, lz, ID.chest);
+      }
     }
 }
 
@@ -294,7 +436,7 @@ function stampCity(c: Chunk, s: Site, sn: number) {
 }
 
 /** 遺跡の宝箱なら、その中身の種類（31 の 2〜3章） */
-export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number): 'ruin_chest' | 'deep_chest' | 'mine_chest' | null {
+export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number): 'ruin_chest' | 'deep_chest' | 'mine_chest' | 'sea_chest' | 'sky_chest' | null {
   const r = sitesNear(t, 'ruin', x, z, 1)[0];
   if (r && x === r.x + 2 && z === r.z + 2 && y === r.y + 1) return 'ruin_chest';
   const s = sitesNear(t, 'city', x, z, 1)[0];
@@ -308,6 +450,15 @@ export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number):
     const g = MN.grid, dx = x - m.x, dz = z - m.z, ci = Math.round(dx / g), cj = Math.round(dz / g);
     if (dx - ci * g === 2 && dz - cj * g === 2 && Math.hypot(dx, dz) <= MN.radius && mineChamber(seedNumber(t.seed), m, ci, cj)) return 'mine_chest';
   }
+  const se = sitesNear(t, 'sea', x, z, 1)[0];
+  if (se && x === se.x + 3 && z === se.z + 3 && y === se.y + 1) return 'sea_chest';
+  const sk = sitesNear(t, 'sky', x, z, 1)[0];
+  if (sk && y === sk.y + 1) {
+    const dx = x - sk.x, dz = z - sk.z, g = SK.grid;
+    if (dx === 1 && dz === 1) return 'sky_chest';
+    const ci = Math.round(dx / g), cj = Math.round(dz / g), sn = seedNumber(t.seed);
+    if (dx - ci * g === 1 && dz - cj * g === 1 && Math.hypot(dx, dz) > 3 && Math.hypot(dx, dz) < SK.radius && skyHouse(sn, sk, ci, cj) && skyChest(sn, sk, ci, cj)) return 'sky_chest';
+  }
   return null;
 }
 
@@ -318,6 +469,16 @@ export function siteSpawnSpot(s: Site, rand: () => number, get: (x: number, y: n
     if (s.kind === 'ruin') {
       const x = s.x + Math.round((rand() * 2 - 1) * (R.radius - 1)), z = s.z + Math.round((rand() * 2 - 1) * (R.radius - 1));
       if ((Math.abs(x - s.x) <= 4 && Math.abs(z - s.z) <= 4) || !far(x, z)) continue; // 祠の中とプレイヤーのそばは避ける
+      if (get(x, s.y + 1, z) === AIR && get(x, s.y + 2, z) === AIR && isSolid(get(x, s.y, z))) return [x + 0.5, s.y + 1, z + 0.5];
+    } else if (s.kind === 'sea') {
+      const x = s.x + Math.round((rand() * 2 - 1) * (SE.radius + 6)), z = s.z + Math.round((rand() * 2 - 1) * (SE.radius + 6));
+      if (!far(x, z)) continue;
+      const y = s.y + 2 + Math.floor(rand() * 4);
+      if (get(x, y, z) === ID.water && get(x, y + 1, z) === ID.water) return [x + 0.5, y, z + 0.5];
+    } else if (s.kind === 'sky') {
+      const a = rand() * Math.PI * 2, d = 5 + rand() * (SK.radius - 7);
+      const x = Math.floor(s.x + Math.cos(a) * d), z = Math.floor(s.z + Math.sin(a) * d);
+      if (!far(x, z)) continue;
       if (get(x, s.y + 1, z) === AIR && get(x, s.y + 2, z) === AIR && isSolid(get(x, s.y, z))) return [x + 0.5, s.y + 1, z + 0.5];
     } else if (s.kind === 'mine') {
       const g = MN.grid, n = Math.floor(MN.radius / g) - 1;

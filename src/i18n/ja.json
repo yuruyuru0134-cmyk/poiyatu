@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.15（古代の坑道）",
+  "app.subtitle": "試作版 v0.16（深海遺跡と天空の都）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -121,5 +121,13 @@
   "quiz.reward": "ごほうび：遺跡のコイン {c}枚・経験値 {x}",
   "quiz.repeat": "（この問題は2回目なので、経験値 {x} だけ）",
   "site.mine": "古代の坑道",
-  "site.enterMine": "古代の坑道に入った。サビヨロイとツチグモに気をつけて"
+  "site.enterMine": "古代の坑道に入った。サビヨロイとツチグモに気をつけて",
+  "site.sea": "沈んだ神殿",
+  "site.sky": "天空の都",
+  "compass.height": "（空の上 高さ{y}）",
+  "site.enter.ruin": "風化の神殿に着いた。石の番人イシモリに気をつけて",
+  "site.enter.city": "ふかやみの都に入った……。ヤミモリとカゲムシがうろついている",
+  "site.enter.mine": "古代の坑道に入った。サビヨロイとツチグモに気をつけて",
+  "site.enter.sea": "沈んだ神殿に着いた。光る目のウミモリに気をつけて",
+  "site.enter.sky": "天空の都に着いた！ ソラノモリとカゼトカゲが守っている"
 }

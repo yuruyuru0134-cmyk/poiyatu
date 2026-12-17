@@ -1522,5 +1522,93 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 12
+  },
+  {
+    "id": 72,
+    "key": "sea_brick",
+    "name": "海底レンガ",
+    "textures": {
+      "all": "sea_brick"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sea_brick",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 8
+  },
+  {
+    "id": 73,
+    "key": "sky_brick",
+    "name": "空レンガ",
+    "textures": {
+      "all": "sky_brick"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sky_brick",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 8
+  },
+  {
+    "id": 74,
+    "key": "cloud_stone",
+    "name": "雲の石",
+    "textures": {
+      "all": "cloud_stone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cloud_stone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4
+  },
+  {
+    "id": 75,
+    "key": "kureria_block",
+    "name": "クレリアの塊",
+    "textures": {
+      "all": "kureria_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "kureria_block",
+        "count": 1
+      }
+    ],
+    "light": 12,
+    "gravity": false,
+    "blastResistance": 12
   }
 ]

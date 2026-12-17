@@ -5,7 +5,7 @@ import { B, CHUNK, HEIGHT, SEA } from '../core/balance';
 import { blockId, AIR } from '../core/registry';
 import { Chunk } from './chunk';
 import { placeStructure } from './structures';
-import { stampCities, stampMines, stampRuins } from './sites';
+import { stampCities, stampMines, stampRuins, stampSeaSky } from './sites';
 
 const ID = {
   grass: blockId('grass'),
@@ -265,6 +265,8 @@ export class TerrainGenerator {
 
     // 7.8：地上の遺跡（31 の 2章）。木や草のあとに書き、広場の上を空ける
     stampRuins(this, c);
+    // 7.9：沈んだ神殿・天空の都（34 章）
+    stampSeaSky(this, c);
 
     // 8：建物（13 の 6章）
     const sp = this.spawnChunk();

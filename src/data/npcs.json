@@ -238,5 +238,109 @@
         }
       }
     ]
+  },
+  {
+    "key": "shione",
+    "quiz": true,
+    "lines": [
+      "地上の人が、ここまで潜ってくるなんて！ そのヘルメットのおかげね。",
+      "この神殿は、海に沈んだ国のなごりなの。オリハルコンもこの国で使われていたのよ。",
+      "ウミモリは神殿を守っているの。光る目が見えたら、すぐ離れて。",
+      "海の水がしょっぱいのは、塩（塩化ナトリウム）がとけているからよ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 6
+          }
+        ],
+        "get": {
+          "item": "fuyuseki",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "raw_orichalcum",
+            "count": 1
+          },
+          {
+            "item": "ruin_coin",
+            "count": 3
+          }
+        ],
+        "get": {
+          "item": "orichalcum_ingot",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "cooked_sakana",
+          "count": 3
+        }
+      }
+    ]
+  },
+  {
+    "key": "haruka",
+    "quiz": true,
+    "lines": [
+      "ようこそ、天空の都へ。浮遊石とクレリアの力で、この島は空に浮かんでいるの。",
+      "昔、地上が災いにおそわれた時、人々は町ごと空へ逃げたと伝わっているわ。",
+      "雲は、小さな水や氷のつぶが集まった物。ここから下を見ると、よくわかるでしょう？",
+      "ソラノモリは都の番人。わたしたちには何もしないけれど、よそ者にはきびしいの。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 10
+          }
+        ],
+        "get": {
+          "item": "kureria",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "kureria",
+            "count": 3
+          },
+          {
+            "item": "steel_ingot",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "kureria_sword",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "diamond",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "fuyuseki",
+          "count": 1
+        }
+      }
+    ]
   }
 ]

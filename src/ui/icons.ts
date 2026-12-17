@@ -176,6 +176,8 @@ ICONS.hihiirokane_pickaxe = recolor('iron_pickaxe', '#ff5a2a', '#b8200a');
 ICONS.hihiirokane_sword = recolor('iron_sword', '#ff5a2a', '#b8200a');
 ICONS.bronze_sword = recolor('iron_sword', '#d8a868', '#9a6a30');
 ICONS.kureria_hammer = recolor('iron_hammer', '#e8f0ff', '#8fb8e8');
+ICONS.sensui_helmet = (px) => { recolor('iron_helmet', '#d9773f', '#b75a30')(px); for (let x = 6; x <= 9; x++) for (let y = 5; y <= 7; y++) px(x, y, '#9fd8ff'); };
+ICONS.fuyu_boots = recolor('iron_boots', '#e8f0ff', '#8fa8e0');
 ICONS.kureria_sword = recolor('iron_sword', '#ffffff', '#9fc8f0');
 
 ICONS.shinsou_sword = (px) => ICONS.iron_sword((x, y, c) => px(x, y, c === IRON ? '#5ff0e0' : c === IRON_D ? '#2fa8a0' : c));
