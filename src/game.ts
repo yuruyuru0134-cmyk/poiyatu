@@ -14,8 +14,9 @@ import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
 import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, type Site } from './world/sites';
 import NPCS from './data/npcs.json';
+import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS } from './gameplay/learn';
 
-export interface NpcDef { key: string; lines: string[]; trades: { give: { item: string; count: number }[]; get: { item: string; count: number } }[] }
+export interface NpcDef { key: string; quiz?: boolean; lines: string[]; trades: { give: { item: string; count: number }[]; get: { item: string; count: number } }[] }
 import { Renderer } from './render/renderer';
 import { Effects } from './render/effects';
 import { Player } from './entity/player';
@@ -111,6 +112,10 @@ export class Game {
   private breakBtn = false;
   /** 中身を取り出した宝箱（試作版：チェストの画面ができるまでの仮） */
   private lootedChests = new Set<string>();
+  /** 図鑑で見つけた物・正解したクイズ（32 章） */
+  discovered = new Set<string>();
+  quizSolved = new Set<string>();
+  private tips: string[] = [];
   /** いまいる遺跡（着いたときに1回だけ知らせる） */
   private lastSite = '';
   private drillTipAt = -999;
@@ -154,6 +159,8 @@ export class Game {
     this.world = new World(info.seed);
     if (saved) this.world.saved = saved.chunks;
     for (const k of info.lootedChests) this.lootedChests.add(k);
+    for (const k of info.discovered ?? []) this.discovered.add(k);
+    for (const k of info.quizSolved ?? []) this.quizSolved.add(k);
     this.time = info.time ?? B.time.startTime;
     if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left);
     this.water = new WaterFlow(this.world, WATER);
@@ -430,6 +437,8 @@ export class Game {
     if (left > 0) { const p = this.player; this.entities.dropItem(r.result.item, left, p.x, p.y + 1, p.z, 0.3); }
     this.sfx.place();
     this.hud.renderHotbar();
+    // 実験・化学反応（32 の 4章）：初めて作ったら説明を出す
+    if (r.learn) this.discover('chem:' + r.learn, true);
     return true;
   }
 
@@ -548,6 +557,8 @@ export class Game {
     }
     this.info.lastPlayedAt = new Date().toISOString();
     this.info.lootedChests = [...this.lootedChests];
+    this.info.discovered = [...this.discovered];
+    this.info.quizSolved = [...this.quizSolved];
     this.info.time = this.time;
     this.info.weather = { raining: this.weather.raining, left: this.weather.left };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
@@ -937,6 +948,40 @@ export class Game {
     this.hud.renderStatus();
   }
 
+  /** 図鑑に見つけた物を足す（32 の 5〜6章）。初めてなら豆知識を出す。full＝説明を全部出す（実験） */
+  discover(key: string, full = false) {
+    if (this.discovered.has(key)) return;
+    const z = entry(key);
+    if (!z) return;
+    this.discovered.add(key);
+    const text = z.text[learnLevel()];
+    this.tips.push(`${z.cat === 'chem' ? '🔬' : '📘'} ${z.name}：${full ? text : firstSentence(text)}`);
+  }
+
+  /** 持ち物と近くの生き物を調べて、図鑑に足す */
+  private checkDiscoveries() {
+    for (const s of this.allSlots()) if (!isEmpty(s)) { const k = entryForItem(s.key); if (k) this.discover(k); }
+    const p = this.player, D = B.learn.discoverDist;
+    for (const m of this.mobs.list) if (Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) < D) this.discover(m.kind);
+    // 豆知識は1つずつ、前のが消えてから出す
+    if (!this.hud.tipBusy) { const tip = this.tips.shift(); if (tip) this.hud.showTip(tip); }
+  }
+
+  /** クイズに答える（32 の 7章）。正解なら true。初めての正解だけコインがもらえる */
+  answerQuiz(id: string, choice: number): boolean {
+    const qz = QUIZ_ITEMS.find((x) => x.id === id);
+    if (!qz) return false;
+    const ok = qz.answer === choice;
+    if (ok) {
+      const first = !this.quizSolved.has(id);
+      this.quizSolved.add(id);
+      if (first) { addItem(this.allSlots(), 'ruin_coin', B.learn.quizCoin); this.gainXp(B.learn.quizXp); }
+      else this.gainXp(B.learn.quizRepeatXp);
+      this.hud.renderHotbar();
+    }
+    return ok;
+  }
+
   /** 遺跡コンパスの表示（31 の 4章）：一番近い地上の遺跡と地底都市の、向き（自分の向きから見た矢印）と距離 */
   compassLines(): string[] {
     const p = this.player;
@@ -952,6 +997,20 @@ export class Game {
       const line = t('compass.line').replace('{name}', name).replace('{arrow}', arrow).replace('{dist}', String(dist));
       return kind === 'city' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
     });
+  }
+
+  /** 理科のはかせ（32 の 7章）：スポーンの小屋の近くにいれば、小屋の前に1人置く */
+  private spawnHakase() {
+    const [cx, cz] = this.world.gen.spawnChunk();
+    const h = hutOrigins.get(cx + ',' + cz);
+    if (!h) return;
+    const hx = h[0] - 1.5, hz = h[2] + 3.5, p = this.player; // 小屋の横（スポーン地点の小屋の前とは別の所）
+    if (Math.hypot(p.x - hx, p.z - hz) > B.learn.hakaseDist) return;
+    if (this.mobs.list.some((m) => m.kind === 'hakase')) return;
+    if (Math.hypot(p.x - hx, p.z - hz) < 1.5) return; // 重ならないように
+    const y = this.world.surfaceY(Math.floor(hx), Math.floor(hz)) + 1;
+    const m = this.mobs.add('hakase', hx, y, hz);
+    m.home = { x: hx, z: hz };
   }
 
   /** NPC との交換（31 の 5章）。交換できたら true */
@@ -1199,6 +1258,10 @@ export class Game {
         this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax);
       }
     }
+    // 図鑑・豆知識（32 の 5〜6章）
+    if (this.tickCount % B.learn.discoverEveryTicks === 0) this.checkDiscoveries();
+    // 理科のはかせ：スポーンの小屋の前にいる（32 の 7章）
+    if (this.tickCount % B.sites.spawnEveryTicks === 0) this.spawnHakase();
     // 遺跡コンパス（31 の 4章）：持っている間、向きと距離を出す
     if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : null);
     if (this.tickCount % 60 === 0) {
@@ -1268,7 +1331,8 @@ export class Game {
     // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）
     if (p.onGround && !p.sneaking) {
       const hot = block(this.world.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z)))?.hot;
-      if (hot) this.hurtPlayer(hot, 'マグマブロックでやけど');
+      // ヒヒイロカネの道具を持っていると、やけどしない（32 の 3章）
+      if (hot && !this.heldKey()?.startsWith('hihiirokane_')) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count) => {
       const left = this.give(key, count);

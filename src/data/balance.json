@@ -555,6 +555,65 @@
       "gate": 0.35,
       "oreChance": 0.3,
       "rawChance": 0.02
+    },
+    "tin": {
+      "count": 3,
+      "minY": 20,
+      "maxY": 60,
+      "size": [
+        3,
+        6
+      ]
+    },
+    "zinc": {
+      "count": 3,
+      "minY": 15,
+      "maxY": 50,
+      "size": [
+        3,
+        6
+      ]
+    },
+    "quartz": {
+      "count": 3,
+      "minY": 10,
+      "maxY": 60,
+      "size": [
+        2,
+        5
+      ]
+    },
+    "diamond": {
+      "count": 1,
+      "chance": 0.45,
+      "minY": 2,
+      "maxY": 14,
+      "size": [
+        1,
+        4
+      ]
+    },
+    "mithril": {
+      "count": 1,
+      "chance": 0.3,
+      "minY": 5,
+      "maxY": 35,
+      "size": [
+        1,
+        3
+      ]
+    },
+    "kureria": {
+      "chance": 0.003,
+      "minY": 5,
+      "maxY": 30
+    },
+    "orichalcum": {
+      "chance": 0.0015,
+      "depth": 2
+    },
+    "hihiirokane": {
+      "chance": 0.01
     }
   },
   "crafting": {
@@ -818,5 +877,14 @@
     "compassEveryTicks": 10,
     "compassRegions": 3,
     "spawnMinDist": 10
+  },
+  "learn": {
+    "default": "easy",
+    "discoverDist": 8,
+    "discoverEveryTicks": 20,
+    "quizCoin": 2,
+    "quizXp": 10,
+    "quizRepeatXp": 2,
+    "hakaseDist": 24
   }
 }

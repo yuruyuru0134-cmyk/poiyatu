@@ -1346,5 +1346,181 @@
     "light": 15,
     "gravity": false,
     "blastResistance": 1
+  },
+  {
+    "id": 64,
+    "key": "tin_ore",
+    "name": "スズ鉱石",
+    "textures": {
+      "all": "tin_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "raw_tin",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 65,
+    "key": "zinc_ore",
+    "name": "亜鉛鉱石",
+    "textures": {
+      "all": "zinc_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "raw_zinc",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 66,
+    "key": "quartz_ore",
+    "name": "石英の鉱石",
+    "textures": {
+      "all": "quartz_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "quartz",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 67,
+    "key": "diamond_ore",
+    "name": "ダイヤモンド鉱石",
+    "textures": {
+      "all": "diamond_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "diamond",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 68,
+    "key": "mithril_ore",
+    "name": "ミスリル鉱石",
+    "textures": {
+      "all": "mithril_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "raw_mithril",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 69,
+    "key": "kureria_ore",
+    "name": "クレリア鉱石",
+    "textures": {
+      "all": "kureria_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 6,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "kureria",
+        "count": 1
+      }
+    ],
+    "light": 7,
+    "gravity": false,
+    "blastResistance": 12
+  },
+  {
+    "id": 70,
+    "key": "orichalcum_ore",
+    "name": "オリハルコン鉱石",
+    "textures": {
+      "all": "orichalcum_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 7,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "raw_orichalcum",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 12
+  },
+  {
+    "id": 71,
+    "key": "hihiirokane_ore",
+    "name": "ヒヒイロカネ鉱石",
+    "textures": {
+      "all": "hihiirokane_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 8,
+    "tool": "pickaxe",
+    "minTier": "legend",
+    "drops": [
+      {
+        "item": "raw_hihiirokane",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 12
   }
 ]

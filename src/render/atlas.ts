@@ -5,7 +5,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 4;
+export const ROWS = 5;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -18,6 +18,7 @@ export const TILE_NAMES = [
   'farmland', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'tall_grass',
   'torch', 'torch_top', 'bed_top', 'bed_side', 'door', 'enhance_top', 'enhance_side',
   'ruin_brick', 'mossy_ruin_brick', 'deep_brick', 'ancient_rock', 'hikari_ishi',
+  'tin_ore', 'zinc_ore', 'quartz_ore', 'diamond_ore', 'mithril_ore', 'kureria_ore', 'orichalcum_ore', 'hihiirokane_ore',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -151,6 +152,15 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'enhance_top': p.fill((x, y) => { const cx = Math.abs(x - 7.5), cy = Math.abs(y - 7.5); return cx + cy < 5 ? hex((x + y) % 3 ? '#48c8ff' : '#a8ecff') : x === 0 || y === 0 || x === 15 || y === 15 ? hex('#2a1f3d') : vary(hex('#4a3660'), r, 0.06); }); break;
     case 'enhance_side': p.fill((x, y) => (y < 3 ? vary(hex('#4a3660'), r, 0.06) : y === 3 || y === 12 ? hex('#b47cff') : vary(hex(x % 4 === 0 ? '#5e3f22' : '#7a5633'), r, 0.06))); break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
+    // 新しい鉱石（32 の 2章。すべてオリジナルの絵）
+    case 'tin_ore': paint('stone', p, r); for (let i = 0; i < 6; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#c8ccd4')); p.px(cx + 1, cy, hex('#9aa0aa')); p.px(cx, cy + 1, hex('#e4e8ee')); } break;
+    case 'zinc_ore': paint('stone', p, r); for (let i = 0; i < 6; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#8fa8b8')); p.px(cx + 1, cy, hex('#c9b27a')); p.px(cx, cy + 1, hex('#6f8898')); } break;
+    case 'quartz_ore': paint('stone', p, r); for (let i = 0; i < 4; i++) { const cx = 2 + Math.floor(r() * 11), cy = 3 + Math.floor(r() * 10); for (let k = 0; k < 3; k++) p.px(cx + (k === 1 ? 1 : 0), cy - k, hex(k === 2 ? '#ffffff' : '#ece8f4')); } break;
+    case 'diamond_ore': paint('stone', p, r); for (let i = 0; i < 4; i++) { const cx = 3 + Math.floor(r() * 10), cy = 3 + Math.floor(r() * 10); p.px(cx, cy, hex('#f0ffff')); p.px(cx + 1, cy, hex('#8ff0f8')); p.px(cx, cy + 1, hex('#5fd8e8')); p.px(cx + 1, cy + 1, hex('#bff8ff')); } break;
+    case 'mithril_ore': paint('stone', p, r); for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#f4f8ff')); p.px(cx + 1, cy, hex('#b8c8e8')); p.px(cx, cy + 1, hex('#d8e4ff')); } p.fill((x, y) => ((x * 7 + y * 3) % 23 === 0 ? hex('#ffffff') : null)); break;
+    case 'kureria_ore': p.fill(() => vary(hex('#4a4058'), r, 0.1)); for (let i = 0; i < 5; i++) { const cx = 3 + Math.floor(r() * 10), cy = 3 + Math.floor(r() * 10); p.px(cx, cy, hex('#ff9ff0')); p.px(cx + 1, cy, hex('#d86ad8')); p.px(cx, cy + 1, hex('#ffd0f8')); p.px(cx + 1, cy + 1, hex('#b84ac8')); } break;
+    case 'orichalcum_ore': paint('sand', p, r); p.fill(() => (r() < 0.3 ? vary(hex('#8c8d90'), r, 0.1) : null)); for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#ff8a4a')); p.px(cx + 1, cy, hex('#e8c050')); p.px(cx, cy + 1, hex('#c85a2a')); } break;
+    case 'hihiirokane_ore': p.fill(() => vary(hex('#3a2a28'), r, 0.12)); for (let i = 0; i < 6; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#ff3a1a')); p.px(cx + 1, cy, hex('#ffb040')); p.px(cx, cy + 1, hex('#ff6a2a')); } break;
     // 遺跡と地底都市（31 章）
     case 'ruin_brick': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#8f8672') : vary(hex('#c9bc98'), r, 0.07); }); break;
     case 'mossy_ruin_brick': paint('ruin_brick', p, r); p.fill((x, y) => (r() < 0.32 + (y > 10 ? 0.25 : 0) ? vary(hex(r() < 0.5 ? '#5f8f3a' : '#4a7a2e'), r, 0.1) : null)); break;

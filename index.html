@@ -118,6 +118,7 @@
       <div id="bossbar" hidden><span></span><div><i></i></div></div>
       <div id="warn" hidden></div>
       <div id="guide" hidden></div>
+      <div id="tip" hidden></div>
       <div id="warn-edge" hidden><i class="l"></i><i class="r"></i></div>
       <div id="bottom">
         <div id="hotbar"></div>
@@ -138,10 +139,20 @@
       <button class="btn" data-act="control"></button>
       <button class="btn" data-act="fullscreen"></button>
       <button class="btn" data-act="quality"></button>
+      <button class="btn" data-act="zukan" data-t="pause.zukan"></button>
+      <button class="btn" data-act="learn"></button>
       <button class="btn" data-act="help" data-t="pause.help"></button>
       <p class="help" data-t="help.body" hidden></p>
       <button class="btn" data-act="export" data-t="pause.export"></button>
       <button class="btn" data-act="quit" data-t="pause.quit"></button>
+    </section>
+
+    <section id="zukan" class="screen dim" hidden>
+      <div class="panel zk">
+        <div class="invhead"><h2 data-t="zukan.title"></h2><span id="zk-count"></span><button class="btn small" data-act="zk-close" data-t="inv.close"></button></div>
+        <div id="zk-tabs"></div>
+        <div class="zk-body"><div id="zk-list"></div><div id="zk-detail"></div></div>
+      </div>
     </section>
 
     <section id="inventory" class="screen dim" hidden>

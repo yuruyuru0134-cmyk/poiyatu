@@ -145,6 +145,38 @@ Object.assign(ICONS, {
   kussaku_drill: ((px) => { for (let i = 0; i < 5; i++) px(2 + i, 13 - i, HANDLE), px(3 + i, 13 - i, HANDLE); for (let y = 4; y <= 10; y++) for (let x = 5; x <= 9; x++) px(x, y, (x + y) % 3 ? '#d9773f' : '#b75a30'); for (let i = 0; i < 5; i++) for (let k = 0; k <= 4 - i; k++) px(10 + i, 5 + k, (i + k) % 2 ? IRON : IRON_D); px(8, 6, '#b8a070'); px(7, 8, '#b8a070'); }) as Draw,
 });
 
+// 新しい鉱石と道具（32 章）
+const gem = (a: string, b: string, c: string): Draw => (px) => { for (let y = 3; y <= 13; y++) { const w = y < 7 ? (y - 3) + 2 : Math.max(0, 13 - y); for (let x = 8 - w; x <= 8 + w; x++) px(x, y, y === 3 || x === 8 - w ? c : (x + y) % 3 ? a : b); } };
+Object.assign(ICONS, {
+  raw_tin: lump('#c8ccd4', '#9aa0aa', '#e4e8ee'),
+  tin_ingot: ingot('#c8ccd4', '#eef0f4'),
+  raw_zinc: lump('#8fa8b8', '#6f8898', '#c9b27a'),
+  zinc_ingot: ingot('#a8bccb', '#dbe6ee'),
+  quartz: ((px) => { for (const [bx, h] of [[5, 8], [8, 11], [11, 7]] as const) for (let y = 14 - h; y <= 13; y++) { px(bx, y, '#ece8f4'); px(bx + 1, y, y === 14 - h ? '#ffffff' : '#cfc8dc'); } }) as Draw,
+  diamond: gem('#5fd8e8', '#8ff0f8', '#f0ffff'),
+  raw_mithril: lump('#d8e4ff', '#b8c8e8', '#ffffff'),
+  mithril_ingot: ingot('#d8e4ff', '#ffffff'),
+  kureria: gem('#d86ad8', '#ff9ff0', '#ffe0fa'),
+  raw_orichalcum: lump('#e07a3a', '#e8c050', '#ff9a5a'),
+  orichalcum_ingot: ingot('#e8903a', '#ffd070'),
+  raw_hihiirokane: lump('#ff3a1a', '#c82a10', '#ffb040'),
+  hihiirokane_ingot: ingot('#ff4a20', '#ffb040'),
+  bronze_ingot: ingot('#b07a3a', '#d8a868'),
+  brass_ingot: ingot('#d8b040', '#fff0a0'),
+  steel_ingot: ingot('#9aa4b0', '#d0d8e0'),
+});
+const recolor = (base: string, c1: string, c2: string): Draw => (px) => ICONS[base]((x, y, c) => px(x, y, c === IRON ? c1 : c === IRON_D ? c2 : c));
+ICONS.diamond_pickaxe = recolor('iron_pickaxe', '#8ff0f8', '#3fb8c8');
+ICONS.diamond_sword = recolor('iron_sword', '#8ff0f8', '#3fb8c8');
+ICONS.mithril_pickaxe = recolor('iron_pickaxe', '#f4f8ff', '#a8b8d8');
+ICONS.mithril_sword = recolor('iron_sword', '#f4f8ff', '#a8b8d8');
+ICONS.orichalcum_pickaxe = recolor('iron_pickaxe', '#ffb060', '#c86a2a');
+ICONS.orichalcum_sword = recolor('iron_sword', '#ffb060', '#c86a2a');
+ICONS.hihiirokane_pickaxe = recolor('iron_pickaxe', '#ff5a2a', '#b8200a');
+ICONS.hihiirokane_sword = recolor('iron_sword', '#ff5a2a', '#b8200a');
+ICONS.bronze_sword = recolor('iron_sword', '#d8a868', '#9a6a30');
+ICONS.kureria_hammer = recolor('iron_hammer', '#ff9ff0', '#b84ac8');
+
 ICONS.shinsou_sword = (px) => ICONS.iron_sword((x, y, c) => px(x, y, c === IRON ? '#5ff0e0' : c === IRON_D ? '#2fa8a0' : c));
 
 export function toolIconURL(key: string, size = 48): string | null {

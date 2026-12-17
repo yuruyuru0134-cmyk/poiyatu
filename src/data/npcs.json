@@ -56,7 +56,8 @@
           "count": 3
         }
       }
-    ]
+    ],
+    "quiz": true
   },
   {
     "key": "tonne",
@@ -121,6 +122,55 @@
         "get": {
           "item": "cooked_gyu",
           "count": 3
+        }
+      }
+    ],
+    "quiz": true
+  },
+  {
+    "key": "hakase",
+    "quiz": true,
+    "lines": [
+      "やあ！ わしは理科のはかせじゃ。クイズに答えると、ごほうびをあげよう。",
+      "鉱石を掘ったら、一時停止のメニューの「図鑑」を見てごらん。くわしく書いてあるぞ。",
+      "銅とスズを混ぜると何になるか、作業台で実験してみるのじゃ。",
+      "メニューの「学び」で、説明の難しさを変えられるぞ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "quartz",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "glass",
+          "count": 3
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 3
+          }
+        ],
+        "get": {
+          "item": "iseki_compass",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "coal",
+            "count": 4
+          }
+        ],
+        "get": {
+          "item": "torch",
+          "count": 8
         }
       }
     ]

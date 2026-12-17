@@ -28,6 +28,14 @@ const ID = {
   leaves: blockId('leaves'),
   coal: blockId('coal_ore'),
   iron: blockId('iron_ore'),
+  tin: blockId('tin_ore'),
+  zinc: blockId('zinc_ore'),
+  quartz: blockId('quartz_ore'),
+  diamond: blockId('diamond_ore'),
+  mithril: blockId('mithril_ore'),
+  kureria: blockId('kureria_ore'),
+  orichalcum: blockId('orichalcum_ore'),
+  hihiirokane: blockId('hihiirokane_ore'),
 };
 
 export type Biome = 'plains' | 'forest' | 'beach' | 'ocean' | 'mountain';
@@ -198,6 +206,31 @@ export class TerrainGenerator {
           if (q(this.cave2(wx / 60 + 500, y / 60, wz / 60)) < V.gate) continue; // 鉱脈があるのは一部の場所だけ
           const k = vr();
           c.set(lx, y, lz, k < V.rawChance ? (isCopper ? ID.rawCopper : ID.rawIron) : k < V.oreChance ? (isCopper ? ID.copper : ID.iron) : isCopper ? ID.granite : ID.tuff);
+        }
+      }
+
+    // 6.5：新しい鉱石（32 の 2章）。今までの鉱石の場所が変わらないように、別の乱数を使う
+    const r2 = rngFor(this.seed, 'ore2', cx, cz);
+    for (const [key, id] of [['tin', ID.tin], ['zinc', ID.zinc], ['quartz', ID.quartz], ['diamond', ID.diamond], ['mithril', ID.mithril]] as const) {
+      const o = O[key] as { count: number; minY: number; maxY: number; size: number[]; chance?: number };
+      if (o.chance !== undefined && r2() >= o.chance) continue;
+      this.veins(c, r2, id, o.count, o.minY, o.maxY, o.size[0], o.size[1]);
+    }
+    // クレリア：深い洞窟の壁／オリハルコン：海の底の砂の下／ヒヒイロカネ：マグマのとなり
+    const rr = rngFor(this.seed, 'rare', cx, cz);
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++) {
+        for (let y = O.kureria.minY; y <= O.kureria.maxY; y++) {
+          const id = c.get(lx, y, lz);
+          if (id !== ID.stone) continue;
+          const air = c.get(lx, y + 1, lz) === AIR || c.get(lx, y - 1, lz) === AIR || (lx > 0 && c.get(lx - 1, y, lz) === AIR) || (lx < CHUNK - 1 && c.get(lx + 1, y, lz) === AIR) || (lz > 0 && c.get(lx, y, lz - 1) === AIR) || (lz < CHUNK - 1 && c.get(lx, y, lz + 1) === AIR);
+          const hot = c.get(lx, y + 1, lz) === ID.magma || c.get(lx, y - 1, lz) === ID.magma || (lx > 0 && c.get(lx - 1, y, lz) === ID.magma) || (lx < CHUNK - 1 && c.get(lx + 1, y, lz) === ID.magma) || (lz > 0 && c.get(lx, y, lz - 1) === ID.magma) || (lz < CHUNK - 1 && c.get(lx, y, lz + 1) === ID.magma);
+          if (hot && rr() < O.hihiirokane.chance) c.set(lx, y, lz, ID.hihiirokane);
+          else if (air && rr() < O.kureria.chance) c.set(lx, y, lz, ID.kureria);
+        }
+        if (biomes[lz * CHUNK + lx] === 'ocean' && rr() < O.orichalcum.chance) {
+          const y = heights[lz * CHUNK + lx] - O.orichalcum.depth;
+          if (y > 1) c.set(lx, y, lz, ID.orichalcum);
         }
       }
 

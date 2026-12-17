@@ -3,7 +3,7 @@ import blocksJson from '../data/blocks.json';
 import itemsJson from '../data/items.json';
 
 export type ToolType = 'pickaxe' | 'axe' | 'shovel' | 'hammer' | 'sword' | 'bow' | 'hoe' | 'none';
-export type Tier = 'none' | 'wood' | 'stone' | 'iron' | 'ancient';
+export type Tier = 'none' | 'wood' | 'stone' | 'iron' | 'diamond' | 'legend' | 'ancient';
 
 export interface BlockDef {
   id: number;
@@ -98,7 +98,7 @@ export function isTransparent(id: number): boolean {
   return id === AIR || (byId[id]?.transparent ?? true);
 }
 
-export const TIER_RANK: Record<Tier, number> = { none: 0, wood: 1, stone: 2, iron: 3, ancient: 4 };
+export const TIER_RANK: Record<Tier, number> = { none: 0, wood: 1, stone: 2, iron: 3, diamond: 4, legend: 5, ancient: 6 };
 
 /** 水（水源・流れる水・落ちる水）か */
 export function isLiquid(id: number): boolean {

@@ -1,0 +1,50 @@
+// 学べる要素（32 章）：難しさの設定・図鑑・豆知識・クイズ
+import { B } from '../core/balance';
+import ZUKAN from '../data/zukan.json';
+import QUIZ from '../data/quiz.json';
+
+export type LearnLevel = 'easy' | 'normal' | 'detail';
+export const LEVELS: LearnLevel[] = ['easy', 'normal', 'detail'];
+export type ZukanCat = 'mineral' | 'metal' | 'legend' | 'creature' | 'chem';
+export const CATS: ZukanCat[] = ['mineral', 'metal', 'legend', 'creature', 'chem'];
+
+export interface ZukanEntry {
+  key: string; cat: ZukanCat; name: string; rarity: number; items: string[];
+  text: Record<LearnLevel, string>; formula?: string; mohs?: string; legend?: string; real?: string | null;
+}
+export interface QuizItem { id: string; level: LearnLevel; q: string; choices: string[]; answer: number; explain: string }
+
+export const ZUKAN_ENTRIES = ZUKAN as ZukanEntry[];
+export const QUIZ_ITEMS = QUIZ as QuizItem[];
+
+/** アイテムの key → 図鑑の項目の key（持ち物に入ったら見つけたことにする） */
+const byItem = new Map<string, string>();
+for (const z of ZUKAN_ENTRIES) for (const it of z.items) if (!byItem.has(it)) byItem.set(it, z.key);
+export const entryForItem = (itemKey: string) => byItem.get(itemKey);
+export const entry = (key: string) => ZUKAN_ENTRIES.find((z) => z.key === key);
+
+/** 難しさ（端末ごとに保存。最初は「やさしい」＝小学校低学年） */
+export function learnLevel(): LearnLevel {
+  try {
+    const v = localStorage.getItem('poi.learn');
+    if (v === 'easy' || v === 'normal' || v === 'detail') return v;
+  } catch { /* 無視 */ }
+  return B.learn.default as LearnLevel;
+}
+export function setLearnLevel(v: LearnLevel) {
+  try { localStorage.setItem('poi.learn', v); } catch { /* 無視 */ }
+}
+
+/** 豆知識：説明の最初の1文 */
+export function firstSentence(text: string): string {
+  const i = text.search(/[。！？]/);
+  return i < 0 ? text : text.slice(0, i + 1);
+}
+
+/** 今の難しさで出すクイズを1つ選ぶ。まだ正解していない問題を先に出す */
+export function pickQuiz(level: LearnLevel, solved: Set<string>, rand: () => number, skip?: string): QuizItem | null {
+  const pool = QUIZ_ITEMS.filter((x) => x.level === level && x.id !== skip);
+  const fresh = pool.filter((x) => !solved.has(x.id));
+  const from = fresh.length ? fresh : pool;
+  return from.length ? from[Math.floor(rand() * from.length)] : null;
+}

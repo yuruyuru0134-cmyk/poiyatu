@@ -848,5 +848,284 @@
       "item": "kussaku_drill",
       "count": 1
     }
+  },
+  {
+    "type": "smelt",
+    "input": "raw_tin",
+    "result": {
+      "item": "tin_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_zinc",
+    "result": {
+      "item": "zinc_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_mithril",
+    "result": {
+      "item": "mithril_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_orichalcum",
+    "result": {
+      "item": "orichalcum_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "raw_hihiirokane",
+    "result": {
+      "item": "hihiirokane_ingot",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " H ",
+      " H "
+    ],
+    "keys": {
+      "M": "diamond",
+      "H": "stick"
+    },
+    "result": {
+      "item": "diamond_pickaxe",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "H"
+    ],
+    "keys": {
+      "M": "diamond",
+      "H": "stick"
+    },
+    "result": {
+      "item": "diamond_sword",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " H ",
+      " H "
+    ],
+    "keys": {
+      "M": "mithril_ingot",
+      "H": "steel_ingot"
+    },
+    "result": {
+      "item": "mithril_pickaxe",
+      "count": 1
+    },
+    "level": 8
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "H"
+    ],
+    "keys": {
+      "M": "mithril_ingot",
+      "H": "steel_ingot"
+    },
+    "result": {
+      "item": "mithril_sword",
+      "count": 1
+    },
+    "level": 8
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " H ",
+      " H "
+    ],
+    "keys": {
+      "M": "orichalcum_ingot",
+      "H": "steel_ingot"
+    },
+    "result": {
+      "item": "orichalcum_pickaxe",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "H"
+    ],
+    "keys": {
+      "M": "orichalcum_ingot",
+      "H": "steel_ingot"
+    },
+    "result": {
+      "item": "orichalcum_sword",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " H ",
+      " H "
+    ],
+    "keys": {
+      "M": "hihiirokane_ingot",
+      "H": "steel_ingot"
+    },
+    "result": {
+      "item": "hihiirokane_pickaxe",
+      "count": 1
+    },
+    "level": 12
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "H"
+    ],
+    "keys": {
+      "M": "hihiirokane_ingot",
+      "H": "steel_ingot"
+    },
+    "result": {
+      "item": "hihiirokane_sword",
+      "count": 1
+    },
+    "level": 12
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "KKK",
+      "KSK",
+      " S "
+    ],
+    "keys": {
+      "K": "kureria",
+      "S": "steel_ingot"
+    },
+    "result": {
+      "item": "kureria_hammer",
+      "count": 1
+    },
+    "level": 8
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "S"
+    ],
+    "keys": {
+      "M": "bronze_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "bronze_sword",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "copper_ingot",
+      "copper_ingot",
+      "copper_ingot",
+      "tin_ingot"
+    ],
+    "result": {
+      "item": "bronze_ingot",
+      "count": 4
+    },
+    "learn": "bronze"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "copper_ingot",
+      "copper_ingot",
+      "zinc_ingot"
+    ],
+    "result": {
+      "item": "brass_ingot",
+      "count": 3
+    },
+    "learn": "brass"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot",
+      "coal"
+    ],
+    "result": {
+      "item": "steel_ingot",
+      "count": 1
+    },
+    "learn": "steel"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "quartz",
+      "sand"
+    ],
+    "result": {
+      "item": "glass",
+      "count": 2
+    },
+    "learn": "glass"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "brass_ingot",
+      "brass_ingot",
+      "brass_ingot",
+      "brass_ingot"
+    ],
+    "result": {
+      "item": "kodai_haguruma",
+      "count": 2
+    },
+    "learn": "gear"
   }
 ]

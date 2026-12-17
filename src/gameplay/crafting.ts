@@ -16,6 +16,8 @@ export interface Recipe {
   level?: number;
   /** 持っていれば使える道具（なくならない）。調理キットなど（21 の 4章） */
   tool?: string;
+  /** 実験・化学反応の説明（32 の 4章）。zukan.json の chem の key */
+  learn?: string;
 }
 
 export const RECIPES = recipesData as Recipe[];

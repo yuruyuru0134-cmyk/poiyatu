@@ -7,6 +7,8 @@ import { tileDataURL } from '../render/atlas';
 import { toolIconURL } from './icons';
 import type { Game } from '../game';
 import { InvScreen } from './invScreen';
+import { ZukanScreen } from './zukanScreen';
+import { LEVELS, learnLevel, setLearnLevel } from '../gameplay/learn';
 import { levelOf } from '../gameplay/level';
 
 export interface Slot {
@@ -49,6 +51,7 @@ export class Hud {
   private pauseEl = document.getElementById('pause')!;
   /** 持ち物・物作り・チェスト・かまどの画面（19 章） */
   inv: InvScreen;
+  zukan: ZukanScreen;
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;
   private deathEl = document.getElementById('death')!;
@@ -56,6 +59,7 @@ export class Hud {
 
   constructor(private game: Game) {
     this.inv = new InvScreen(this, game);
+    this.zukan = new ZukanScreen(this, game);
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
     document.getElementById('btn-inv')!.addEventListener('click', () => this.toggleInventory());
     document.getElementById('btn-view')!.addEventListener('click', () => this.game.toggleView());
@@ -85,6 +89,12 @@ export class Hud {
       this.toast(t('gfx.next'), 2200);
     });
     qLabel();
+    // 図鑑と学びの難しさ（32 の 5・8章）
+    this.pauseEl.querySelector('[data-act="zukan"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.zukan.open(); });
+    const ln = this.pauseEl.querySelector('[data-act="learn"]') as HTMLButtonElement;
+    const lnLabel = () => { ln.textContent = t('learn.label', { v: t('learn.' + learnLevel()) }); };
+    ln.addEventListener('click', (e) => { e.stopPropagation(); setLearnLevel(LEVELS[(LEVELS.indexOf(learnLevel()) + 1) % LEVELS.length]); lnLabel(); });
+    lnLabel();
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
     // 保存して終了：保存できたらタイトルに戻る（04 の 5章）
     this.pauseEl.querySelector('[data-act="quit"]')!.addEventListener('click', async () => {
@@ -175,6 +185,17 @@ export class Hud {
   private showName(i: number) {
     const s = this.game.slots[i];
     if (s.count > 0) this.toast(item(s.key)?.name ?? s.key, 900);
+  }
+
+  /** 豆知識（32 の 6章）：画面の下のほうに、少し長めに出す */
+  private tipTimer = 0;
+  get tipBusy() { return !document.getElementById('tip')!.hidden; }
+  showTip(msg: string, ms = 6000) {
+    const el = document.getElementById('tip')!;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(this.tipTimer);
+    this.tipTimer = window.setTimeout(() => { el.hidden = true; }, ms);
   }
 
   toast(msg: string, ms = 1400) {

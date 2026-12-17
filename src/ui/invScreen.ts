@@ -9,6 +9,8 @@ import type { Game, NpcDef } from '../game';
 import { ANIMAL_DEFS } from '../entity/mobs';
 import NPCS from '../data/npcs.json';
 import { countOf } from '../gameplay/inventory';
+import { QUIZ_ITEMS, learnLevel, pickQuiz } from '../gameplay/learn';
+import { B } from '../core/balance';
 import type { Hud } from './hud';
 
 type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade';
@@ -35,10 +37,13 @@ export class InvScreen {
 
   /** 交換の画面で出しているひとこと（開くたびに選び直す） */
   private line = '';
+  /** クイズ（32 の 7章）：出している問題と、答えた選択肢 */
+  private quiz: { id: string; picked: number | null } | null = null;
 
   open(mode: Mode, key = '') {
     this.mode = mode;
     this.key = key;
+    this.quiz = null;
     if (mode === 'trade') { const n = (NPCS as NpcDef[]).find((x) => x.key === key); this.line = n ? n.lines[Math.floor(Math.random() * n.lines.length)] : ''; }
     if (mode === 'enchant') this.target = this.game.selected;
     this.el.hidden = false;
@@ -190,7 +195,15 @@ export class InvScreen {
     const line = document.createElement('p');
     line.className = 'npcline';
     line.textContent = this.line;
+    if (this.quiz) { box.append(name); this.renderQuiz(box); this.left.append(box); box.querySelector('.qresult')?.scrollIntoView({ block: 'nearest' }); return; }
     box.append(name, line);
+    if (n?.quiz) {
+      const qb = document.createElement('button');
+      qb.className = 'btn small quizbtn';
+      qb.textContent = t('quiz.btn');
+      qb.addEventListener('click', (e) => { e.stopPropagation(); this.nextQuiz(); });
+      box.appendChild(qb);
+    }
     const all = g.allSlots();
     const icon = (key: string, count: number, short: boolean) => {
       const d = document.createElement('i');
@@ -218,6 +231,53 @@ export class InvScreen {
       box.appendChild(row);
     });
     this.left.append(box);
+  }
+
+  private nextQuiz() {
+    const q = pickQuiz(learnLevel(), this.game.quizSolved, Math.random, this.quiz?.id);
+    this.quiz = q ? { id: q.id, picked: null } : null;
+    this.refresh();
+  }
+
+  /** クイズ：問題・3つの答え・正解なら説明とごほうび */
+  private renderQuiz(box: HTMLElement) {
+    const q = QUIZ_ITEMS.find((x) => x.id === this.quiz!.id)!;
+    const picked = this.quiz!.picked;
+    const p = document.createElement('p');
+    p.className = 'qtext';
+    p.textContent = q.q;
+    box.appendChild(p);
+    q.choices.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'btn small qchoice' + (picked !== null && i === q.answer ? ' right' : picked === i ? ' wrong' : '');
+      b.textContent = c;
+      b.disabled = picked !== null;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const first = !this.game.quizSolved.has(q.id);
+        const ok = this.game.answerQuiz(q.id, i);
+        this.quiz = { id: q.id, picked: i };
+        this.refresh();
+        if (ok) this.hud.toast(first ? t('quiz.reward', { c: B.learn.quizCoin, x: B.learn.quizXp }) : t('quiz.repeat', { x: B.learn.quizRepeatXp }), 2200);
+      });
+      box.appendChild(b);
+    });
+    if (picked !== null) {
+      const r = document.createElement('p');
+      r.className = 'qresult';
+      r.textContent = `${picked === q.answer ? t('quiz.ok') : t('quiz.ng')}　${q.explain}`;
+      box.appendChild(r);
+      const nx = document.createElement('button');
+      nx.className = 'btn small';
+      nx.textContent = t('quiz.next');
+      nx.addEventListener('click', (e) => { e.stopPropagation(); this.nextQuiz(); });
+      box.appendChild(nx);
+    }
+    const back = document.createElement('button');
+    back.className = 'btn small';
+    back.textContent = t('quiz.back');
+    back.addEventListener('click', (e) => { e.stopPropagation(); this.quiz = null; this.refresh(); });
+    box.appendChild(back);
   }
 
   private renderEnchant() {

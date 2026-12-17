@@ -38,7 +38,7 @@ export interface AnimalDef {
   /** 話す・交換ができる住人（31 の 5章）。叩いても体力が減らない */
   npc?: boolean;
   /** 遺跡の生き物：その遺跡だけに出る */
-  site?: 'ruin' | 'city';
+  site?: 'ruin' | 'city' | 'spawn';
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {

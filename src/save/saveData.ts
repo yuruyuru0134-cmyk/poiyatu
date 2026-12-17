@@ -14,6 +14,10 @@ export interface WorldInfo {
   lastPlayedAt: string;
   /** 中身を取り出したチェスト（"x,y,z"） */
   lootedChests: string[];
+  /** 図鑑で見つけた物（32 の 5章） */
+  discovered?: string[];
+  /** 正解したクイズ（32 の 7章） */
+  quizSolved?: string[];
   /** 通算の時間（ティック）。17 の 1章。古い保存には無い（無ければ朝から） */
   time?: number;
   /** 遊び方（19 の 5章）。古い保存には無い＝クリエイティブ（今までの遊び方） */

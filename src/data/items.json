@@ -626,5 +626,221 @@
       "sweep": 3,
       "sweepRadius": 1.6
     }
+  },
+  {
+    "key": "raw_tin",
+    "name": "生スズ",
+    "maxStack": 64
+  },
+  {
+    "key": "tin_ingot",
+    "name": "スズ",
+    "maxStack": 64
+  },
+  {
+    "key": "raw_zinc",
+    "name": "生亜鉛",
+    "maxStack": 64
+  },
+  {
+    "key": "zinc_ingot",
+    "name": "亜鉛",
+    "maxStack": 64
+  },
+  {
+    "key": "quartz",
+    "name": "石英",
+    "maxStack": 64
+  },
+  {
+    "key": "diamond",
+    "name": "ダイヤモンド",
+    "maxStack": 64
+  },
+  {
+    "key": "raw_mithril",
+    "name": "生ミスリル",
+    "maxStack": 64
+  },
+  {
+    "key": "mithril_ingot",
+    "name": "ミスリル",
+    "maxStack": 64
+  },
+  {
+    "key": "kureria",
+    "name": "クレリアの結晶",
+    "maxStack": 64
+  },
+  {
+    "key": "raw_orichalcum",
+    "name": "生オリハルコン",
+    "maxStack": 64
+  },
+  {
+    "key": "orichalcum_ingot",
+    "name": "オリハルコン",
+    "maxStack": 64
+  },
+  {
+    "key": "raw_hihiirokane",
+    "name": "生ヒヒイロカネ",
+    "maxStack": 64
+  },
+  {
+    "key": "hihiirokane_ingot",
+    "name": "ヒヒイロカネ",
+    "maxStack": 64
+  },
+  {
+    "key": "bronze_ingot",
+    "name": "青銅",
+    "maxStack": 64
+  },
+  {
+    "key": "brass_ingot",
+    "name": "真ちゅう",
+    "maxStack": 64
+  },
+  {
+    "key": "steel_ingot",
+    "name": "鋼（はがね）",
+    "maxStack": 64
+  },
+  {
+    "key": "diamond_pickaxe",
+    "name": "ダイヤのツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "diamond",
+      "speed": 8,
+      "durability": 1500
+    }
+  },
+  {
+    "key": "diamond_sword",
+    "name": "ダイヤの剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.5,
+      "durability": 1500
+    },
+    "weapon": {
+      "damage": 8,
+      "sweep": 3,
+      "sweepRadius": 1.5
+    }
+  },
+  {
+    "key": "mithril_pickaxe",
+    "name": "ミスリルのツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "legend",
+      "speed": 9,
+      "durability": 1000
+    }
+  },
+  {
+    "key": "mithril_sword",
+    "name": "ミスリルの剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "legend",
+      "speed": 1.5,
+      "durability": 1000
+    },
+    "weapon": {
+      "damage": 8,
+      "sweep": 5,
+      "sweepRadius": 2.2
+    }
+  },
+  {
+    "key": "orichalcum_pickaxe",
+    "name": "オリハルコンのツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "legend",
+      "speed": 10,
+      "durability": 2500
+    }
+  },
+  {
+    "key": "orichalcum_sword",
+    "name": "オリハルコンの剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "legend",
+      "speed": 1.5,
+      "durability": 2500
+    },
+    "weapon": {
+      "damage": 10,
+      "sweep": 4,
+      "sweepRadius": 1.5
+    }
+  },
+  {
+    "key": "hihiirokane_pickaxe",
+    "name": "ヒヒイロカネのツルハシ",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "legend",
+      "speed": 12,
+      "durability": 3000
+    }
+  },
+  {
+    "key": "hihiirokane_sword",
+    "name": "ヒヒイロカネの剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "legend",
+      "speed": 1.5,
+      "durability": 3000
+    },
+    "weapon": {
+      "damage": 12,
+      "sweep": 6,
+      "sweepRadius": 2.0
+    }
+  },
+  {
+    "key": "kureria_hammer",
+    "name": "クレリアの大槌",
+    "maxStack": 1,
+    "tool": {
+      "type": "hammer",
+      "tier": "diamond",
+      "speed": 7,
+      "durability": 900,
+      "area": 3
+    }
+  },
+  {
+    "key": "bronze_sword",
+    "name": "青銅の剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "stone",
+      "speed": 1.5,
+      "durability": 200
+    },
+    "weapon": {
+      "damage": 5.5,
+      "sweep": 2,
+      "sweepRadius": 1.5
+    }
   }
 ]

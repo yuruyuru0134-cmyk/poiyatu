@@ -410,3 +410,38 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 .trade .trow .arr { color: #aaa; }
 .trade .trow button.go { margin-left: auto; padding: 6px 12px; }
 .trade .trow button.go:disabled { opacity: 0.4; }
+
+/* 豆知識（32 の 6章） */
+#tip { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 6px 12px; background: rgba(255, 252, 235, 0.95); color: #2a2a2a; border-left: 5px solid #4a9a5a; font-size: 14px; line-height: 1.5; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+/* 図鑑（32 の 5章） */
+#zukan .panel.zk { width: min(820px, 96vw); max-height: 92vh; overflow: hidden; display: flex; flex-direction: column; padding: 8px 12px; }
+#zukan .invhead { gap: 10px; }
+#zk-count { margin-left: auto; font-size: 13px; color: #4ff0e0; }
+#zk-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#zk-tabs .on { background: #1f6f7a; border-color: #4ff0e0; }
+.zk-body { display: flex; gap: 10px; min-height: 0; flex: 1; }
+#zk-list { width: 44%; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; max-height: 64vh; }
+#zk-detail { flex: 1; overflow-y: auto; max-height: 64vh; padding: 4px 8px; background: rgba(255, 255, 255, 0.05); }
+.zk-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: rgba(0, 0, 0, 0.25); border: 1px solid #334; color: inherit; text-align: left; font-size: 13px; }
+.zk-item.sel { border-color: #4ff0e0; }
+.zk-item.unknown { opacity: 0.55; }
+.zk-item i { width: 28px; height: 28px; flex: none; background-size: 80% 80%; background-position: center; background-repeat: no-repeat; image-rendering: pixelated; background-color: rgba(0, 0, 0, 0.3); }
+.zk-item b { margin-left: auto; color: #e8c04a; font-weight: normal; font-size: 11px; }
+.zk-name { margin: 4px 0; color: #4ff0e0; font-size: 16px; }
+.zk-legend { color: #ffb070; font-size: 13px; margin: 2px 0; }
+.zk-meta { color: #b8d8e0; font-size: 13px; margin: 2px 0; }
+.zk-text { font-size: 14px; line-height: 1.7; margin-top: 8px; }
+/* クイズ（32 の 7章） */
+.trade .quizbtn { margin: 0 0 6px; background: #3a6a2a; }
+.trade .qtext { font-size: 15px; line-height: 1.5; margin: 4px 0; }
+.trade .qchoice { display: block; width: 100%; margin: 3px 0; padding: 6px 10px; min-height: 0; text-align: left; font-size: 14px; }
+.trade .qchoice.right { background: #2f7a3a; }
+.trade .qchoice.wrong { background: #8a2a2a; }
+.trade .qresult { font-size: 13px; line-height: 1.6; margin: 6px 0; }
+/* 一時停止メニュー：ボタンが増えたので、横長・低い画面では2列にする（32 章） */
+#pause:not([hidden]) { overflow-y: auto; }
+@media (max-height: 560px) {
+  #pause:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; align-content: center; gap: 8px 14px; }
+  #pause > .btn { margin: 0; width: 100%; }
+  #pause > .help { grid-column: 1 / -1; }
+}
