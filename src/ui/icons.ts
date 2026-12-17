@@ -156,7 +156,7 @@ Object.assign(ICONS, {
   diamond: gem('#5fd8e8', '#8ff0f8', '#f0ffff'),
   raw_mithril: lump('#d8e4ff', '#b8c8e8', '#ffffff'),
   mithril_ingot: ingot('#d8e4ff', '#ffffff'),
-  kureria: gem('#d86ad8', '#ff9ff0', '#ffe0fa'),
+  kureria: gem('#c8d8f0', '#e8f0ff', '#ffffff'),
   raw_orichalcum: lump('#e07a3a', '#e8c050', '#ff9a5a'),
   orichalcum_ingot: ingot('#e8903a', '#ffd070'),
   raw_hihiirokane: lump('#ff3a1a', '#c82a10', '#ffb040'),
@@ -175,7 +175,8 @@ ICONS.orichalcum_sword = recolor('iron_sword', '#ffb060', '#c86a2a');
 ICONS.hihiirokane_pickaxe = recolor('iron_pickaxe', '#ff5a2a', '#b8200a');
 ICONS.hihiirokane_sword = recolor('iron_sword', '#ff5a2a', '#b8200a');
 ICONS.bronze_sword = recolor('iron_sword', '#d8a868', '#9a6a30');
-ICONS.kureria_hammer = recolor('iron_hammer', '#ff9ff0', '#b84ac8');
+ICONS.kureria_hammer = recolor('iron_hammer', '#e8f0ff', '#8fb8e8');
+ICONS.kureria_sword = recolor('iron_sword', '#ffffff', '#9fc8f0');
 
 ICONS.shinsou_sword = (px) => ICONS.iron_sword((x, y, c) => px(x, y, c === IRON ? '#5ff0e0' : c === IRON_D ? '#2fa8a0' : c));
 

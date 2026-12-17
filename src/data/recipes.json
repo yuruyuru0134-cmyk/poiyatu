@@ -1127,5 +1127,22 @@
       "count": 2
     },
     "learn": "gear"
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "K",
+      "K",
+      "S"
+    ],
+    "keys": {
+      "K": "kureria",
+      "S": "steel_ingot"
+    },
+    "result": {
+      "item": "kureria_sword",
+      "count": 1
+    },
+    "level": 10
   }
 ]

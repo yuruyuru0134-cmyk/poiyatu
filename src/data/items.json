@@ -669,7 +669,7 @@
   },
   {
     "key": "kureria",
-    "name": "クレリアの結晶",
+    "name": "クレリア",
     "maxStack": 64
   },
   {
@@ -841,6 +841,22 @@
       "damage": 5.5,
       "sweep": 2,
       "sweepRadius": 1.5
+    }
+  },
+  {
+    "key": "kureria_sword",
+    "name": "クレリアの剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "legend",
+      "speed": 1.5,
+      "durability": 2000
+    },
+    "weapon": {
+      "damage": 11,
+      "sweep": 5,
+      "sweepRadius": 1.8
     }
   }
 ]
