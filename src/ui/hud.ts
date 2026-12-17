@@ -199,6 +199,21 @@ export class Hud {
     (el.querySelector('i') as HTMLElement).style.width = `${Math.max(0, ratio) * 100}%`;
   }
 
+  /** 背後の敵の注意（30 の 1章）。name が null なら消す */
+  private warnKey = '';
+  renderWarn(name: string | null, side = 0) {
+    const key = name ? `${name}:${side}` : '';
+    if (key === this.warnKey) return;
+    this.warnKey = key;
+    const el = document.getElementById('warn')!;
+    el.hidden = !name;
+    const edge = document.getElementById('warn-edge')!;
+    edge.hidden = !name;
+    edge.classList.toggle('l', !!name && side <= 0);
+    edge.classList.toggle('r', !!name && side >= 0);
+    if (name) el.textContent = t('warn.behind').replace('{name}', name);
+  }
+
   /** ハート10個と、水中の泡10個（16 の 2章） */
   private sprinting = false;
   /** ダッシュ中は画面の端に風の線（23 の 1章） */

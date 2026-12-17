@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.11（トマラゴン・リバイアサン・生き物34種類）",
+  "app.subtitle": "試作版 v0.12（背後の敵の注意）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -72,6 +72,7 @@
   "gfx.mid": "中",
   "gfx.high": "高（きれい・重い）",
   "gfx.next": "画質は、次に世界を開いたときから変わる",
+  "warn.behind": "⚠ うしろに {name}！",
   "dragon.come": "空からトマラゴンがやってきた！ 屋根の下か洞窟に隠れろ！",
   "dragon.left": "トマラゴンはあきらめて飛び去った",
   "dragon.beat": "トマラゴンをたおした！",

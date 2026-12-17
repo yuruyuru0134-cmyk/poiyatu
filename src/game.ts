@@ -1,4 +1,5 @@
 // ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
+import { behindThreat } from './entity/warn';
 import * as THREE from 'three';
 import { B, CHUNK, SEA, TPS } from './core/balance';
 import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/registry';
@@ -1184,6 +1185,11 @@ export class Game {
       else if (dragon) this.hud.renderBoss(MOB_NAMES.tomaragon, dragon.hp / B.dragon.hp);
       else if (levi) this.hud.renderBoss(MOB_NAMES.leviathan, levi.hp / B.leviathan.hp);
       else this.hud.renderBoss(giant ? MOB_NAMES.giant : null, giant ? giant.hp / B.mobs.giant.hp : 0);
+    }
+    // 背後の敵の注意（30 の 1章）
+    if (this.tickCount % B.warn.everyTicks === 0) {
+      const th = this.dead ? null : behindThreat(p.x, p.y, p.z, p.yaw, this.mobs.list.map((m) => ({ kind: m.kind, x: m.x, y: m.y, z: m.z, hostile: !isAnimal(m.kind) || m.angry > 0 })));
+      this.hud.renderWarn(th ? MOB_NAMES[th.kind] ?? th.kind : null, th?.side ?? 0);
     }
     // 矢（17 の 6章）
     if (this.bowCooldown > 0) this.bowCooldown--;

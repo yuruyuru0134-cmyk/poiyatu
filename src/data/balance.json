@@ -688,6 +688,12 @@
       "maxPixelRatio": 2.0
     }
   },
+  "warn": {
+    "range": 8,
+    "height": 4,
+    "angleDeg": 110,
+    "everyTicks": 5
+  },
   "dragon": {
     "_note": "29 の 1章",
     "hp": 200,

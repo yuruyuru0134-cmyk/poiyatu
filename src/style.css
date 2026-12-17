@@ -389,3 +389,11 @@ body.sprinting #hud::before { content: ''; position: fixed; inset: 0; pointer-ev
 body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); }
 /* ボスの体力ゲージは、左上の体力表示と重ならないよう少し下に（29 の 1章） */
 #bossbar { top: calc(84px + env(safe-area-inset-top)) !important; }
+
+/* 背後の敵の注意（30 の 1章） */
+#warn { position: absolute; left: 50%; top: calc(112px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 4px 14px; background: rgba(120, 0, 10, 0.72); border: 1px solid #ff5a6a; color: #fff; font-family: var(--ui-font); font-size: 15px; letter-spacing: 0.1em; pointer-events: none; animation: warnblink 0.5s ease-in-out infinite alternate; white-space: nowrap; }
+#warn-edge i { position: absolute; top: 0; bottom: 0; width: 18vw; pointer-events: none; animation: warnblink 0.5s ease-in-out infinite alternate; display: none; }
+#warn-edge .l { left: 0; background: linear-gradient(90deg, rgba(255, 30, 50, 0.45), transparent); }
+#warn-edge .r { right: 0; background: linear-gradient(270deg, rgba(255, 30, 50, 0.45), transparent); }
+#warn-edge.l .l, #warn-edge.r .r { display: block; }
+@keyframes warnblink { from { opacity: 0.35; } to { opacity: 1; } }
