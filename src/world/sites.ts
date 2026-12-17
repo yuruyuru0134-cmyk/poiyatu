@@ -79,7 +79,10 @@ export function siteIn(t: SiteTerrain, kind: SiteKind, rx: number, rz: number): 
       const nearSpawn = Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) < 48; // スポーンの小屋と重ねない
       if (b !== 'ocean' && b !== 'beach' && h <= SEA + R.maxAboveSea && !nearSpawn) site = { kind, x, y: h, z };
     } else if (kind === 'city') { if (h > C.floorY + C.domeHeight + C.shell + 6) site = { kind, x, y: C.floorY, z }; } // 天井の上に地面が残る所だけ
-    else if (kind === 'mine') { if (h > MN.floorY + 12) site = { kind, x, y: MN.floorY, z }; } // 古代の坑道（33 章）
+    else if (kind === 'mine') { // 古代の坑道（33 章）。地底都市とは重ならないようにする
+      const nearCity = sitesNear(t, 'city', x, z, 1).some((c) => Math.hypot(c.x - x, c.z - z) < C.radius + C.shell + MN.radius + 4);
+      if (h > MN.floorY + 12 && !nearCity) site = { kind, x, y: MN.floorY, z };
+    }
     else if (kind === 'sea') {
       // 沈んだ神殿（34 の 1章）：区画の中をいくつか調べて、一番深い海の底に置く
       // まわり（海溝のふち）も全部海である所だけ。川の下には置かない
@@ -98,7 +101,8 @@ export function siteIn(t: SiteTerrain, kind: SiteKind, rx: number, rz: number): 
         }
       // 海底から海溝を掘り下げ、その一番下（高さ floorY）に沈める。地底都市とは重ならないようにする
       const nearCity = sitesNear(t, 'city', bx, bz, 1).some((c) => Math.hypot(c.x - bx, c.z - bz) < C.radius + C.shell + SE.trenchRadius + 12);
-      if (SEA - bh >= SE.minDepth && !nearCity) site = { kind, x: bx, y: SE.floorY, z: bz };
+      const nearMine = sitesNear(t, 'mine', bx, bz, 1).some((m) => Math.hypot(m.x - bx, m.z - bz) < MN.radius + SE.trenchRadius + 4);
+      if (SEA - bh >= SE.minDepth && !nearCity && !nearMine) site = { kind, x: bx, y: SE.floorY, z: bz };
     }
     else {
       const [sx, sz] = t.spawnChunk();
@@ -268,7 +272,7 @@ function stampSea(c: Chunk, s: Site, sn: number) {
 
 /** 天空の都の島（中心からの距離 r、島の半径 rad）の上面と下の深さ */
 function islandDepth(r: number, rad: number, k: number): number {
-  return r >= rad ? -1 : 2 + Math.floor((1 - r / rad) * (rad * 0.55) * (0.7 + k * 0.6));
+  return r >= rad ? -1 : 2 + Math.floor((1 - r / rad) * (rad * SK.depthFactor) * (0.7 + k * 0.6));
 }
 /** 小島 i の中心と高さ */
 function islet(sn: number, s: Site, i: number) {

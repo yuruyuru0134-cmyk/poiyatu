@@ -122,3 +122,27 @@ describe('T-85 沈んだ神殿・天空の都（仕様書34）', () => {
     expect(m.get(local(s.x), s.y - 3, local(s.z))).toBe(blockId('cloud_stone'));
   });
 });
+
+describe('T-87 遺跡は世界の底・天から30マス以内（依頼主の指示 2026-12-18）', () => {
+  const Z = B.sites.zone, S = B.sites;
+  it('数値：地下の遺跡は高さ30以下、空の遺跡は高さ97以上・127以下', () => {
+    expect(S.city.floorY - S.city.shell).toBeGreaterThanOrEqual(1);
+    expect(S.city.floorY + S.city.shell + S.city.domeHeight).toBeLessThanOrEqual(Z.bottom);
+    expect(S.sea.floorY + 9).toBeLessThanOrEqual(Z.bottom);
+    expect(S.mine.floorY + 5).toBeLessThanOrEqual(Z.bottom);
+    expect(S.sky.baseY + S.sky.towerHeight + 1).toBeLessThanOrEqual(127);
+  });
+  it('実際の天空の都：島のいちばん下も高さ97以上', () => {
+    const s = sitesNear(gen, 'sky', 0, 0, 5)[0];
+    let lowest = 999, highest = 0;
+    const cloud = blockId('cloud_stone'), kb = blockId('kureria_block');
+    const cache = new Map<string, ReturnType<typeof chunkAt>>();
+    const get = (x: number, z: number) => { const k = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK); let c = cache.get(k); if (!c) { c = chunkAt(x, z); cache.set(k, c); } return c; };
+    for (let dx = -42; dx <= 42; dx += 1) for (let dz = -42; dz <= 42; dz += 1) {
+      const c = get(s.x + dx, s.z + dz);
+      for (let y = 60; y < 128; y++) { const id = c.get(local(s.x + dx), y, local(s.z + dz)); if (id === cloud) lowest = Math.min(lowest, y); if (id === kb) highest = Math.max(highest, y); }
+    }
+    expect(lowest).toBeGreaterThanOrEqual(Z.top);
+    expect(highest).toBeLessThanOrEqual(127);
+  });
+});

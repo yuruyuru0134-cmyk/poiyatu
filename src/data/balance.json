@@ -923,11 +923,11 @@
       "chance": 0.5,
       "margin": 44,
       "radius": 36,
-      "floorY": 14,
+      "floorY": 6,
       "domeHeight": 22,
       "shell": 2,
       "spawnRadius": 40,
-      "spawnMaxY": 45,
+      "spawnMaxY": 32,
       "hostileMax": 6,
       "animalMax": 3,
       "street": 12,
@@ -964,7 +964,7 @@
       "spawnRadius": 24,
       "hostileMax": 4,
       "animalMax": 3,
-      "floorY": 24,
+      "floorY": 16,
       "trenchRadius": 17,
       "trenchSlope": 0.08,
       "seaCheck": [
@@ -978,18 +978,24 @@
       "chance": 0.5,
       "margin": 50,
       "radius": 22,
-      "baseY": 96,
+      "baseY": 108,
       "islets": 4,
       "isletDist": 34,
       "isletRadius": 6,
       "towerHeight": 18,
       "grid": 10,
       "spawnRadius": 44,
-      "spawnMinY": 76,
+      "spawnMinY": 92,
       "hostileMax": 6,
-      "animalMax": 3
+      "animalMax": 3,
+      "depthFactor": 0.3
     },
-    "hostileEveryTicks": 200
+    "hostileEveryTicks": 200,
+    "zone": {
+      "_note": "依頼主の指示（2026-12-18）：地下の遺跡は世界の底から30マス以内、空の遺跡は世界の天から30マス以内",
+      "bottom": 30,
+      "top": 97
+    }
   },
   "learn": {
     "default": "easy",
