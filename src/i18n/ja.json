@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.16（深海遺跡と天空の都）",
+  "app.subtitle": "試作版 v0.17（動物と暮らす）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -130,5 +130,12 @@
   "site.enter.mine": "古代の坑道に入った。サビヨロイとツチグモに気をつけて",
   "site.enter.sea": "沈んだ神殿に着いた。光る目のウミモリに気をつけて",
   "site.enter.sky": "天空の都に着いた！ ソラノモリとカゼトカゲが守っている",
-  "compass.seabed": "（海の底 高さ{y}）"
+  "compass.seabed": "（海の底 高さ{y}）",
+  "pet.saddle": "{name}にくらを付けた。タップで乗れる",
+  "pet.ride": "{name}に乗った！ しゃがむと降りる",
+  "pet.tamed": "♥ {name}がなついた！",
+  "pet.tameTry": "{name}は少し様子を見ている……",
+  "pet.milk": "ミルクをしぼった",
+  "pet.sheared": "毛を刈った",
+  "pet.shearWait": "まだ毛がのびていない"
 }

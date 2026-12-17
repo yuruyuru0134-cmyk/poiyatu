@@ -116,6 +116,9 @@ export class Game {
   discovered = new Set<string>();
   quizSolved = new Set<string>();
   private tips: string[] = [];
+  /** 乗っている動物（35 の 1章）と、保存から戻すペット */
+  riding: Mob | null = null;
+  private pendingPets: { kind: string; saddled?: boolean; tamed?: boolean }[] = [];
   /** いまいる遺跡（着いたときに1回だけ知らせる） */
   private lastSite = '';
   private drillTipAt = -999;
@@ -161,6 +164,7 @@ export class Game {
     for (const k of info.lootedChests) this.lootedChests.add(k);
     for (const k of info.discovered ?? []) this.discovered.add(k);
     for (const k of info.quizSolved ?? []) this.quizSolved.add(k);
+    this.pendingPets = [...(info.pets ?? [])];
     this.time = info.time ?? B.time.startTime;
     if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left);
     this.water = new WaterFlow(this.world, WATER);
@@ -559,6 +563,7 @@ export class Game {
     this.info.lootedChests = [...this.lootedChests];
     this.info.discovered = [...this.discovered];
     this.info.quizSolved = [...this.quizSolved];
+    this.info.pets = this.mobs.list.filter((m) => m.tamed || m.saddled).map((m) => ({ kind: m.kind, saddled: m.saddled, tamed: m.tamed }));
     this.info.time = this.time;
     this.info.weather = { raining: this.weather.raining, left: this.weather.left };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
@@ -999,6 +1004,68 @@ export class Game {
     });
   }
 
+  /** 動物へのはたらきかけ（35 章）。何かしたら true（攻撃しない） */
+  private interactAnimal(m: Mob): boolean {
+    const PE = B.pets, key = this.heldKey();
+    const ride = (PE.ride as Record<string, { speed: number; jump: number; seat: number }>)[m.kind];
+    const say = (k: string, name?: string) => this.hud.toast(t(k).replace('{name}', name ?? MOB_NAMES[m.kind] ?? m.kind), 1600);
+    if (ride && key === 'kura' && !m.saddled) { m.saddled = true; this.useOne(); say('pet.saddle'); return true; }
+    if (ride && m.saddled && !this.player.sneaking && !this.riding) { this.mount(m); return true; }
+    const food = (PE.tame as Record<string, string>)[m.kind];
+    if (food && !m.tamed && key === food) {
+      this.useOne();
+      if (Math.random() < PE.tameChance) { m.tamed = true; m.angry = 0; m.flee = 0; this.effects.poof(m.x, m.y + 1, m.z, 0xff6a8a); say('pet.tamed'); }
+      else say('pet.tameTry');
+      return true;
+    }
+    const milk = (PE.milk as Record<string, string>)[m.kind];
+    if (milk && key === 'bucket') { this.useOne(); const left = addItem(this.allSlots(), milk, 1); if (left) this.entities.dropItem(milk, left, m.x, m.y + 1, m.z, 1); this.hud.renderHotbar(); say('pet.milk'); return true; }
+    const wool = (PE.shear as Record<string, string>)[m.kind];
+    if (wool && key === 'hasami') {
+      if (m.sheared) { say('pet.shearWait'); return true; }
+      const [a, b] = PE.shearCount;
+      this.entities.dropItem(wool, a + Math.floor(Math.random() * (b - a + 1)), m.x, m.y + 1, m.z, 1);
+      this.mobs.setSheared(m, true);
+      this.wearTool(1);
+      say('pet.sheared');
+      return true;
+    }
+    return false;
+  }
+
+  /** 乗る（35 の 1章） */
+  private mount(m: Mob) {
+    const r = (B.pets.ride as Record<string, { speed: number; jump: number; seat: number }>)[m.kind];
+    const p = this.player;
+    this.riding = m;
+    m.ridden = true;
+    p.x = m.x; p.z = m.z; p.y = m.y;
+    p.speedMul = r.speed; p.jumpMul = r.jump; p.seat = r.seat;
+    this.hud.toast(t('pet.ride').replace('{name}', MOB_NAMES[m.kind] ?? m.kind), 2200);
+  }
+  /** 降りる */
+  dismount() {
+    const m = this.riding, p = this.player;
+    if (!m) return;
+    this.riding = null;
+    m.ridden = false;
+    p.speedMul = 1; p.seat = 0;
+    p.jumpMul = this.armor[3]?.key === 'pyon_boots' ? B.pets.pyonJump : 1;
+    m.x = p.x + Math.cos(p.yaw) * 1.2; m.z = p.z - Math.sin(p.yaw) * 1.2;
+    if (this.mobs.collides(this.world, m.kind, m.x, m.y, m.z)) { m.x = p.x; m.z = p.z; }
+  }
+
+  /** 保存してあったペットを、プレイヤーのそばに戻す（35 の 2章） */
+  private restorePets() {
+    if (!this.pendingPets.length) return;
+    const p = this.player;
+    if (!this.world.getChunk(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK))) return;
+    for (const pet of this.pendingPets.splice(0)) {
+      const m = this.mobs.add(pet.kind, p.x + 1.5, p.y + 0.2, p.z + 1.5);
+      m.saddled = pet.saddled; m.tamed = pet.tamed;
+    }
+  }
+
   /** 理科のはかせ（32 の 7章）：スポーンの小屋の近くにいれば、小屋の前に1人置く */
   private spawnHakase() {
     const [cx, cz] = this.world.gen.spawnChunk();
@@ -1046,6 +1113,8 @@ export class Game {
       this.hud.inv.open('trade', m.kind);
       return true;
     }
+    // 動物と暮らす（35 章）：くら・乗る・手なずける・乳しぼり・毛刈り
+    if (Math.hypot(m.x - p.x, m.z - p.z) < B.mobs.attackReach + 1 && this.interactAnimal(m)) return true;
     // 遠すぎる敵：当たらないが、うっかりブロックを置いたり壊したりしないように操作は使い切る
     if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return true;
     this.swing = 0.01;
@@ -1178,7 +1247,8 @@ export class Game {
         const d = Math.hypot(p.x - f.x, p.y + 0.9 - f.y, p.z - f.z);
         const dmg = f.water ? B.leviathan.spout : D.fireDamage;
         if (d < D.fireRadius) {
-          this.hurtPlayer(Math.max(1, Math.round(dmg * (1 - d / D.fireRadius * 0.6))), f.water ? t('levi.spout') : t('dragon.fire'));
+          const ryu = !f.water && this.armor[1]?.key === 'ryu_chest' ? B.pets.ryuFire : 1; // 竜のよろい（35 の 4章）
+          this.hurtPlayer(Math.max(1, Math.round(dmg * ryu * (1 - d / D.fireRadius * 0.6))), f.water ? t('levi.spout') : t('dragon.fire'));
           if (f.water) { const l = d || 1; p.push(((p.x - f.x) / l) * 6, 4, ((p.z - f.z) / l) * 6); }
         }
         if (boss) { if (this.mobs.hurt(boss, B.kaiju.fireDamageToMob, f.x, f.z, 1)) this.killMob(boss); }
@@ -1239,7 +1309,9 @@ export class Game {
     const drown = this.health.tick(headIn);
     if (drown) { this.sfx.hurt(); this.hud.hurt(); if (this.health.dead) this.die(); }
     if (p.landedFall > 0) {
-      const d = p.inWater || p.floatBoots ? 0 : fallDamage(p.landedFall);
+      let d = p.inWater || p.floatBoots ? 0 : fallDamage(p.landedFall);
+      if (this.armor[3]?.key === 'hane_boots') d = Math.floor(d * B.pets.haneFall); // 羽のくつ（35 の 4章）
+      if (this.riding) d = 0;
       p.landedFall = 0;
       if (d > 0) this.hurtPlayer(d, '高い所から落ちた', true);
     }
@@ -1260,6 +1332,10 @@ export class Game {
         this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax, this.tickCount % B.sites.hostileEveryTicks === 0); // 敵は10秒に1組ずつ（着いた瞬間に囲まれないように）
       }
     }
+    // ペット（35 の 2章）：保存から戻す・ネコのそばでは体力の回復が速い・くつの効果
+    this.restorePets();
+    if (this.tickCount % 100 === 0 && this.health.hp < this.health.maxHp && !this.dead && this.mobs.list.some((m) => m.tamed && m.kind === 'noranyan' && Math.hypot(m.x - p.x, m.z - p.z) < 8)) { this.health.hp = Math.min(this.health.maxHp, this.health.hp + B.pets.catHealBonus); this.hud.renderStatus(); }
+    if (!this.riding) p.jumpMul = this.armor[3]?.key === 'pyon_boots' ? B.pets.pyonJump : 1;
     // 図鑑・豆知識（32 の 5〜6章）
     if (this.tickCount % B.learn.discoverEveryTicks === 0) this.checkDiscoveries();
     // 理科のはかせ：スポーンの小屋の前にいる（32 の 7章）
@@ -1439,7 +1515,7 @@ export class Game {
     // キャラの位置と向き・動き
     const a = this.avatar;
     a.root.visible = this.settings.view === 'third';
-    a.root.position.set(p.x, p.y, p.z);
+    a.root.position.set(p.x, p.y + p.seat, p.z);
     a.root.rotation.y = p.yaw;
     a.head.rotation.x = -p.pitch * 0.6;
     a.root.scale.y = p.sneaking ? 0.93 : 1;
@@ -1501,7 +1577,16 @@ export class Game {
       const canSprint = this.creative || this.health.food > B.food.sprintMinFood;
       const sprint = inp.sprint && canSprint && !inp.sneak;
       const ox = this.player.x, oz = this.player.z;
-      this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: inp.sneak, sprint }, dt);
+      // 乗っている間：しゃがむと降りる（35 の 1章）
+      if (this.riding && (inp.sneak || this.riding.hp <= 0 || !this.mobs.list.includes(this.riding))) this.dismount();
+      const riding = this.riding;
+      this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: riding ? false : inp.sneak, sprint: riding ? false : sprint }, dt);
+      if (riding) {
+        const p = this.player;
+        riding.walk += Math.hypot(p.x - riding.x, p.z - riding.z);
+        riding.px = riding.x = p.x; riding.py = riding.y = p.y; riding.pz = riding.z = p.z;
+        riding.yaw = p.yaw;
+      }
       if (sprint) this.health.exhaust(B.food.exhaust.sprintPerM * Math.hypot(this.player.x - ox, this.player.z - oz));
       this.hud.setSprint(sprint);
       this.effects.update(dt);

@@ -48,6 +48,7 @@ export const MOB_NAMES: Record<MobKind, string> = {
 /** おとなしい動物（21 の 2章）：襲ってこない。叩くと逃げる */
 export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in ANIMAL_DEFS;
 const A = B.animals;
+const PE = B.pets;
 /** 種類ごとの数値（敵は B.mobs、動物は B.animals） */
 const stat = (k: MobKind) => (k in ANIMAL_DEFS ? ANIMAL_DEFS[k] : k === 'tomaragon' ? B.dragon : k === 'leviathan' ? B.leviathan : isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
 
@@ -82,6 +83,11 @@ export interface Mob {
   rival?: Mob;
   /** NPC の家の位置（31 の 5章） */
   home?: { x: number; z: number };
+  /** 動物と暮らす（35 章）：くら・乗られている・なついた・毛を刈った残りティック */
+  saddled?: boolean;
+  ridden?: boolean;
+  tamed?: boolean;
+  sheared?: number;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
@@ -372,7 +378,7 @@ export class Mobs {
     return { w: s.width, h: s.height };
   }
 
-  private collides(world: World, kind: MobKind, x: number, y: number, z: number): boolean {
+  collides(world: World, kind: MobKind, x: number, y: number, z: number): boolean {
     const { w, h } = this.size(kind);
     const hw = w / 2;
     for (let by = Math.floor(y); by <= Math.floor(y + h - 1e-6); by++)
@@ -480,6 +486,17 @@ export class Mobs {
     return false;
   }
 
+  /** 毛を刈った見た目（35 の 3章）：体が少し小さく、地肌の色になる。false で元にもどす */
+  setSheared(m: Mob, on: boolean) {
+    m.sheared = on ? PE.regrowTicks : 0;
+    const body = m.parts.body as THREE.Mesh;
+    if (!(body instanceof THREE.Mesh)) return;
+    const mat = body.material as THREE.MeshLambertMaterial & { userData: { wool?: number } };
+    if (mat.userData.wool === undefined) mat.userData.wool = mat.color.getHex();
+    mat.color.setHex(on ? 0xd8b8a0 : mat.userData.wool);
+    body.scale.setScalar(on ? 0.82 : 1);
+  }
+
   /** 遺跡の生き物を出す（31 の 6章）。kinds は遺跡の種類の生き物、spot は置ける場所を選ぶ関数 */
   spawnSite(siteKind: 'ruin' | 'city' | 'mine' | 'sea' | 'sky', site: { x: number; z: number }, spot: () => [number, number, number] | null, rand: Rand, hostileMax: number, animalMax: number, allowHostile = true) {
     const defs = Object.values(ANIMAL_DEFS).filter((d) => d.site === siteKind);
@@ -508,6 +525,7 @@ export class Mobs {
   hurt(m: Mob, dmg: number, fromX: number, fromZ: number, knock: number): boolean {
     if (m.invuln > 0 || m.hp <= 0) return false;
     if (ANIMAL_DEFS[m.kind]?.npc) return false; // NPC は攻撃されない（31 の 5章）
+    if (m.ridden) return false; // 乗っている動物はプレイヤーの攻撃が当たらない（35 章）
     m.hp -= dmg;
     m.invuln = M.invulnTicks;
     if (m.kind === 'giant') knock *= M.giant.knockbackTaken; // 巨人は吹き飛ばされにくい
@@ -520,12 +538,13 @@ export class Mobs {
       m.onGround = false;
     }
     if (m.kind === 'bomb_mushroom') m.swell = Math.max(0, m.swell - 10);
-    const nd = ANIMAL_DEFS[m.kind]?.neutral;
-    if (nd) {
+    const nd = m.tamed ? undefined : ANIMAL_DEFS[m.kind]?.neutral;
+    if (m.tamed) { /* なついた動物は怒らない・逃げない */ }
+    else if (nd) {
       // 中立の動物：叩かれると怒って反撃する。群れの仲間も一緒に怒る（29 の 2章）
       m.angry = A.angryTicks; m.flee = 0;
       if (nd.pack) for (const o of this.list) if (o.kind === m.kind && Math.hypot(o.x - m.x, o.z - m.z) < A.packRadius) o.angry = A.angryTicks;
-    } else if (isAnimal(m.kind)) m.flee = A.fleeTicks;
+    } else if (isAnimal(m.kind) && !m.tamed) m.flee = A.fleeTicks;
     return m.hp <= 0;
   }
 
@@ -540,7 +559,12 @@ export class Mobs {
       const dist3 = Math.hypot(dx, py - m.y, dz);
       if (m.kind === 'tomaragon') { if (m.invuln > 0) m.invuln--; this.tickDragon(m, world, px, py, pz, rand, ev); continue; }
       if (m.kind === 'leviathan') { if (m.invuln > 0) m.invuln--; this.tickLeviathan(m, world, px, py, pz, ev); continue; }
-      if (dist > M.despawnDist) { this.remove(m); continue; }
+      // 乗られている動物は、自分では動かない（位置はゲーム側で合わせる。35 の 1章）
+      if (m.ridden) { if (m.invuln > 0) m.invuln--; continue; }
+      if (m.sheared && m.sheared > 0 && --m.sheared === 0) this.setSheared(m, false);
+      if (dist > M.despawnDist && !m.tamed && !m.saddled) { this.remove(m); continue; }
+      // なついた動物（35 の 2章）：遠すぎたらそばへワープ
+      if (m.tamed && dist > PE.follow.warp) { m.x = px + 1.5; m.z = pz + 1.5; m.y = py + 0.5; m.vx = m.vz = m.vy = 0; }
       // 夜明け：カゲノコは煙になって消える（17 の 2章）
       if (m.kind === 'shadow' && !night) { ev.vanish(m); this.remove(m); continue; }
       if (m.invuln > 0) m.invuln--;
@@ -554,8 +578,29 @@ export class Mobs {
       const nd = ANIMAL_DEFS[m.kind]?.neutral;
       const hd = ANIMAL_DEFS[m.kind]?.hostile;
       if (hd && dist < hd.sight && Math.abs(py - m.y) < 6) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
-      const chasing = (!animal && dist < (S.sight ?? 0)) || (m.angry > 0 && dist < 24);
-      if (chasing) { mx = dx / (dist || 1); mz = dz / (dist || 1); m.yaw = Math.atan2(-mx, -mz); }
+      let chasing = (!animal && dist < (S.sight ?? 0)) || (m.angry > 0 && dist < 24);
+      // なついた動物：ヤマイヌは近くの敵へ向かって攻撃、ほかはプレイヤーについてくる（35 の 2章）
+      let petTarget: Mob | null = null;
+      if (m.tamed) {
+        chasing = false;
+        if (m.kind === 'yamainu') {
+          let best = PE.wolfRange;
+          for (const o of this.list) {
+            if (o === m || o.tamed || o.ridden || ANIMAL_DEFS[o.kind]?.npc) continue;
+            const hostile = !isAnimal(o.kind) || (ANIMAL_DEFS[o.kind]?.hostile && o.angry > 0);
+            if (!hostile || o.kind === 'tomaragon' || o.kind === 'leviathan') continue;
+            const d = Math.hypot(o.x - px, o.z - pz);
+            if (d < best) { best = d; petTarget = o; }
+          }
+        }
+      }
+      if (petTarget) {
+        const tx = petTarget.x - m.x, tz = petTarget.z - m.z, td = Math.hypot(tx, tz) || 1;
+        mx = tx / td; mz = tz / td; m.yaw = Math.atan2(-mx, -mz);
+        if (td < 1.6 && m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.bossHit(m, petTarget, PE.wolfAttack); }
+      } else if (m.tamed) {
+        if (dist > PE.follow.near) { mx = dx / (dist || 1) * (dist > PE.follow.far ? 1.4 : 1); mz = dz / (dist || 1) * (dist > PE.follow.far ? 1.4 : 1); m.yaw = Math.atan2(-mx, -mz); }
+      } else if (chasing) { mx = dx / (dist || 1); mz = dz / (dist || 1); m.yaw = Math.atan2(-mx, -mz); }
       else {
         if (--m.wander.t <= 0) {
           const idle = rand() < 0.4;
@@ -592,7 +637,7 @@ export class Mobs {
         }
       } else if (animal) {
         // 怒った中立の動物は、近づいて叩く（29 の 2章）
-        if (nd && m.angry > 0 && dist < nd.reach && Math.abs(py - m.y) < 1.8) {
+        if (nd && !m.tamed && m.angry > 0 && dist < nd.reach && Math.abs(py - m.y) < 1.8) {
           mx = mz = 0;
           if (m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.hitPlayer(m, nd.attack); }
         }

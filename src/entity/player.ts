@@ -33,12 +33,16 @@ export class Player {
   jumps = 0;
   /** 浮遊のブーツをはいている（34 の 3章） */
   floatBoots = false;
+  /** 乗っている動物・くつによる速さ・跳ぶ力・目線の高さ（35 章） */
+  speedMul = 1;
+  jumpMul = 1;
+  seat = 0;
   /** 今いるマスの水流の向き（無ければ null） */
   current: [number, number, number] | null = null;
   autoJump = true;
 
   eyeY(): number {
-    return this.y + P.eye - (this.sneaking ? 0.12 : 0);
+    return this.y + P.eye + this.seat - (this.sneaking ? 0.12 : 0);
   }
   sneaking = false;
 
@@ -76,7 +80,7 @@ export class Player {
     let mz = -cos * input.forward - sin * input.strafe;
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const s = this.inWater ? speed * 0.5 : speed;
+    const s = (this.inWater ? speed * 0.5 : speed) * this.speedMul;
     // 地上はすぐ止まる、空中は少し流れる
     const k = this.onGround || this.inWater ? 1 : 0.15;
     const cs = B.water.currentSpeed;
@@ -91,7 +95,7 @@ export class Player {
       if (this.current && this.current[1] < 0) this.vy = Math.max(-B.water.fallingPush, this.vy - B.water.fallingPush * 4 * dt); // 滝は下へ押す
     } else {
       this.vy -= P.gravity * dt;
-      if (input.jump && this.onGround) { this.vy = P.jumpVelocity; this.jumps++; }
+      if (input.jump && this.onGround) { this.vy = P.jumpVelocity * this.jumpMul; this.jumps++; }
       this.vy = Math.max(this.vy, -60);
       // 浮遊のブーツ：空中でジャンプを押している間はゆっくり上がり、落ちるのもゆっくり
       if (this.floatBoots) {

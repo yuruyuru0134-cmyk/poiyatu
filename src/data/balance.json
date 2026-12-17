@@ -1018,5 +1018,53 @@
     "darkDepth": 36,
     "farShallow": 30,
     "farDeep": 14
+  },
+  "pets": {
+    "_note": "35 章",
+    "ride": {
+      "kakeuma": {
+        "speed": 2.0,
+        "jump": 1.35,
+        "seat": 0.9
+      },
+      "noroba": {
+        "speed": 1.45,
+        "jump": 1.1,
+        "seat": 0.7
+      },
+      "kobura": {
+        "speed": 1.3,
+        "jump": 1.0,
+        "seat": 1.4
+      }
+    },
+    "tame": {
+      "yamainu": "bone",
+      "noranyan": "raw_sakana"
+    },
+    "tameChance": 0.3333,
+    "follow": {
+      "near": 3,
+      "far": 10,
+      "warp": 24
+    },
+    "wolfAttack": 4,
+    "wolfRange": 10,
+    "catHealBonus": 2,
+    "milk": {
+      "nohara_gyu": "milk_bucket"
+    },
+    "shear": {
+      "watamoko": "wata",
+      "kumohitsuji": "wata"
+    },
+    "shearCount": [
+      1,
+      3
+    ],
+    "regrowTicks": 2400,
+    "pyonJump": 1.35,
+    "haneFall": 0.5,
+    "ryuFire": 0.5
   }
 }

@@ -1179,5 +1179,248 @@
       "count": 1
     },
     "level": 8
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "LLL",
+      " I "
+    ],
+    "keys": {
+      "L": "leather",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "kura",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      " I "
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "bucket",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " I",
+      "I "
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "hasami",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "LLL",
+      "L L"
+    ],
+    "keys": {
+      "L": "leather"
+    },
+    "result": {
+      "item": "leather_helmet",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "L L",
+      "LLL",
+      "LLL"
+    ],
+    "keys": {
+      "L": "leather"
+    },
+    "result": {
+      "item": "leather_chestplate",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "LLL",
+      "L L",
+      "L L"
+    ],
+    "keys": {
+      "L": "leather"
+    },
+    "result": {
+      "item": "leather_leggings",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "L L",
+      "L L"
+    ],
+    "keys": {
+      "L": "leather"
+    },
+    "result": {
+      "item": "leather_boots",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "YYY",
+      "YYY"
+    ],
+    "keys": {
+      "Y": "yoroi_kara"
+    },
+    "result": {
+      "item": "yoroi_chest",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "KKK",
+      "K K"
+    ],
+    "keys": {
+      "K": "kame_kara"
+    },
+    "result": {
+      "item": "kame_helmet",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "R R",
+      "RRR",
+      "RRR"
+    ],
+    "keys": {
+      "R": "ryu_uroko"
+    },
+    "result": {
+      "item": "ryu_chest",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "KKK",
+      "K K",
+      "K K"
+    ],
+    "keys": {
+      "K": "kairyu_uroko"
+    },
+    "result": {
+      "item": "kairyu_legs",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "H H",
+      "HLH"
+    ],
+    "keys": {
+      "H": "hane",
+      "L": "leather"
+    },
+    "result": {
+      "item": "hane_boots",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "P P",
+      "L L"
+    ],
+    "keys": {
+      "P": "usa_foot",
+      "L": "leather"
+    },
+    "result": {
+      "item": "pyon_boots",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata",
+      "wata",
+      "wata",
+      "planks",
+      "planks",
+      "planks"
+    ],
+    "result": {
+      "item": "straw_bed",
+      "count": 1
+    },
+    "tag": "pets"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "ikasumi",
+      "wheat",
+      "wheat"
+    ],
+    "result": {
+      "item": "ikasumi_pan",
+      "count": 1
+    },
+    "tag": "pets"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "mitsu",
+      "bread"
+    ],
+    "result": {
+      "item": "mitsu_pan",
+      "count": 1
+    },
+    "tag": "pets"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "hikari_sumi",
+      "hikari_sumi",
+      "stone"
+    ],
+    "result": {
+      "item": "hikari_ishi",
+      "count": 1
+    },
+    "tag": "pets"
   }
 ]

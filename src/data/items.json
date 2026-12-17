@@ -878,5 +878,147 @@
       "points": 2,
       "durability": 400
     }
+  },
+  {
+    "key": "kura",
+    "name": "くら",
+    "maxStack": 16
+  },
+  {
+    "key": "bucket",
+    "name": "バケツ",
+    "maxStack": 16
+  },
+  {
+    "key": "milk_bucket",
+    "name": "ミルク入りバケツ",
+    "maxStack": 1,
+    "food": {
+      "hunger": 4,
+      "saturation": 2
+    }
+  },
+  {
+    "key": "hasami",
+    "name": "はさみ",
+    "maxStack": 1
+  },
+  {
+    "key": "leather_helmet",
+    "name": "革のぼうし",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 1,
+      "durability": 80
+    }
+  },
+  {
+    "key": "leather_chestplate",
+    "name": "革の服",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 3,
+      "durability": 110
+    }
+  },
+  {
+    "key": "leather_leggings",
+    "name": "革のズボン",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 2,
+      "durability": 100
+    }
+  },
+  {
+    "key": "leather_boots",
+    "name": "革のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 1,
+      "durability": 90
+    }
+  },
+  {
+    "key": "yoroi_chest",
+    "name": "ヨロイの胴",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 5,
+      "durability": 300
+    }
+  },
+  {
+    "key": "kame_helmet",
+    "name": "カメのかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 275
+    }
+  },
+  {
+    "key": "ryu_chest",
+    "name": "竜のよろい",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 8,
+      "durability": 900
+    }
+  },
+  {
+    "key": "kairyu_legs",
+    "name": "海竜のすね当て",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 6,
+      "durability": 700
+    }
+  },
+  {
+    "key": "hane_boots",
+    "name": "羽のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 1,
+      "durability": 120
+    }
+  },
+  {
+    "key": "pyon_boots",
+    "name": "ピョンのくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 1,
+      "durability": 120
+    }
+  },
+  {
+    "key": "ikasumi_pan",
+    "name": "イカスミパン",
+    "maxStack": 64,
+    "food": {
+      "hunger": 6,
+      "saturation": 6
+    }
+  },
+  {
+    "key": "mitsu_pan",
+    "name": "ハチミツパン",
+    "maxStack": 64,
+    "food": {
+      "hunger": 9,
+      "saturation": 8
+    }
   }
 ]

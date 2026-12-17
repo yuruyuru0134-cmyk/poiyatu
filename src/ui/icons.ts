@@ -182,6 +182,25 @@ ICONS.kureria_sword = recolor('iron_sword', '#ffffff', '#9fc8f0');
 
 ICONS.shinsou_sword = (px) => ICONS.iron_sword((x, y, c) => px(x, y, c === IRON ? '#5ff0e0' : c === IRON_D ? '#2fa8a0' : c));
 
+// 動物と暮らす（35 章）
+const bun = (a: string, b: string): Draw => (px) => { for (let y = 6; y <= 12; y++) for (let x = 3; x <= 12; x++) if ((x - 7.5) ** 2 / 25 + (y - 9) ** 2 / 9 < 1) px(x, y, y < 8 ? b : (x + y) % 4 ? a : b); };
+ICONS.ikasumi_pan = bun('#2a2a32', '#4a4a52');
+ICONS.mitsu_pan = bun('#d8a048', '#ffd060');
+ICONS.kura = (px) => { for (let y = 6; y <= 11; y++) for (let x = 3; x <= 12; x++) if (!(y === 6 && (x < 5 || x > 10))) px(x, y, y === 6 || x === 3 || x === 12 ? '#5e3f22' : (x + y) % 3 ? '#8d5a30' : '#7a4a26'); for (let y = 12; y <= 14; y++) { px(4, y, '#5a5a62'); px(11, y, '#5a5a62'); } };
+ICONS.bucket = (px) => { for (let y = 5; y <= 13; y++) { const w = 5 - Math.floor((y - 5) / 3); for (let x = 8 - w; x <= 7 + w; x++) px(x, y, x === 8 - w || x === 7 + w || y === 13 ? IRON_D : y === 5 ? '#3a3a40' : IRON); } for (let x = 4; x <= 11; x++) px(x, 2 + Math.round(Math.abs(x - 7.5) * 0.4), '#8f8f99'); };
+ICONS.milk_bucket = (px) => { ICONS.bucket(px); for (let x = 4; x <= 11; x++) px(x, 5, '#fafaf2'); for (let x = 5; x <= 10; x++) px(x, 6, '#f0f0e8'); };
+ICONS.hasami = (px) => { for (let i = 0; i < 7; i++) { px(8 + i, 7 - i, IRON); px(8 + i, 9 + i, IRON_D); } for (const [cx, cy] of [[4, 5], [4, 11]]) for (let a = 0; a < 8; a++) px(Math.round(cx + Math.cos(a * Math.PI / 4) * 2), Math.round(cy + Math.sin(a * Math.PI / 4) * 2), '#c83a3a'); px(7, 8, '#3a3a40'); };
+ICONS.leather_helmet = recolor('iron_helmet', '#a86a3a', '#7a4a26');
+ICONS.leather_chestplate = recolor('iron_chestplate', '#a86a3a', '#7a4a26');
+ICONS.leather_leggings = recolor('iron_leggings', '#a86a3a', '#7a4a26');
+ICONS.leather_boots = recolor('iron_boots', '#a86a3a', '#7a4a26');
+ICONS.yoroi_chest = recolor('iron_chestplate', '#b47d7a', '#8f5a58');
+ICONS.kame_helmet = recolor('iron_helmet', '#4f8a3a', '#2f5f2b');
+ICONS.ryu_chest = recolor('iron_chestplate', '#c8343a', '#7a1a1e');
+ICONS.kairyu_legs = recolor('iron_leggings', '#2f8f9a', '#1f5f6a');
+ICONS.hane_boots = recolor('iron_boots', '#f4f4f0', '#c8c8c0');
+ICONS.pyon_boots = recolor('iron_boots', '#e8d0b0', '#c9a27a');
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }
