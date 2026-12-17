@@ -1066,5 +1066,51 @@
     "pyonJump": 1.35,
     "haneFall": 0.5,
     "ryuFire": 0.5
+  },
+  "skills": {
+    "_note": "36 章",
+    "keys": [
+      "attack",
+      "dig",
+      "cook",
+      "craft",
+      "life"
+    ],
+    "attack": {
+      "everyLevels": 5,
+      "bonus": 1,
+      "max": 5
+    },
+    "dig": {
+      "perLevel": 0.05,
+      "max": 0.5
+    },
+    "cook": {
+      "everyLevels": 5,
+      "bonus": 1,
+      "max": 3
+    },
+    "craft": {
+      "perLevel": 0.02,
+      "max": 0.3
+    },
+    "life": {
+      "growPerLevel": 0.03,
+      "growMax": 0.3,
+      "tamePerLevel": 0.02,
+      "tameMax": 0.2
+    },
+    "xp": {
+      "dig": 1,
+      "cookSmelt": 2,
+      "cookCraft": 2,
+      "craft": 1,
+      "craftSmelt": 1,
+      "harvest": 2,
+      "tame": 5,
+      "milk": 1,
+      "shear": 1,
+      "discover": 1
+    }
   }
 }

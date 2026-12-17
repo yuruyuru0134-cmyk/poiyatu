@@ -18,6 +18,8 @@ export interface Recipe {
   tool?: string;
   /** 実験・化学反応の説明（32 の 4章）。zukan.json の chem の key */
   learn?: string;
+  /** 解放に使うレベルの種類（36 章）。無ければ工作 */
+  skill?: 'craft' | 'cook';
 }
 
 export const RECIPES = recipesData as Recipe[];
@@ -56,7 +58,7 @@ export function canCraft(slots: Slot[], r: Recipe): boolean {
 export const levelOk = (r: Recipe, bestLevel: number) => (r.level ?? 0) <= bestLevel;
 
 /** レベル lv で新しく作れるようになるレシピ */
-export const unlockedAt = (lv: number) => RECIPES.filter((r) => r.type !== 'smelt' && (r.level ?? 0) === lv);
+export const unlockedAt = (lv: number, skill: 'craft' | 'cook' = 'craft') => RECIPES.filter((r) => r.type !== 'smelt' && (r.level ?? 0) === lv && (r.skill ?? 'craft') === skill);
 
 /** 1回作る。材料を使い、できた物を入れる。入りきらなかった数を返す（作れなければ -1） */
 export function craft(slots: Slot[], r: Recipe): number {

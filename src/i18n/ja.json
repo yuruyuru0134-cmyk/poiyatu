@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.17（動物と暮らす）",
+  "app.subtitle": "試作版 v0.18（レベルの種類）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -137,5 +137,14 @@
   "pet.tameTry": "{name}は少し様子を見ている……",
   "pet.milk": "ミルクをしぼった",
   "pet.sheared": "毛を刈った",
-  "pet.shearWait": "まだ毛がのびていない"
+  "pet.shearWait": "まだ毛がのびていない",
+  "skill.total": "総合",
+  "skill.attack": "攻撃",
+  "skill.dig": "穴掘り",
+  "skill.cook": "料理",
+  "skill.craft": "工作",
+  "skill.life": "暮らし",
+  "skill.up": "⬆ {name} Lv.{n}！",
+  "lv.unlockSkill": "{s} Lv.{n}：{list} が作れるようになった",
+  "inv.needSkill": "{s} Lv.{n} で作れる"
 }

@@ -49,6 +49,8 @@ export interface PlayerSave {
   storage?: SavedSlot[];
   /** 経験値（20 の 2章） */
   xp?: number;
+  /** レベルの種類ごとの経験値（36 章） */
+  skills?: Partial<Record<'attack' | 'dig' | 'cook' | 'craft' | 'life', number>>;
   /** 満腹度・隠し満腹度（21 の 1章） */
   /** 今までに届いた一番高いレベル（27 の 1章） */
   bestLevel?: number;

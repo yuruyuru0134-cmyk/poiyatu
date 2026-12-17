@@ -1396,7 +1396,9 @@
       "item": "ikasumi_pan",
       "count": 1
     },
-    "tag": "pets"
+    "tag": "pets",
+    "skill": "cook",
+    "level": 2
   },
   {
     "type": "shapeless",
@@ -1408,7 +1410,9 @@
       "item": "mitsu_pan",
       "count": 1
     },
-    "tag": "pets"
+    "tag": "pets",
+    "skill": "cook",
+    "level": 4
   },
   {
     "type": "shapeless",

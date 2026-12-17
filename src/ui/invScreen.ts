@@ -4,6 +4,7 @@ import { t } from '../core/i18n';
 import { CRAFT_RECIPES, canCraft, fitsSmall, levelOk, needs, type Recipe } from '../gameplay/crafting';
 import { ROMAN, applicable, cost, enchantLabel, rankOf } from '../gameplay/enchant';
 import { levelOf } from '../gameplay/level';
+import { SKILLS } from '../gameplay/skills';
 import { isEmpty, type Slot } from '../gameplay/inventory';
 import type { Game, NpcDef } from '../game';
 import { ANIMAL_DEFS } from '../entity/mobs';
@@ -63,6 +64,7 @@ export class InvScreen {
     document.getElementById('inv-title')!.textContent = title;
     document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'trade' ? t('trade.tip') : t('inv.tipInv');
     this.left.innerHTML = '';
+    if (this.mode === 'inv' && !g.creative) this.renderSkills();
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
     else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
     else if (this.mode === 'chest') this.renderChest();
@@ -159,7 +161,7 @@ export class InvScreen {
     h.textContent = t('inv.recipes');
     const list = document.createElement('div');
     list.className = 'recipes';
-    const rows = CRAFT_RECIPES.map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) && levelOk(r, g.bestLevel) }));
+    const rows = CRAFT_RECIPES.map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) && levelOk(r, g.recipeLevel(r)) }));
     rows.sort((a, b) => Number(b.ok && (table || b.small)) - Number(a.ok && (table || a.small)));
     for (const { r, small, ok } of rows) {
       const usable = ok && (table || small);
@@ -170,8 +172,8 @@ export class InvScreen {
       b.innerHTML = `<img alt=""><span class="rn"></span><span class="rm"></span>`;
       (b.querySelector('img') as HTMLImageElement).src = this.hud.icon(r.result.item);
       b.querySelector('.rn')!.textContent = `${name}${r.result.count > 1 ? ' ×' + r.result.count : ''}`;
-      b.querySelector('.rm')!.textContent = !levelOk(r, g.bestLevel) ? `${mats}（${t('inv.needLevel', { n: r.level ?? 0 })}）` : !table && !small ? `${mats}（${t('inv.needTable')}）` : mats;
-      if (!levelOk(r, g.bestLevel)) b.classList.add('locked');
+      b.querySelector('.rm')!.textContent = !levelOk(r, g.recipeLevel(r)) ? `${mats}（${t('inv.needSkill', { s: t('skill.' + (r.skill ?? 'craft')), n: r.level ?? 0 })}）` : !table && !small ? `${mats}（${t('inv.needTable')}）` : mats;
+      if (!levelOk(r, g.recipeLevel(r))) b.classList.add('locked');
       b.addEventListener('click', (e) => { e.stopPropagation(); if (usable) { this.craft(r); this.refresh(); } });
       list.appendChild(b);
     }
@@ -183,6 +185,26 @@ export class InvScreen {
   }
 
   /** 左（強化台）：選んだ物に付けられる強化と値段（27 の 2章） */
+  /** レベルの一覧（36 の 2章）：総合と5つのレベル、次までのゲージ */
+  private renderSkills() {
+    const g = this.game;
+    const box = document.createElement('div');
+    box.className = 'skills';
+    const row = (name: string, xp: number) => {
+      const { level, ratio } = levelOf(xp);
+      const d = document.createElement('div');
+      d.className = 'sk';
+      d.innerHTML = '<span></span><b></b><i><u></u></i>';
+      d.querySelector('span')!.textContent = name;
+      d.querySelector('b')!.textContent = `Lv.${level}`;
+      (d.querySelector('u') as HTMLElement).style.width = `${Math.round(ratio * 100)}%`;
+      box.appendChild(d);
+    };
+    row(t('skill.total'), g.xp);
+    for (const k of SKILLS) row(t('skill.' + k), g.skillXp[k]);
+    this.left.append(box);
+  }
+
   /** 話す・交換（31 の 5章）：名前・ひとこと・交換の一覧 */
   private renderTrade() {
     const g = this.game;

@@ -14,6 +14,7 @@ import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
 import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, type Site } from './world/sites';
 import NPCS from './data/npcs.json';
+import { attackBonus, cookBonus, craftSave, digMul, growMul, isCooked, migrateSkills, newSkills, skillLevel, tameBonus, type SkillKey, type SkillXp } from './gameplay/skills';
 import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS } from './gameplay/learn';
 
 export interface NpcDef { key: string; quiz?: boolean; lines: string[]; trades: { give: { item: string; count: number }[]; get: { item: string; count: number } }[] }
@@ -35,7 +36,7 @@ import { Weather } from './gameplay/weather';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
-import { levelOf, maxHpFor, spendLevels } from './gameplay/level';
+import { levelOf, maxHpFor, spendLevels, xpForLevel } from './gameplay/level';
 import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, type EnchantKey } from './gameplay/enchant';
 import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
 import { loadWorld, saveWorld } from './save/store';
@@ -284,6 +285,8 @@ export class Game {
   /** 持ち物の i 番目と、選んでいるホットバーの枠を入れ替える（17 の 7章）。耐久値はそのまま引き継ぐ */
   /** 今までに届いた一番高いレベル（27 の 1章。物作りの解放に使う） */
   bestLevel = 0;
+  /** レベルの種類ごとの経験値（36 章） */
+  skillXp: SkillXp = newSkills();
 
   /** 身に着けている防具（0頭 1胴 2脚 3足。23 の 3章） */
   armor: Slot[] = Array.from({ length: 4 }, empty);
@@ -383,7 +386,7 @@ export class Game {
     const f = item(key)?.food;
     if (!f) return;
     if (this.creative || this.health.food >= 20) { this.hud.toast(t('food.full'), 1600); return; }
-    this.health.eat(f.hunger, f.saturation);
+    this.health.eat(f.hunger + (isCooked(key) ? cookBonus(this.skillLv('cook')) : 0), f.saturation); // 料理レベル（36 の 1章）
     this.useOne();
     this.sfx.place();
     this.hud.toast(`${item(key)!.name}を食べた`, 1000);
@@ -392,7 +395,7 @@ export class Game {
 
   /** 作物が育つ（21 の 3章）。植えてからの時間で段階が決まる（場所ごとに少しずれる） */
   private growCrops() {
-    const G = B.farm.growTicks;
+    const G = B.farm.growTicks / growMul(this.skillLv('life')); // 暮らしレベルで速く育つ（36 の 1章）
     for (const [k, planted] of this.crops) {
       const [x, y, z] = k.split(',').map(Number);
       const id = this.world.get(x, y, z);
@@ -435,7 +438,7 @@ export class Game {
 
   /** 物作り：1回作る（19 の 2章） */
   craftOnce(r: Recipe): boolean {
-    if (!this.creative && !levelOk(r, this.bestLevel)) return false;
+    if (!this.creative && !levelOk(r, this.recipeLevel(r))) return false;
     const left = craft(this.allSlots(), r);
     if (left < 0) return false;
     if (left > 0) { const p = this.player; this.entities.dropItem(r.result.item, left, p.x, p.y + 1, p.z, 0.3); }
@@ -443,6 +446,7 @@ export class Game {
     this.hud.renderHotbar();
     // 実験・化学反応（32 の 4章）：初めて作ったら説明を出す
     if (r.learn) this.discover('chem:' + r.learn, true);
+    if (item(r.result.item)?.food) this.gainSkill('cook', B.skills.xp.cookCraft); else this.gainSkill('craft', B.skills.xp.craft);
     return true;
   }
 
@@ -531,6 +535,9 @@ export class Game {
     if (sp.armor) this.armor = decodeSlots(sp.armor);
     this.xp = sp.xp ?? 0;
     this.bestLevel = Math.max(sp.bestLevel ?? 0, levelOf(this.xp).level);
+    // 古い保存は、今までの経験値を工作へ引き継ぐ（36 の 3章）。工作が今まで解放していたレベルより下がらないように
+    this.skillXp = migrateSkills(sp.skills, sp.xp ?? 0);
+    if (skillLevel(this.skillXp.craft) < this.bestLevel) this.skillXp.craft = xpForLevel(this.bestLevel);
     this.health.maxHp = maxHpFor(this.bestLevel);
     if (sp.food !== undefined) { this.health.food = sp.food; this.health.saturation = sp.saturation ?? 0; }
     this.selected = Math.min(sp.selected, this.slots.length - 1);
@@ -541,7 +548,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, bestLevel: this.bestLevel, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -758,6 +765,7 @@ export class Game {
     const s = this.slots[this.selected];
     if (s.dur === undefined || s.broken) return;
     if (!shouldWear(s, Math.random)) return; // 長持ちの強化（27 の 2章）
+    if (Math.random() < craftSave(this.skillLv('craft'))) return; // 工作レベル（36 の 1章）
     s.dur = Math.max(0, s.dur - n);
     if (s.dur <= 0) {
       // 壊れても消えず、修理台か修理キットで直せる（02 の 8.1）
@@ -835,7 +843,10 @@ export class Game {
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
       if (!this.creative && canHarvest(d, def)) {
         for (const drop of d.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
-        this.gainXp((B.xp.block as Record<string, number>)[d.key] ?? 0);
+        const bxp = (B.xp.block as Record<string, number>)[d.key] ?? 0;
+        this.gainXp(bxp);
+        this.gainSkill('dig', B.skills.xp.dig + bxp);
+        if (d.crop === 7) this.gainSkill('life', B.skills.xp.harvest); // 育ちきった作物の収穫（36 の 1章）
       }
       this.dropContainer(bx, by, bz);
       broken++;
@@ -959,6 +970,7 @@ export class Game {
     const z = entry(key);
     if (!z) return;
     this.discovered.add(key);
+    this.gainSkill('life', B.skills.xp.discover);
     const text = z.text[learnLevel()];
     this.tips.push(`${z.cat === 'chem' ? '🔬' : '📘'} ${z.name}：${full ? text : firstSentence(text)}`);
   }
@@ -980,8 +992,10 @@ export class Game {
     if (ok) {
       const first = !this.quizSolved.has(id);
       this.quizSolved.add(id);
-      if (first) { addItem(this.allSlots(), 'ruin_coin', B.learn.quizCoin); this.gainXp(B.learn.quizXp); }
-      else this.gainXp(B.learn.quizRepeatXp);
+      const qx = first ? B.learn.quizXp : B.learn.quizRepeatXp;
+      if (first) addItem(this.allSlots(), 'ruin_coin', B.learn.quizCoin);
+      this.gainXp(qx);
+      this.gainSkill('life', qx);
       this.hud.renderHotbar();
     }
     return ok;
@@ -1014,12 +1028,12 @@ export class Game {
     const food = (PE.tame as Record<string, string>)[m.kind];
     if (food && !m.tamed && key === food) {
       this.useOne();
-      if (Math.random() < PE.tameChance) { m.tamed = true; m.angry = 0; m.flee = 0; this.effects.poof(m.x, m.y + 1, m.z, 0xff6a8a); say('pet.tamed'); }
+      if (Math.random() < PE.tameChance + tameBonus(this.skillLv('life'))) { m.tamed = true; this.gainSkill('life', B.skills.xp.tame); m.angry = 0; m.flee = 0; this.effects.poof(m.x, m.y + 1, m.z, 0xff6a8a); say('pet.tamed'); }
       else say('pet.tameTry');
       return true;
     }
     const milk = (PE.milk as Record<string, string>)[m.kind];
-    if (milk && key === 'bucket') { this.useOne(); const left = addItem(this.allSlots(), milk, 1); if (left) this.entities.dropItem(milk, left, m.x, m.y + 1, m.z, 1); this.hud.renderHotbar(); say('pet.milk'); return true; }
+    if (milk && key === 'bucket') { this.useOne(); const left = addItem(this.allSlots(), milk, 1); if (left) this.entities.dropItem(milk, left, m.x, m.y + 1, m.z, 1); this.hud.renderHotbar(); this.gainSkill('life', B.skills.xp.milk); say('pet.milk'); return true; }
     const wool = (PE.shear as Record<string, string>)[m.kind];
     if (wool && key === 'hasami') {
       if (m.sheared) { say('pet.shearWait'); return true; }
@@ -1027,6 +1041,7 @@ export class Game {
       this.entities.dropItem(wool, a + Math.floor(Math.random() * (b - a + 1)), m.x, m.y + 1, m.z, 1);
       this.mobs.setSheared(m, true);
       this.wearTool(1);
+      this.gainSkill('life', B.skills.xp.shear);
       say('pet.sheared');
       return true;
     }
@@ -1121,7 +1136,7 @@ export class Game {
     const key = this.heldKey();
     const weapon = key ? item(key)?.weapon : undefined;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
-    const dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]);
+    const dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack'));
     if (m.invuln > 0) return true;
     this.sfx.hit();
     this.health.exhaust(B.food.exhaust.attack);
@@ -1197,11 +1212,6 @@ export class Game {
     if (after > before) {
       this.hud.toast(`レベルアップ！ Lv.${after}`, 1600);
       this.sfx.place();
-      // 新しく作れるようになった物を知らせる（27 の 1章）
-      for (let lv = this.bestLevel + 1; lv <= after; lv++) {
-        const names = [...new Set(unlockedAt(lv).map((r) => item(r.result.item)?.name ?? r.result.item))];
-        if (names.length) setTimeout(() => this.hud.toast(t('lv.unlock', { n: lv, list: names.join('・') }), 3200), 1700);
-      }
       this.bestLevel = Math.max(this.bestLevel, after);
       // 体力アップ（27 の 3章）
       const mh = maxHpFor(this.bestLevel);
@@ -1214,11 +1224,32 @@ export class Game {
     this.hud.renderStatus();
   }
 
+  /** レベルの種類の経験値をもらう（36 章）。上がったら知らせ、作り方が解放されたら名前を出す */
+  gainSkill(k: SkillKey, n: number) {
+    if (!n || this.creative) return;
+    const before = skillLevel(this.skillXp[k]);
+    this.skillXp[k] += n;
+    const after = skillLevel(this.skillXp[k]);
+    if (after <= before) return;
+    this.hud.showTip(t('skill.up', { name: t('skill.' + k), n: after }), 2200);
+    if (k === 'craft' || k === 'cook')
+      for (let lv = before + 1; lv <= after; lv++) {
+        const names = [...new Set(unlockedAt(lv, k).map((r) => item(r.result.item)?.name ?? r.result.item))];
+        if (names.length) setTimeout(() => this.hud.toast(t('lv.unlockSkill', { s: t('skill.' + k), n: lv, list: names.join('・') }), 3200), 1700);
+      }
+    this.hud.inv.refresh();
+  }
+  skillLv(k: SkillKey) { return skillLevel(this.skillXp[k]); }
+  /** その作り方の解放に使うレベル（工作か料理） */
+  recipeLevel(r: Recipe) { return this.skillLv(r.skill ?? 'craft'); }
+
   /** 敵が倒れた：ランダムでアイテムを落とす（必ず1個以上。16 の 6章） */
   private killMob(m: Mob) {
     if (!this.mobs.list.includes(m)) return;
     const def = ANIMAL_DEFS[m.kind];
-    this.gainXp(def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0);
+    const kxp = def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0;
+    this.gainXp(kxp);
+    this.gainSkill('attack', kxp);
     const table = def ? def.drops : (B.loot as unknown as Record<string, LootEntry[]>)[m.kind] ?? [];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
     const col = def ? parseInt(def.parts[0].c.slice(1), 16) : ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48, tomaragon: 0xa8242a, leviathan: 0x1f6f7a } as Record<string, number>)[m.kind] ?? 0xffffff;
@@ -1420,7 +1451,7 @@ export class Game {
     // かまど（19 の 4章）：焼いている間、置いてある場所に関係なく進む
     for (const f of this.furnaces.values()) {
       const done = furnaceTick(f);
-      if (done) this.gainXp(B.xp.smelt);
+      if (done) { this.gainXp(B.xp.smelt); if (item(f.output.key)?.food) this.gainSkill('cook', B.skills.xp.cookSmelt); else this.gainSkill('craft', B.skills.xp.craftSmelt); }
       if (done || f.burn > 0) this.hud.inv.refreshFurnace();
     }
     for (const b of boom) this.explode(b);
@@ -1454,7 +1485,7 @@ export class Game {
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }
-      const step = this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]);
+      const step = this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]) * digMul(this.skillLv('dig'));
       if (step === 0 && block(hit.id)?.minTier === 'ancient' && this.tickCount - this.drillTipAt > 60) { this.drillTipAt = this.tickCount; this.hud.toast(t('drill.only'), 1800); }
       this.breaking.progress += step;
       if (this.breaking.progress >= 1) {
