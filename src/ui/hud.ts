@@ -199,6 +199,17 @@ export class Hud {
     (el.querySelector('i') as HTMLElement).style.width = `${Math.max(0, ratio) * 100}%`;
   }
 
+  /** 遺跡コンパスの案内（31 の 4章）。null なら消す */
+  private guideKey = '';
+  renderGuide(lines: string[] | null) {
+    const key = lines ? lines.join('|') : '';
+    if (key === this.guideKey) return;
+    this.guideKey = key;
+    const el = document.getElementById('guide')!;
+    el.hidden = !lines;
+    if (lines) { el.innerHTML = ''; for (const l of lines) { const d = document.createElement('div'); d.textContent = '🧭 ' + l; el.appendChild(d); } }
+  }
+
   /** 背後の敵の注意（30 の 1章）。name が null なら消す */
   private warnKey = '';
   renderWarn(name: string | null, side = 0) {

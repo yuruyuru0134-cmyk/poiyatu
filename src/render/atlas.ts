@@ -17,6 +17,7 @@ export const TILE_NAMES = [
   'furnace_top', 'furnace_front',
   'farmland', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'tall_grass',
   'torch', 'torch_top', 'bed_top', 'bed_side', 'door', 'enhance_top', 'enhance_side',
+  'ruin_brick', 'mossy_ruin_brick', 'deep_brick', 'ancient_rock', 'hikari_ishi',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -150,6 +151,12 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'enhance_top': p.fill((x, y) => { const cx = Math.abs(x - 7.5), cy = Math.abs(y - 7.5); return cx + cy < 5 ? hex((x + y) % 3 ? '#48c8ff' : '#a8ecff') : x === 0 || y === 0 || x === 15 || y === 15 ? hex('#2a1f3d') : vary(hex('#4a3660'), r, 0.06); }); break;
     case 'enhance_side': p.fill((x, y) => (y < 3 ? vary(hex('#4a3660'), r, 0.06) : y === 3 || y === 12 ? hex('#b47cff') : vary(hex(x % 4 === 0 ? '#5e3f22' : '#7a5633'), r, 0.06))); break;
     case 'glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#cfe9f2') : x === y + 3 || x === y + 4 ? hex('#ffffff', 140) : [0, 0, 0, 0])); break;
+    // 遺跡と地底都市（31 章）
+    case 'ruin_brick': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#8f8672') : vary(hex('#c9bc98'), r, 0.07); }); break;
+    case 'mossy_ruin_brick': paint('ruin_brick', p, r); p.fill((x, y) => (r() < 0.32 + (y > 10 ? 0.25 : 0) ? vary(hex(r() < 0.5 ? '#5f8f3a' : '#4a7a2e'), r, 0.1) : null)); break;
+    case 'deep_brick': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#151a26') : vary(hex('#2c3448'), r, 0.08); }); p.fill(() => (r() < 0.03 ? hex('#3fbfb0') : null)); break;
+    case 'ancient_rock': p.fill((x, y) => ((x * 3 + y * 5) % 11 === 0 ? hex('#4ff0e0', 255) : vary(hex(r() < 0.5 ? '#1c1a24' : '#2a2633'), r, 0.15))); break;
+    case 'hikari_ishi': p.fill((x, y) => { const d = Math.abs(x - 7.5) + Math.abs(y - 7.5); return d < 3 ? hex('#ffffff') : d < 6 ? vary(hex('#9ff8ec'), r, 0.05) : vary(hex('#4fd8c8'), r, 0.08); }); break;
     case 'bedrock': p.fill(() => vary(hex(r() < 0.5 ? '#3a3a3c' : '#56565a'), r, 0.2)); break;
     // 爆弾：黒っぽい樽に色の帯（小=青緑・中=だいだい・大=紫）。本家の赤白の帯模様にしない
     case 'bomb_top': p.fill((x, y) => {

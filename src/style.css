@@ -397,3 +397,16 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 #warn-edge .r { right: 0; background: linear-gradient(270deg, rgba(255, 30, 50, 0.45), transparent); }
 #warn-edge.l .l, #warn-edge.r .r { display: block; }
 @keyframes warnblink { from { opacity: 0.35; } to { opacity: 1; } }
+
+/* 遺跡コンパスの案内（31 の 4章） */
+#guide { position: absolute; right: calc(8px + var(--safe-r, 0px)); top: calc(44px + env(safe-area-inset-top)); padding: 4px 10px; background: rgba(10, 22, 36, 0.72); border: 1px solid #4ff0e0; color: #dffcf8; font-family: var(--ui-font); font-size: 13px; line-height: 1.5; pointer-events: none; text-align: right; }
+/* 話す・交換（31 の 5章） */
+.trade .npcname { font-weight: bold; color: #4ff0e0; margin: 2px 0; }
+.trade .npcline { background: rgba(255, 255, 255, 0.08); padding: 6px 8px; margin: 4px 0 8px; font-size: 13px; line-height: 1.5; border-left: 3px solid #4ff0e0; }
+.trade .trow { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.trade .trow .ti { width: 36px; height: 36px; background-size: 80% 80%; background-position: center; background-repeat: no-repeat; image-rendering: pixelated; position: relative; background-color: rgba(0, 0, 0, 0.3); border: 1px solid #556; }
+.trade .trow .ti.short { border-color: #ff5a6a; background-color: rgba(120, 0, 10, 0.4); }
+.trade .trow .ti span { position: absolute; right: 2px; bottom: 0; font-size: 11px; text-shadow: 1px 1px 0 #000; }
+.trade .trow .arr { color: #aaa; }
+.trade .trow button.go { margin-left: auto; padding: 6px 12px; }
+.trade .trow button.go:disabled { opacity: 0.4; }

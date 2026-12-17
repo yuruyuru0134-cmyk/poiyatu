@@ -814,5 +814,39 @@
       "item": "cooked_sake",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " C ",
+      "CXC",
+      " C "
+    ],
+    "keys": {
+      "C": "copper_ingot",
+      "X": "blue_crystal"
+    },
+    "result": {
+      "item": "iseki_compass",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "IGI",
+      "CSC",
+      " S "
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "G": "kodai_haguruma",
+      "C": "copper_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "kussaku_drill",
+      "count": 1
+    }
   }
 ]

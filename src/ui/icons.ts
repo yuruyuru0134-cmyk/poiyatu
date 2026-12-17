@@ -135,6 +135,18 @@ Object.assign(ICONS, {
   iron_boots: shape(['................', '................', '................', '...###....###...', '...#d#....#d#...', '...#d#....#d#...', '..##d#...##d#...', '..####...####...']),
 });
 
+// 遺跡と地底都市の物（31 章）
+Object.assign(ICONS, {
+  ruin_coin: ((px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d > 14 ? '#a8822a' : (x === 7 || x === 8) && y >= 5 && y <= 10 ? '#7a5a18' : '#e8c04a'); } }) as Draw,
+  kodai_haguruma: ((px) => { for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) { const dx = x - 7.5, dy = y - 7.5, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); const tooth = Math.cos(a * 8) > 0.3; if (d < 2) continue; if (d <= 4.6 || (tooth && d <= 6.6)) px(x, y, d < 3 ? '#8a7a5a' : (x + y) % 3 ? '#b8a070' : '#9a845a'); } }) as Draw,
+  shinsou_kessho: ((px) => { for (let y = 2; y <= 13; y++) { const w = y < 6 ? y - 2 : Math.max(0, (13 - y) >> 1); for (let x = 8 - w; x <= 8 + w; x++) px(x, y, x < 8 ? '#2fa8a0' : x === 8 ? '#e0fffa' : '#5ff0e0'); } }) as Draw,
+  fuyuseki: ((px) => { for (let y = 4; y <= 11; y++) for (let x = 3; x <= 12; x++) if ((x - 7.5) ** 2 / 20 + (y - 7.5) ** 2 / 12 < 1) px(x, y, y < 6 ? '#f0f8ff' : (x + y) % 3 ? '#a8c8f0' : '#7aa0e0'); for (const x of [5, 8, 11]) px(x, 13, '#cfe4ff'); }) as Draw,
+  iseki_compass: ((px) => { for (let y = 2; y <= 13; y++) for (let x = 2; x <= 13; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 34) px(x, y, d > 24 ? '#d9773f' : '#1c2a3a'); } for (let i = 0; i < 4; i++) { px(8, 4 + i, '#4ff0e0'); px(7, 8 + i, '#e8e8e8'); } px(7, 7, '#ffffff'); px(8, 8, '#ffffff'); }) as Draw,
+  kussaku_drill: ((px) => { for (let i = 0; i < 5; i++) px(2 + i, 13 - i, HANDLE), px(3 + i, 13 - i, HANDLE); for (let y = 4; y <= 10; y++) for (let x = 5; x <= 9; x++) px(x, y, (x + y) % 3 ? '#d9773f' : '#b75a30'); for (let i = 0; i < 5; i++) for (let k = 0; k <= 4 - i; k++) px(10 + i, 5 + k, (i + k) % 2 ? IRON : IRON_D); px(8, 6, '#b8a070'); px(7, 8, '#b8a070'); }) as Draw,
+});
+
+ICONS.shinsou_sword = (px) => ICONS.iron_sword((x, y, c) => px(x, y, c === IRON ? '#5ff0e0' : c === IRON_D ? '#2fa8a0' : c));
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

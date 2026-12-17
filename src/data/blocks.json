@@ -1236,5 +1236,115 @@
     "light": 4,
     "gravity": false,
     "blastResistance": 6
+  },
+  {
+    "id": 59,
+    "key": "ruin_brick",
+    "name": "遺跡レンガ",
+    "textures": {
+      "all": "ruin_brick"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "ruin_brick",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 60,
+    "key": "mossy_ruin_brick",
+    "name": "苔むした遺跡レンガ",
+    "textures": {
+      "all": "mossy_ruin_brick"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "mossy_ruin_brick",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 61,
+    "key": "deep_brick",
+    "name": "深層レンガ",
+    "textures": {
+      "all": "deep_brick"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "deep_brick",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 62,
+    "key": "ancient_rock",
+    "name": "古代の岩盤",
+    "textures": {
+      "all": "ancient_rock"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 8,
+    "tool": "pickaxe",
+    "minTier": "ancient",
+    "drops": [
+      {
+        "item": "ancient_rock",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1200
+  },
+  {
+    "id": 63,
+    "key": "hikari_ishi",
+    "name": "ひかり石",
+    "textures": {
+      "all": "hikari_ishi"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "hikari_ishi",
+        "count": 1
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 1
   }
 ]

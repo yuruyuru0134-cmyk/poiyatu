@@ -32,6 +32,8 @@ export function progressPerTick(blockId: number, toolKey: string | null, ctx: Br
   if (!b || b.hardness < 0) return 0; // 壊せない（岩盤・水）
   if (b.hardness === 0) return 1; // 一瞬で壊れる（爆弾など）
   const tool = toolKey ? item(toolKey) : undefined;
+  // 古代の岩盤：掘削ドリルでしか掘れない（31 の 3章）
+  if (b.minTier === 'ancient' && !canHarvest(b, tool)) return 0;
   let speed = toolSpeed(b, tool);
   if (!ctx.onGround) speed *= B.breaking.airMultiplier;
   if (ctx.inWater) speed *= B.breaking.waterMultiplier;

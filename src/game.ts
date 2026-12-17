@@ -12,6 +12,10 @@ import { World } from './world/world';
 import type { Chunk } from './world/chunk';
 import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
+import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, type Site } from './world/sites';
+import NPCS from './data/npcs.json';
+
+export interface NpcDef { key: string; lines: string[]; trades: { give: { item: string; count: number }[]; get: { item: string; count: number } }[] }
 import { Renderer } from './render/renderer';
 import { Effects } from './render/effects';
 import { Player } from './entity/player';
@@ -107,6 +111,9 @@ export class Game {
   private breakBtn = false;
   /** 中身を取り出した宝箱（試作版：チェストの画面ができるまでの仮） */
   private lootedChests = new Set<string>();
+  /** いまいる遺跡（着いたときに1回だけ知らせる） */
+  private lastSite = '';
+  private drillTipAt = -999;
   private water: WaterFlow;
   fluid: FluidSim;
   health = new Health();
@@ -649,6 +656,9 @@ export class Game {
         this.lootedChests.add(bkey);
         for (const l of B.loot.hut_chest) addItem(c, l.item, l.count);
       }
+      // 遺跡の宝箱（31 の 2〜3章）
+      const table = this.lootedChests.has(bkey) ? null : siteChestTable(this.world.gen, hit.x, hit.y, hit.z);
+      if (table) for (const l of B.loot[table]) addItem(c, l.item, l.count);
       this.lootedChests.add(bkey);
       this.hud.inv.open('chest', bkey);
       return;
@@ -927,6 +937,37 @@ export class Game {
     this.hud.renderStatus();
   }
 
+  /** 遺跡コンパスの表示（31 の 4章）：一番近い地上の遺跡と地底都市の、向き（自分の向きから見た矢印）と距離 */
+  compassLines(): string[] {
+    const p = this.player;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = -fz, rz = fx;
+    const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+    return (['ruin', 'city'] as const).map((kind) => {
+      const name = t(kind === 'ruin' ? 'site.ruin' : 'site.city');
+      const s: Site | undefined = sitesNear(this.world.gen, kind, p.x, p.z)[0];
+      if (!s) return t('compass.none').replace('{name}', name);
+      const dx = s.x - p.x, dz = s.z - p.z, dist = Math.round(Math.hypot(dx, dz));
+      const rel = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+      const arrow = dist < 3 ? '●' : arrows[((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8];
+      const line = t('compass.line').replace('{name}', name).replace('{arrow}', arrow).replace('{dist}', String(dist));
+      return kind === 'city' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
+    });
+  }
+
+  /** NPC との交換（31 の 5章）。交換できたら true */
+  trade(npcKey: string, index: number): boolean {
+    const tr = (NPCS as NpcDef[]).find((n) => n.key === npcKey)?.trades[index];
+    if (!tr) return false;
+    const all = this.allSlots();
+    if (!this.creative && tr.give.some((g) => countOf(all, g.item) < g.count)) return false;
+    if (!this.creative) for (const g of tr.give) removeItem(all, g.item, g.count);
+    const left = addItem(all, tr.get.item, tr.get.count);
+    if (left > 0) this.entities.dropItem(tr.get.item, left, this.player.x, this.player.y + 1, this.player.z, 1);
+    this.hud.toast(t('trade.done').replace('{name}', item(tr.get.item)?.name ?? tr.get.item), 1400);
+    this.hud.renderHotbar();
+    return true;
+  }
+
   /** 画面の点の先に敵がいれば攻撃する（16 の 5章）。攻撃したら true */
   private tryAttack(sx: number, sy: number): boolean {
     if (this.paused || this.dead) return false;
@@ -940,6 +981,12 @@ export class Game {
     const m = got.mob;
     const block = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, got.dist);
     if (block) return false; // 壁の向こうは叩けない
+    // NPC：叩かずに「話す・交換」の画面を開く（31 の 5章）
+    if (ANIMAL_DEFS[m.kind]?.npc) {
+      if (Math.hypot(m.x - p.x, m.z - p.z) > B.mobs.attackReach + 1.5) return true;
+      this.hud.inv.open('trade', m.kind);
+      return true;
+    }
     // 遠すぎる敵：当たらないが、うっかりブロックを置いたり壊したりしないように操作は使い切る
     if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return true;
     this.swing = 0.01;
@@ -1141,6 +1188,19 @@ export class Game {
     // 敵はたいまつなどの光の近くには出ない（昼の地上にも出る。22 の 3章・v0.8.1 で変更）
     this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0));
     this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
+    // 遺跡の生き物（31 の 6章）と、遺跡に着いたときのお知らせ
+    if (this.tickCount % B.sites.spawnEveryTicks === 0) {
+      const site = siteAround(this.world.gen, p.x, p.y, p.z);
+      const key = site ? `${site.kind}${site.x},${site.z}` : '';
+      if (key && key !== this.lastSite) this.hud.toast(t(site!.kind === 'ruin' ? 'site.enterRuin' : 'site.enterCity'), 2600);
+      this.lastSite = key;
+      if (site) {
+        const P = site.kind === 'ruin' ? B.sites.ruin : B.sites.city;
+        this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax);
+      }
+    }
+    // 遺跡コンパス（31 の 4章）：持っている間、向きと距離を出す
+    if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : null);
     if (this.tickCount % 60 === 0) {
       if (this.mobs.trySpawnKaiju(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('kaiju.start'), 4500); this.sfx.explosion(1, 30); }
       else if (this.mobs.trySpawnDragon(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('dragon.come'), 3500); this.sfx.explosion(0.6, 40); }
@@ -1252,7 +1312,9 @@ export class Game {
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }
-      this.breaking.progress += this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]);
+      const step = this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]);
+      if (step === 0 && block(hit.id)?.minTier === 'ancient' && this.tickCount - this.drillTipAt > 60) { this.drillTipAt = this.tickCount; this.hud.toast(t('drill.only'), 1800); }
+      this.breaking.progress += step;
       if (this.breaking.progress >= 1) {
         this.breakAt(hit.x, hit.y, hit.z, hit.nx, hit.ny, hit.nz);
         this.breaking = null;

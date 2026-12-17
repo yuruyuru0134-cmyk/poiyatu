@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.12（背後の敵の注意）",
+  "app.subtitle": "試作版 v0.13（遺跡と地底都市）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -81,5 +81,17 @@
   "levi.left": "リバイアサンは深い海へ帰っていった",
   "levi.beat": "リバイアサンをたおした！",
   "levi.spout": "リバイアサンの水しぶき",
-  "kaiju.start": "怪獣大決戦！ トマラゴン 対 リバイアサン！"
+  "kaiju.start": "怪獣大決戦！ トマラゴン 対 リバイアサン！",
+  "site.ruin": "風化の神殿",
+  "site.city": "ふかやみの都",
+  "site.enterRuin": "風化の神殿に着いた。石の番人イシモリに気をつけて",
+  "site.enterCity": "ふかやみの都に入った……。ヤミモリとカゲムシがうろついている",
+  "compass.line": "{name}：{arrow} {dist}マス",
+  "compass.none": "{name}：近くに見つからない",
+  "compass.depth": "（地下 高さ{y}）",
+  "trade.title": "話す・交換",
+  "trade.btn": "交換",
+  "trade.tip": "交換したい物の「交換」を押す。足りない物は赤く出る",
+  "trade.done": "{name}を手に入れた",
+  "drill.only": "この岩盤は掘削ドリルでないと掘れない"
 }

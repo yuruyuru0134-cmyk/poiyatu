@@ -574,5 +574,57 @@
     "key": "kairyu_uroko",
     "name": "海竜のうろこ",
     "maxStack": 64
+  },
+  {
+    "key": "ruin_coin",
+    "name": "遺跡のコイン",
+    "maxStack": 64
+  },
+  {
+    "key": "kodai_haguruma",
+    "name": "古代の歯車",
+    "maxStack": 64
+  },
+  {
+    "key": "shinsou_kessho",
+    "name": "深層の結晶",
+    "maxStack": 64
+  },
+  {
+    "key": "fuyuseki",
+    "name": "浮遊石",
+    "maxStack": 64
+  },
+  {
+    "key": "iseki_compass",
+    "name": "遺跡コンパス",
+    "maxStack": 1
+  },
+  {
+    "key": "kussaku_drill",
+    "name": "掘削ドリル",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "ancient",
+      "speed": 10,
+      "durability": 400
+    }
+  },
+  {
+    "key": "shinsou_sword",
+    "name": "深層の剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 500
+    },
+    "weapon": {
+      "damage": 9,
+      "sweep": 3,
+      "sweepRadius": 1.6
+    }
   }
 ]

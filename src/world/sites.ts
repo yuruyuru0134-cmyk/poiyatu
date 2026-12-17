@@ -1,0 +1,259 @@
+// 地上の遺跡「風化の神殿」と地底都市「ふかやみの都」（31 章）
+// 場所はシードと区画の番号で決まる。チャンクを作るたびに、そのチャンクに重なる部分だけを書き込む
+import { B, CHUNK, SEA } from '../core/balance';
+import { AIR, blockId, isSolid } from '../core/registry';
+import { rngFor } from '../core/rng';
+import type { Chunk } from './chunk';
+
+export type SiteKind = 'ruin' | 'city';
+export interface Site { kind: SiteKind; x: number; y: number; z: number }
+
+/** 地形の高さとバイオームを教えてくれるもの（TerrainGenerator） */
+export interface SiteTerrain {
+  readonly seed: string;
+  heightAt(x: number, z: number): number;
+  biomeAt(x: number, z: number, h: number): string;
+  spawnChunk(): [number, number];
+}
+
+const S = B.sites;
+const R = S.ruin;
+const C = S.city;
+const ID = {
+  brick: blockId('ruin_brick'),
+  moss: blockId('mossy_ruin_brick'),
+  deep: blockId('deep_brick'),
+  rock: blockId('ancient_rock'),
+  lamp: blockId('hikari_ishi'),
+  chest: blockId('chest'),
+  cobble: blockId('cobblestone'),
+  grass: blockId('grass'),
+};
+
+/** 場所から決まる 0〜1 の数（見た目のばらつき用。シードごとに変わる） */
+function hash(seedNum: number, a: number, b: number, c = 0): number {
+  let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647) ^ seedNum;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function seedNumber(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return h | 0;
+}
+
+const cache = new WeakMap<SiteTerrain, Map<string, Site | null>>();
+
+/** その区画の遺跡（なければ null） */
+export function siteIn(t: SiteTerrain, kind: SiteKind, rx: number, rz: number): Site | null {
+  let m = cache.get(t);
+  if (!m) { m = new Map(); cache.set(t, m); }
+  const key = kind + rx + ',' + rz;
+  if (m.has(key)) return m.get(key)!;
+  const P = kind === 'ruin' ? R : C;
+  const r = rngFor(t.seed, 'site', kind, rx, rz);
+  let site: Site | null = null;
+  if (r() < P.chance) {
+    const x = rx * P.region + P.margin + Math.floor(r() * (P.region - 2 * P.margin));
+    const z = rz * P.region + P.margin + Math.floor(r() * (P.region - 2 * P.margin));
+    const h = t.heightAt(x, z);
+    if (kind === 'ruin') {
+      const b = t.biomeAt(x, z, h);
+      const [sx, sz] = t.spawnChunk();
+      const nearSpawn = Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) < 48; // スポーンの小屋と重ねない
+      if (b !== 'ocean' && b !== 'beach' && h <= SEA + R.maxAboveSea && !nearSpawn) site = { kind, x, y: h, z };
+    } else if (h > C.floorY + C.domeHeight + C.shell + 6) site = { kind, x, y: C.floorY, z }; // 天井の上に地面が残る所だけ
+  }
+  m.set(key, site);
+  return site;
+}
+
+/** (x,z) のまわりの遺跡を近い順に */
+export function sitesNear(t: SiteTerrain, kind: SiteKind, x: number, z: number, regions: number = S.compassRegions): Site[] {
+  const P = kind === 'ruin' ? R : C;
+  const rx0 = Math.floor(x / P.region), rz0 = Math.floor(z / P.region);
+  const out: Site[] = [];
+  for (let dz = -regions; dz <= regions; dz++)
+    for (let dx = -regions; dx <= regions; dx++) {
+      const s = siteIn(t, kind, rx0 + dx, rz0 + dz);
+      if (s) out.push(s);
+    }
+  return out.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+}
+
+/** プレイヤーが遺跡の中にいれば、その遺跡（生き物を出すため。31 の 6章） */
+export function siteAround(t: SiteTerrain, x: number, y: number, z: number): Site | null {
+  const r = sitesNear(t, 'ruin', x, z, 1)[0];
+  if (r && Math.hypot(r.x - x, r.z - z) < R.spawnRadius) return r;
+  const c = sitesNear(t, 'city', x, z, 1)[0];
+  if (c && Math.hypot(c.x - x, c.z - z) < C.spawnRadius && y < C.spawnMaxY) return c;
+  return null;
+}
+
+/** チャンクに重なる遺跡を探して書き込む */
+function overlapping(t: SiteTerrain, kind: SiteKind, c: Chunk, reach: number): Site[] {
+  const P = kind === 'ruin' ? R : C;
+  const x0 = c.cx * CHUNK - reach, x1 = c.cx * CHUNK + CHUNK + reach;
+  const z0 = c.cz * CHUNK - reach, z1 = c.cz * CHUNK + CHUNK + reach;
+  const out: Site[] = [];
+  for (let rz = Math.floor(z0 / P.region); rz <= Math.floor(z1 / P.region); rz++)
+    for (let rx = Math.floor(x0 / P.region); rx <= Math.floor(x1 / P.region); rx++) {
+      const s = siteIn(t, kind, rx, rz);
+      if (s && s.x >= x0 && s.x < x1 && s.z >= z0 && s.z < z1) out.push(s);
+    }
+  return out;
+}
+
+/** 地底都市を書き込む（鉱石のあと） */
+export function stampCities(t: SiteTerrain, c: Chunk) {
+  const sn = seedNumber(t.seed);
+  for (const s of overlapping(t, 'city', c, C.radius + C.shell + 1)) stampCity(c, s, sn);
+}
+/** 地上の遺跡を書き込む（木のあと） */
+export function stampRuins(t: SiteTerrain, c: Chunk) {
+  const sn = seedNumber(t.seed);
+  for (const s of overlapping(t, 'ruin', c, R.radius + 1)) stampRuin(c, s, sn);
+}
+
+function stampRuin(c: Chunk, s: Site, sn: number) {
+  const Y = s.y, RR = R.radius;
+  for (let lz = 0; lz < CHUNK; lz++)
+    for (let lx = 0; lx < CHUNK; lx++) {
+      const wx = c.cx * CHUNK + lx, wz = c.cz * CHUNK + lz;
+      const dx = wx - s.x, dz = wz - s.z;
+      if (Math.abs(dx) > RR || Math.abs(dz) > RR) continue;
+      const h = hash(sn, wx, wz);
+      // 土台：床の下3段は丸石、その下のすき間も少し埋める
+      for (let y = Y - 1; y >= Y - 3; y--) c.set(lx, y, lz, ID.cobble);
+      for (let y = Y - 4; y >= Math.max(1, Y - 9) && !isSolid(c.get(lx, y, lz)); y--) c.set(lx, y, lz, ID.cobble);
+      // 床（苔むしたもの・欠けた所あり）。上は空ける（木などを取りのぞく）
+      const edge = Math.max(Math.abs(dx), Math.abs(dz));
+      c.set(lx, Y, lz, h < 0.08 && edge > 5 ? ID.grass : h < 0.38 ? ID.moss : ID.brick);
+      for (let y = Y + 1; y <= Y + 12; y++) c.set(lx, y, lz, AIR);
+      // 折れた柱：外まわりに4マスおき
+      if (edge === RR - 2 && dx % R.pillarEvery === 0 && dz % R.pillarEvery === 0) {
+        const ph = 2 + Math.floor(hash(sn, wx, wz, 7) * (R.pillarMax - 1));
+        for (let y = 1; y <= ph; y++) c.set(lx, Y + y, lz, hash(sn, wx, wz, y) < 0.35 ? ID.moss : ID.brick);
+      }
+      // 真ん中の祠（9×9）
+      const sx = Math.abs(dx), sz = Math.abs(dz);
+      if (sx <= 4 && sz <= 4) {
+        const wall = sx === 4 || sz === 4;
+        for (let y = 1; y <= 4; y++) {
+          if (!wall) continue;
+          if (dz === -4 && sx <= 1 && y <= 3) continue; // 入口
+          if (hash(sn, wx, wz, y + 20) < (y - 1) * 0.14) continue; // 上ほど崩れている
+          c.set(lx, Y + y, lz, hash(sn, wx, wz, y + 40) < 0.3 ? ID.moss : ID.brick);
+        }
+        if (hash(sn, wx, wz, 60) > 0.45 && !(dz === -4 && sx <= 1)) c.set(lx, Y + 5, lz, ID.moss); // 屋根は半分だけ残る
+      }
+      if (dx === 2 && dz === 2) c.set(lx, Y + 1, lz, ID.chest);
+      if (dx === -2 && dz === 2) c.set(lx, Y + 1, lz, ID.lamp);
+      if (dx === 0 && dz === 3) c.set(lx, Y + 1, lz, ID.brick); // 祭壇
+    }
+}
+
+/** 都市の中の区画（家・広場）。u,v は区画の中の位置 0〜street-1 */
+function cityCell(dx: number, dz: number) {
+  const st = C.street, half = st >> 1;
+  const ci = Math.floor((dx + half) / st), cj = Math.floor((dz + half) / st);
+  const u = dx + half - ci * st, v = dz + half - cj * st;
+  return { ci, cj, u, v };
+}
+function domeTop(r: number, rad: number, h: number): number {
+  return r >= rad ? -1 : h * Math.sqrt(1 - (r / rad) * (r / rad));
+}
+/** 家の高さ（0 なら家なし） */
+function houseHeight(sn: number, s: Site, ci: number, cj: number): number {
+  if (ci === 0 && cj === 0) return 0; // 広場
+  const r = Math.hypot(ci * C.street, cj * C.street);
+  if (r > C.radius - 9) return 0;
+  const k = hash(sn, s.x + ci, s.z + cj, 90);
+  const tall = k > 0.72;
+  const hb = tall ? 9 + Math.floor(k * 6) : 5 + Math.floor(k * 5);
+  return Math.min(hb, Math.floor(domeTop(r + 5, C.radius, C.domeHeight)) - 2);
+}
+function hasChest(sn: number, s: Site, ci: number, cj: number): boolean {
+  return hash(sn, s.x + ci, s.z + cj, 91) < 0.4;
+}
+
+function stampCity(c: Chunk, s: Site, sn: number) {
+  const F = s.y, RA = C.radius, SH = C.shell, H = C.domeHeight;
+  for (let lz = 0; lz < CHUNK; lz++)
+    for (let lx = 0; lx < CHUNK; lx++) {
+      const wx = c.cx * CHUNK + lx, wz = c.cz * CHUNK + lz;
+      const dx = wx - s.x, dz = wz - s.z;
+      const r = Math.hypot(dx, dz);
+      if (r >= RA + SH) continue;
+      const outerTop = F + SH + domeTop(r, RA + SH, H + SH);
+      const innerTop = F + domeTop(r, RA, H);
+      for (let y = F - SH; y <= outerTop; y++) {
+        const inside = r < RA && y > F && y <= innerTop;
+        if (!inside) c.set(lx, y, lz, r < RA && y === F ? ID.deep : ID.rock);
+        else c.set(lx, y, lz, AIR);
+      }
+      if (r >= RA) continue;
+      const { ci, cj, u, v } = cityCell(dx, dz);
+      const st = C.street;
+      // 広場の光る柱
+      if (ci === 0 && cj === 0 && Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
+        for (let y = F + 1; y < innerTop - 1; y++) c.set(lx, y, lz, (y + dx + dz) % 3 === 0 ? ID.deep : ID.lamp);
+        continue;
+      }
+      // 街灯：道の真ん中に lampEvery マスおき
+      if ((u === 0 && v % C.lampEvery === 0) || (v === 0 && u % C.lampEvery === 0)) {
+        for (let y = F + 1; y <= F + 3; y++) c.set(lx, y, lz, ID.deep);
+        c.set(lx, F + 4, lz, ID.lamp);
+        continue;
+      }
+      const hb = houseHeight(sn, s, ci, cj);
+      if (!hb || u < 2 || u > st - 4 || v < 2 || v > st - 4) continue;
+      const lo = 2, hi = st - 4, mid = (lo + hi) >> 1;
+      const wall = u === lo || u === hi || v === lo || v === hi;
+      for (let y = 1; y <= hb; y++) {
+        let id = AIR;
+        if (y === hb) id = ID.deep; // 屋根
+        else if (wall) {
+          id = ID.deep;
+          if (v === lo && u === mid && y <= 2) id = AIR; // 入口
+          if (y === 3 && (u === mid || v === mid)) id = AIR; // 窓
+        }
+        if (id !== AIR || y < hb) c.set(lx, F + y, lz, id);
+      }
+      if (u === mid && v === mid) c.set(lx, F + hb - 1, lz, ID.lamp); // 天井の明かり
+      if ((u === lo || u === hi) && (v === lo || v === hi)) c.set(lx, F + hb, lz, ID.lamp); // 屋根の四すみの明かり
+      if (u === lo + 1 && v === hi - 1 && hasChest(sn, s, ci, cj)) c.set(lx, F + 1, lz, ID.chest);
+    }
+}
+
+/** 遺跡の宝箱なら、その中身の種類（31 の 2〜3章） */
+export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number): 'ruin_chest' | 'deep_chest' | null {
+  const r = sitesNear(t, 'ruin', x, z, 1)[0];
+  if (r && x === r.x + 2 && z === r.z + 2 && y === r.y + 1) return 'ruin_chest';
+  const s = sitesNear(t, 'city', x, z, 1)[0];
+  if (s && y === s.y + 1 && Math.hypot(x - s.x, z - s.z) < C.radius) {
+    const { ci, cj, u, v } = cityCell(x - s.x, z - s.z);
+    const sn = seedNumber(t.seed);
+    if (u === 3 && v === C.street - 5 && houseHeight(sn, s, ci, cj) && hasChest(sn, s, ci, cj)) return 'deep_chest';
+  }
+  return null;
+}
+
+/** 遺跡の中で生き物を置ける場所を1つ選ぶ（なければ null） */
+export function siteSpawnSpot(s: Site, rand: () => number, get: (x: number, y: number, z: number) => number, px = Infinity, pz = Infinity): [number, number, number] | null {
+  const far = (x: number, z: number) => Math.hypot(x - px, z - pz) >= S.spawnMinDist; // プレイヤーのすぐそばには出さない
+  for (let k = 0; k < 10; k++) {
+    if (s.kind === 'ruin') {
+      const x = s.x + Math.round((rand() * 2 - 1) * (R.radius - 1)), z = s.z + Math.round((rand() * 2 - 1) * (R.radius - 1));
+      if ((Math.abs(x - s.x) <= 4 && Math.abs(z - s.z) <= 4) || !far(x, z)) continue; // 祠の中とプレイヤーのそばは避ける
+      if (get(x, s.y + 1, z) === AIR && get(x, s.y + 2, z) === AIR && isSolid(get(x, s.y, z))) return [x + 0.5, s.y + 1, z + 0.5];
+    } else {
+      const a = rand() * Math.PI * 2, d = rand() * (C.radius - 4);
+      const x = Math.floor(s.x + Math.cos(a) * d), z = Math.floor(s.z + Math.sin(a) * d);
+      if (!far(x, z)) continue;
+      if (get(x, s.y + 1, z) === AIR && get(x, s.y + 2, z) === AIR && get(x, s.y + 3, z) === AIR && isSolid(get(x, s.y, z))) return [x + 0.5, s.y + 1, z + 0.5];
+    }
+  }
+  return null;
+}

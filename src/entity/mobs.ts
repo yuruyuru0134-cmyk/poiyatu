@@ -33,6 +33,12 @@ export interface AnimalDef {
   glow?: boolean; sting?: number; night?: boolean;
   drops: { item: string; min: number; max: number; chance: number }[]; xp: number;
   neutral?: { attack: number; reach: number; pack?: boolean; spit?: boolean; ram?: boolean; sting?: boolean };
+  /** 遺跡の敵：見つけたら追ってくる（31 章）。sight＝見える距離 */
+  hostile?: { sight: number };
+  /** 話す・交換ができる住人（31 の 5章）。叩いても体力が減らない */
+  npc?: boolean;
+  /** 遺跡の生き物：その遺跡だけに出る */
+  site?: 'ruin' | 'city';
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
@@ -74,6 +80,8 @@ export interface Mob {
   levi?: { mode: 'hunt' | 'leave'; t: number; away: number; spout: number; trail: { x: number; y: number; z: number }[] };
   /** 怪獣大決戦の相手（29 の 6章） */
   rival?: Mob;
+  /** NPC の家の位置（31 の 5章） */
+  home?: { x: number; z: number };
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
@@ -472,9 +480,34 @@ export class Mobs {
     return false;
   }
 
+  /** 遺跡の生き物を出す（31 の 6章）。kinds は遺跡の種類の生き物、spot は置ける場所を選ぶ関数 */
+  spawnSite(siteKind: 'ruin' | 'city', site: { x: number; z: number }, spot: () => [number, number, number] | null, rand: Rand, hostileMax: number, animalMax: number) {
+    const defs = Object.values(ANIMAL_DEFS).filter((d) => d.site === siteKind);
+    const near = (k: string) => this.list.filter((m) => m.kind === k && Math.hypot(m.x - site.x, m.z - site.z) < 60).length;
+    // NPC は1か所に1人
+    for (const d of defs.filter((d) => d.npc)) {
+      if (near(d.key)) continue;
+      const p = spot();
+      if (p) { const m = this.add(d.key, p[0], p[1], p[2]); m.home = { x: p[0], z: p[2] }; }
+    }
+    const hostiles = defs.filter((d) => d.hostile), calm = defs.filter((d) => !d.hostile && !d.npc);
+    const count = (list: AnimalDef[]) => list.reduce((n, d) => n + near(d.key), 0);
+    for (const [list, max] of [[hostiles, hostileMax], [calm, animalMax]] as const) {
+      if (!list.length || count(list) >= max) continue;
+      const total = list.reduce((n, d) => n + d.weight, 0);
+      let r = rand() * total, d = list[0];
+      for (const x of list) { if ((r -= x.weight) < 0) { d = x; break; } }
+      const n = d.group[0] + Math.floor(rand() * (d.group[1] - d.group[0] + 1));
+      const p = spot();
+      if (!p) continue;
+      for (let i = 0; i < n && count(list) < max; i++) this.add(d.key, p[0] + (rand() - 0.5) * 0.6, p[1], p[2] + (rand() - 0.5) * 0.6);
+    }
+  }
+
   /** 攻撃を受ける。倒れたら true */
   hurt(m: Mob, dmg: number, fromX: number, fromZ: number, knock: number): boolean {
     if (m.invuln > 0 || m.hp <= 0) return false;
+    if (ANIMAL_DEFS[m.kind]?.npc) return false; // NPC は攻撃されない（31 の 5章）
     m.hp -= dmg;
     m.invuln = M.invulnTicks;
     if (m.kind === 'giant') knock *= M.giant.knockbackTaken; // 巨人は吹き飛ばされにくい
@@ -519,6 +552,8 @@ export class Mobs {
       if (m.flee > 0) m.flee--;
       if (m.angry > 0) m.angry--;
       const nd = ANIMAL_DEFS[m.kind]?.neutral;
+      const hd = ANIMAL_DEFS[m.kind]?.hostile;
+      if (hd && dist < hd.sight && Math.abs(py - m.y) < 6) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
       const chasing = (!animal && dist < (S.sight ?? 0)) || (m.angry > 0 && dist < 24);
       if (chasing) { mx = dx / (dist || 1); mz = dz / (dist || 1); m.yaw = Math.atan2(-mx, -mz); }
       else {
@@ -528,6 +563,12 @@ export class Mobs {
           m.wander = { dx: idle ? 0 : Math.cos(a), dz: idle ? 0 : Math.sin(a), t: 40 + Math.floor(rand() * 60) };
         }
         mx = m.wander.dx * 0.5; mz = m.wander.dz * 0.5;
+        // NPC：家のまわりだけを歩き、近くのプレイヤーには顔を向ける（31 の 5章）
+        if (m.home) {
+          const hx = m.home.x - m.x, hz = m.home.z - m.z, hdist = Math.hypot(hx, hz);
+          if (hdist > B.sites.npcHome) { mx = hx / hdist * 0.5; mz = hz / hdist * 0.5; }
+          if (dist < B.sites.npcFaceDist) { mx = mz = 0; m.yaw = Math.atan2(-dx, -dz); }
+        }
         // 叩かれた動物は、プレイヤーから離れる向きに走って逃げる
         if (animal && m.flee > 0) { mx = -dx / (dist || 1) * 1.6; mz = -dz / (dist || 1) * 1.6; }
         if (mx || mz) m.yaw = Math.atan2(-mx, -mz);

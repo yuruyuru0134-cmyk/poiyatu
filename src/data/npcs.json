@@ -1,0 +1,128 @@
+[
+  {
+    "key": "horibe",
+    "lines": [
+      "この神殿は、ずっと昔に地下の都と行き来していた人たちが建てたらしい。",
+      "遺跡コンパスがあれば、地下の都の真上まで行けるはずだよ。",
+      "地下の都は『古代の岩盤』で囲まれている。掘削ドリルがないと入れないね。",
+      "イシモリは遺跡を守っている石の番人だ。気をつけて。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 4
+          }
+        ],
+        "get": {
+          "item": "kodai_haguruma",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 3
+          }
+        ],
+        "get": {
+          "item": "blue_crystal",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "bread",
+          "count": 2
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "raw_gold",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "ruin_coin",
+          "count": 3
+        }
+      }
+    ]
+  },
+  {
+    "key": "tonne",
+    "lines": [
+      "地上から来たのかい？ ここまで掘ってくるとは、たいしたもんだ。",
+      "ヤミモリは光を嫌う。街灯のそばでは少しおとなしくなる…と言い伝えにはあるがね。",
+      "深層の結晶を持ってきてくれたら、いい物と取りかえよう。",
+      "空に浮かぶ島のうわさを知っているかい？ 浮遊石はその鍵になるらしい。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "hikari_ishi",
+          "count": 4
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "shinsou_kessho",
+            "count": 4
+          },
+          {
+            "item": "iron_ingot",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "shinsou_sword",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "shinsou_kessho",
+            "count": 6
+          },
+          {
+            "item": "ruin_coin",
+            "count": 10
+          }
+        ],
+        "get": {
+          "item": "fuyuseki",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 5
+          }
+        ],
+        "get": {
+          "item": "cooked_gyu",
+          "count": 3
+        }
+      }
+    ]
+  }
+]

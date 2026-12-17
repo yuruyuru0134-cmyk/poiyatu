@@ -5,6 +5,7 @@ import { B, CHUNK, HEIGHT, SEA } from '../core/balance';
 import { blockId, AIR } from '../core/registry';
 import { Chunk } from './chunk';
 import { placeStructure } from './structures';
+import { stampCities, stampRuins } from './sites';
 
 const ID = {
   grass: blockId('grass'),
@@ -200,6 +201,9 @@ export class TerrainGenerator {
         }
       }
 
+    // 6.9：地底都市（31 の 3章）。洞窟・鉱石より後に書き、岩盤の殻に穴が空かないようにする
+    stampCities(this, c);
+
     // 7：木（チャンクの端から2マス内側だけに置き、隣のチャンクにはみ出さない）
     const tr = rngFor(this.seed, 'tree', cx, cz);
     const tries = 10;
@@ -222,6 +226,9 @@ export class TerrainGenerator {
         const h = heights[lz * CHUNK + lx];
         if (gr() < B.farm.tallGrassChance && c.get(lx, h, lz) === ID.grass && c.get(lx, h + 1, lz) === AIR) c.set(lx, h + 1, lz, ID.tallGrass);
       }
+
+    // 7.8：地上の遺跡（31 の 2章）。木や草のあとに書き、広場の上を空ける
+    stampRuins(this, c);
 
     // 8：建物（13 の 6章）
     const sp = this.spawnChunk();

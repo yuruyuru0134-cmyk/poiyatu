@@ -294,6 +294,46 @@
         "max": 12,
         "chance": 1
       }
+    ],
+    "ruin_chest": [
+      {
+        "item": "ruin_coin",
+        "count": 6
+      },
+      {
+        "item": "kodai_haguruma",
+        "count": 2
+      },
+      {
+        "item": "iron_ingot",
+        "count": 3
+      },
+      {
+        "item": "bread",
+        "count": 2
+      }
+    ],
+    "deep_chest": [
+      {
+        "item": "ruin_coin",
+        "count": 10
+      },
+      {
+        "item": "shinsou_kessho",
+        "count": 3
+      },
+      {
+        "item": "gold_ingot",
+        "count": 2
+      },
+      {
+        "item": "iron_ingot",
+        "count": 4
+      },
+      {
+        "item": "hikari_ishi",
+        "count": 4
+      }
     ]
   },
   "health": {
@@ -743,5 +783,40 @@
     "chance": 0.0008,
     "fireDamageToMob": 12,
     "biteDamageToMob": 14
+  },
+  "sites": {
+    "ruin": {
+      "region": 224,
+      "chance": 0.55,
+      "margin": 24,
+      "radius": 14,
+      "maxAboveSea": 24,
+      "spawnRadius": 22,
+      "hostileMax": 4,
+      "animalMax": 3,
+      "pillarEvery": 4,
+      "pillarMax": 6
+    },
+    "city": {
+      "region": 288,
+      "chance": 0.5,
+      "margin": 44,
+      "radius": 36,
+      "floorY": 14,
+      "domeHeight": 22,
+      "shell": 2,
+      "spawnRadius": 40,
+      "spawnMaxY": 45,
+      "hostileMax": 6,
+      "animalMax": 3,
+      "street": 12,
+      "lampEvery": 6
+    },
+    "spawnEveryTicks": 40,
+    "npcHome": 6,
+    "npcFaceDist": 4,
+    "compassEveryTicks": 10,
+    "compassRegions": 3,
+    "spawnMinDist": 10
   }
 }

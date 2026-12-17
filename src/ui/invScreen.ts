@@ -5,10 +5,13 @@ import { CRAFT_RECIPES, canCraft, fitsSmall, levelOk, needs, type Recipe } from 
 import { ROMAN, applicable, cost, enchantLabel, rankOf } from '../gameplay/enchant';
 import { levelOf } from '../gameplay/level';
 import { isEmpty, type Slot } from '../gameplay/inventory';
-import type { Game } from '../game';
+import type { Game, NpcDef } from '../game';
+import { ANIMAL_DEFS } from '../entity/mobs';
+import NPCS from '../data/npcs.json';
+import { countOf } from '../gameplay/inventory';
 import type { Hud } from './hud';
 
-type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant';
+type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade';
 
 export class InvScreen {
   private el = document.getElementById('inventory')!;
@@ -30,9 +33,13 @@ export class InvScreen {
     if (this.isOpen) this.close(); else this.open('inv');
   }
 
+  /** 交換の画面で出しているひとこと（開くたびに選び直す） */
+  private line = '';
+
   open(mode: Mode, key = '') {
     this.mode = mode;
     this.key = key;
+    if (mode === 'trade') { const n = (NPCS as NpcDef[]).find((x) => x.key === key); this.line = n ? n.lines[Math.floor(Math.random() * n.lines.length)] : ''; }
     if (mode === 'enchant') this.target = this.game.selected;
     this.el.hidden = false;
     this.game.input.releaseAll();
@@ -47,14 +54,15 @@ export class InvScreen {
   refresh() {
     if (!this.isOpen) return;
     const g = this.game;
-    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant') }[this.mode];
+    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title') }[this.mode];
     document.getElementById('inv-title')!.textContent = title;
-    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : t('inv.tipInv');
+    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'trade' ? t('trade.tip') : t('inv.tipInv');
     this.left.innerHTML = '';
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
     else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
     else if (this.mode === 'chest') this.renderChest();
     else if (this.mode === 'enchant') this.renderEnchant();
+    else if (this.mode === 'trade') this.renderTrade();
     else this.renderFurnace();
     this.renderGrid();
   }
@@ -170,6 +178,48 @@ export class InvScreen {
   }
 
   /** 左（強化台）：選んだ物に付けられる強化と値段（27 の 2章） */
+  /** 話す・交換（31 の 5章）：名前・ひとこと・交換の一覧 */
+  private renderTrade() {
+    const g = this.game;
+    const n = (NPCS as NpcDef[]).find((x) => x.key === this.key);
+    const box = document.createElement('div');
+    box.className = 'trade';
+    const name = document.createElement('p');
+    name.className = 'npcname';
+    name.textContent = ANIMAL_DEFS[this.key]?.name ?? this.key;
+    const line = document.createElement('p');
+    line.className = 'npcline';
+    line.textContent = this.line;
+    box.append(name, line);
+    const all = g.allSlots();
+    const icon = (key: string, count: number, short: boolean) => {
+      const d = document.createElement('i');
+      d.className = 'ti' + (short ? ' short' : '');
+      d.style.backgroundImage = `url(${this.hud.icon(key)})`;
+      d.title = item(key)?.name ?? key;
+      if (count > 1) d.insertAdjacentHTML('beforeend', `<span>${count}</span>`);
+      return d;
+    };
+    (n?.trades ?? []).forEach((tr, i) => {
+      const row = document.createElement('div');
+      row.className = 'trow';
+      let ok = true;
+      for (const gv of tr.give) { const short = !g.creative && countOf(all, gv.item) < gv.count; if (short) ok = false; row.appendChild(icon(gv.item, gv.count, short)); }
+      const arr = document.createElement('b');
+      arr.className = 'arr';
+      arr.textContent = '→';
+      row.append(arr, icon(tr.get.item, tr.get.count, false));
+      const btn = document.createElement('button');
+      btn.className = 'go';
+      btn.textContent = t('trade.btn');
+      btn.disabled = !ok;
+      btn.addEventListener('click', (e) => { e.stopPropagation(); if (g.trade(this.key, i)) this.refresh(); });
+      row.appendChild(btn);
+      box.appendChild(row);
+    });
+    this.left.append(box);
+  }
+
   private renderEnchant() {
     const g = this.game;
     const all = g.allSlots();

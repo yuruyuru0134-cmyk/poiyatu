@@ -11,8 +11,8 @@ describe('動物のデータ（29 の 2章）', () => {
     for (const a of ANIMALS) {
       expect(a.parts.some((p) => p.r === 'body')).toBe(true);
       expect(a.parts.some((p) => p.r === 'head')).toBe(true);
-      // 歩く動物は足4本、泳ぐ・飛ぶ生き物は足なし（29 の 4章）
-      if (a.move === 'walk' || a.move === 'hop') expect(a.parts.filter((p) => p.r === 'leg').length).toBe(4);
+      // 歩く動物は足4本（遺跡の番人・NPC・コケマルは2本足。31 章）、泳ぐ・飛ぶ生き物は足なし（29 の 4章）
+      if (a.move === 'walk' || a.move === 'hop') expect(a.parts.filter((p) => p.r === 'leg').length).toBe((a as { site?: string }).site && ['ishimori', 'kokemaru', 'horibe', 'yamimori', 'tonne'].includes(a.key) ? 2 : 4);
       if (a.move === 'fly') expect(a.parts.filter((p) => p.r === 'wing').length).toBe(2);
       for (const b of a.biomes) expect(['plains', 'forest', 'beach', 'mountain', 'ocean', 'cave']).toContain(b);
       for (const d of a.drops) expect(item(d.item), `${a.key} の ${d.item}`).toBeTruthy();
