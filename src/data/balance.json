@@ -957,15 +957,21 @@
     },
     "sea": {
       "region": 320,
-      "chance": 0.6,
+      "chance": 0.8,
       "margin": 30,
-      "radius": 14,
+      "radius": 12,
       "minDepth": 3,
       "spawnRadius": 24,
       "hostileMax": 4,
       "animalMax": 3,
-      "samples": 24,
-      "basinDepth": 11
+      "floorY": 24,
+      "trenchRadius": 17,
+      "trenchSlope": 0.08,
+      "seaCheck": [
+        8,
+        16
+      ],
+      "scanStep": 10
     },
     "sky": {
       "region": 384,
@@ -998,5 +1004,13 @@
     "floatRise": 4.5,
     "floatFall": 5,
     "_note": "34 の 3章：浮遊のブーツ（上がる速さ・落ちる速さの上限）"
+  },
+  "underwater": {
+    "_note": "34 の 1章：水の中の見え方",
+    "color": "#2f6fa8",
+    "deepColor": "#06142a",
+    "darkDepth": 36,
+    "farShallow": 30,
+    "farDeep": 14
   }
 }

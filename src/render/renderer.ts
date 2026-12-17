@@ -149,6 +149,19 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
   }
 
+  /** 水の中（34 の 1章）：青い霧で遠くをかすませ、深いほど暗くする。depth＝海面からの深さ（水の外なら null） */
+  setUnderwater(depth: number | null) {
+    const fog = this.scene.fog as THREE.Fog;
+    if (depth === null) { fog.near = CHUNK * (QUALITY.renderDistance - 1.5); fog.far = CHUNK * (QUALITY.renderDistance + 0.2); return; }
+    const W = B.underwater;
+    const k = Math.min(1, depth / W.darkDepth);
+    const c = new THREE.Color(W.color).lerp(new THREE.Color(W.deepColor), k);
+    (this.scene.background as THREE.Color).copy(c);
+    fog.color.copy(c);
+    fog.near = 1;
+    fog.far = W.farShallow + (W.farDeep - W.farShallow) * k;
+  }
+
   /** 時刻に合わせて、空・明るさ・太陽と月を変える（17 の 1章） */
   setTime(light: number, sunAngle: number, dusk: number, rain = 0) {
     const day = new THREE.Color('#8cc4ff'), night = new THREE.Color('#0b1430'), glow = new THREE.Color('#f08a4b');

@@ -82,13 +82,23 @@ export function siteIn(t: SiteTerrain, kind: SiteKind, rx: number, rz: number): 
     else if (kind === 'mine') { if (h > MN.floorY + 12) site = { kind, x, y: MN.floorY, z }; } // 古代の坑道（33 章）
     else if (kind === 'sea') {
       // 沈んだ神殿（34 の 1章）：区画の中をいくつか調べて、一番深い海の底に置く
-      let bx = x, bz = z, bh = h;
-      for (let k = 0; k < SE.samples; k++) {
-        const sx = rx * P.region + P.margin + Math.floor(r() * (P.region - 2 * P.margin)), sz = rz * P.region + P.margin + Math.floor(r() * (P.region - 2 * P.margin));
-        const sh = t.heightAt(sx, sz);
-        if (sh < bh) { bx = sx; bz = sz; bh = sh; }
-      }
-      if (SEA - bh >= SE.minDepth) site = { kind, x: bx, y: Math.min(bh, SEA - SE.basinDepth), z: bz }; // 海底をくぼませて、深い所に沈める
+      // まわり（海溝のふち）も全部海である所だけ。川の下には置かない
+      const openSea = (cx: number, cz: number) => {
+        for (let a = 0; a < 12; a++) for (const rr of SE.seaCheck) {
+          if (t.heightAt(Math.round(cx + Math.cos(a * Math.PI / 6) * rr), Math.round(cz + Math.sin(a * Math.PI / 6) * rr)) >= SEA - 1) return false;
+        }
+        return true;
+      };
+      // 区画の中を scanStep マスおきに全部調べて、条件に合う一番深い所を選ぶ
+      let bx = x, bz = z, bh = 999;
+      for (let sx = rx * P.region + P.margin; sx < (rx + 1) * P.region - P.margin; sx += SE.scanStep)
+        for (let sz = rz * P.region + P.margin; sz < (rz + 1) * P.region - P.margin; sz += SE.scanStep) {
+          const sh = t.heightAt(sx, sz);
+          if (sh < bh && sh < SEA - SE.minDepth && openSea(sx, sz)) { bx = sx; bz = sz; bh = sh; }
+        }
+      // 海底から海溝を掘り下げ、その一番下（高さ floorY）に沈める。地底都市とは重ならないようにする
+      const nearCity = sitesNear(t, 'city', bx, bz, 1).some((c) => Math.hypot(c.x - bx, c.z - bz) < C.radius + C.shell + SE.trenchRadius + 12);
+      if (SEA - bh >= SE.minDepth && !nearCity) site = { kind, x: bx, y: SE.floorY, z: bz };
     }
     else {
       const [sx, sz] = t.spawnChunk();
@@ -212,6 +222,16 @@ export function stampSeaSky(t: SiteTerrain, c: Chunk) {
 function stampSea(c: Chunk, s: Site, sn: number) {
   const Y = s.y, RR = SE.radius;
   const open = (lx: number, y: number, lz: number) => c.set(lx, y, lz, y <= SEA ? ID.water : AIR); // 中は水のまま
+  // 海溝：海の底から神殿の床まで、上ほど少し広がる深い谷を水で満たす
+  for (let lz = 0; lz < CHUNK; lz++)
+    for (let lx = 0; lx < CHUNK; lx++) {
+      const r = Math.hypot(c.cx * CHUNK + lx - s.x, c.cz * CHUNK + lz - s.z);
+      for (let y = Y + 1; y <= SEA; y++) {
+        if (r > SE.trenchRadius + (y - Y) * SE.trenchSlope) continue;
+        if (c.get(lx, y, lz) !== ID.water) c.set(lx, y, lz, ID.water);
+      }
+      if (r <= SE.trenchRadius && c.get(lx, Y, lz) !== ID.seaBrick) c.set(lx, Y, lz, ID.stone); // 谷の底
+    }
   for (let lz = 0; lz < CHUNK; lz++)
     for (let lx = 0; lx < CHUNK; lx++) {
       const wx = c.cx * CHUNK + lx, wz = c.cz * CHUNK + lz;

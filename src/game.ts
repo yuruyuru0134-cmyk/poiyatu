@@ -995,7 +995,7 @@ export class Game {
       const rel = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
       const arrow = dist < 3 ? '●' : arrows[((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8];
       const line = t('compass.line').replace('{name}', name).replace('{arrow}', arrow).replace('{dist}', String(dist));
-      return kind === 'sky' ? line + t('compass.height').replace('{y}', String(s.y)) : kind !== 'ruin' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
+      return kind === 'sky' ? line + t('compass.height').replace('{y}', String(s.y)) : kind === 'sea' ? line + t('compass.seabed').replace('{y}', String(s.y + 1)) : kind !== 'ruin' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
     });
   }
 
@@ -1516,6 +1516,9 @@ export class Game {
     // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）
     const wl = this.weather.level;
     this.renderer.setTime(daylight(tt) * (1 - B.weather.darken * wl), sunAngle(tt), twilight(tt) * (1 - wl), wl);
+    // カメラが水の中なら、青い霧（深いほど暗い）
+    const cp = this.renderer.camera.position;
+    this.renderer.setUnderwater(isLiquid(this.world.get(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z))) ? Math.max(0, SEA - cp.y) : null);
     const c = this.renderer.camera.position;
     const covered = this.world.surfaceY(Math.floor(c.x), Math.floor(c.z)) > c.y;
     this.renderer.updateRain(dt, covered ? 0 : wl, (x, z) => this.world.surfaceY(Math.floor(x), Math.floor(z)));

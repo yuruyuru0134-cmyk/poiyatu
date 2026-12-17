@@ -102,7 +102,8 @@ describe('T-85 沈んだ神殿・天空の都（仕様書34）', () => {
   it('神殿は深い海の底にあり、中は水。宝箱は表の中身', () => {
     const s = sitesNear(gen, 'sea', 0, 0, 5)[0];
     expect(s).toBeTruthy();
-    expect(SEA - s.y).toBeGreaterThanOrEqual(B.sites.sea.basinDepth);
+    expect(SEA - s.y).toBeGreaterThanOrEqual(30); // 深海：海面から30マス以上下
+    expect(chunkAt(s.x, s.z).get(local(s.x), s.y + 20, local(s.z))).toBe(blockId('water')); // 上は海溝の水
     const c = chunkAt(s.x + 3, s.z + 3);
     expect(c.get(local(s.x + 3), s.y + 1, local(s.z + 3))).toBe(blockId('chest'));
     expect(siteChestTable(gen, s.x + 3, s.y + 1, s.z + 3)).toBe('sea_chest');
