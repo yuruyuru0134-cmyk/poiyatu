@@ -5,7 +5,7 @@ import { B, CHUNK, HEIGHT, SEA } from '../core/balance';
 import { blockId, AIR } from '../core/registry';
 import { Chunk } from './chunk';
 import { placeStructure } from './structures';
-import { stampCities, stampRuins } from './sites';
+import { stampCities, stampMines, stampRuins } from './sites';
 
 const ID = {
   grass: blockId('grass'),
@@ -233,6 +233,9 @@ export class TerrainGenerator {
           if (y > 1) c.set(lx, y, lz, ID.orichalcum);
         }
       }
+
+    // 6.8：古代の坑道（33 章）
+    stampMines(this, c);
 
     // 6.9：地底都市（31 の 3章）。洞窟・鉱石より後に書き、岩盤の殻に穴が空かないようにする
     stampCities(this, c);

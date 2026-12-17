@@ -174,5 +174,69 @@
         }
       }
     ]
+  },
+  {
+    "key": "gantetsu",
+    "quiz": true,
+    "lines": [
+      "ここは昔、ダイヤを掘っていた坑道じゃ。壁をよく見ると、まだ光っておるぞ。",
+      "ダイヤは地下深くの熱と重さでできる。だから一番深い所で見つかるんじゃ。",
+      "銀色に光る石はクレリアじゃな。昔の連中は、あれを取りすぎて痛い目を見たらしい。",
+      "サビヨロイは、昔ここで働いていた者のよろいじゃ。今は誰も中におらんのに動いとる……。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 8
+          }
+        ],
+        "get": {
+          "item": "diamond",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "diamond",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "steel_ingot",
+          "count": 3
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "ruin_coin",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "torch",
+          "count": 12
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "kureria",
+            "count": 1
+          },
+          {
+            "item": "ruin_coin",
+            "count": 4
+          }
+        ],
+        "get": {
+          "item": "iseki_compass",
+          "count": 1
+        }
+      }
+    ]
   }
 ]

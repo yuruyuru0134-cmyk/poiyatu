@@ -334,6 +334,28 @@
         "item": "hikari_ishi",
         "count": 4
       }
+    ],
+    "mine_chest": [
+      {
+        "item": "diamond",
+        "count": 2
+      },
+      {
+        "item": "kureria",
+        "count": 1
+      },
+      {
+        "item": "ruin_coin",
+        "count": 6
+      },
+      {
+        "item": "iron_ingot",
+        "count": 4
+      },
+      {
+        "item": "torch",
+        "count": 8
+      }
     ]
   },
   "health": {
@@ -876,7 +898,23 @@
     "npcFaceDist": 4,
     "compassEveryTicks": 10,
     "compassRegions": 3,
-    "spawnMinDist": 10
+    "spawnMinDist": 10,
+    "mine": {
+      "region": 256,
+      "chance": 0.6,
+      "margin": 36,
+      "radius": 30,
+      "floorY": 4,
+      "grid": 8,
+      "supportEvery": 4,
+      "chamberChance": 0.3,
+      "diamondWall": 0.02,
+      "kureriaWall": 0.01,
+      "spawnRadius": 34,
+      "spawnMaxY": 12,
+      "hostileMax": 5,
+      "animalMax": 3
+    }
   },
   "learn": {
     "default": "easy",

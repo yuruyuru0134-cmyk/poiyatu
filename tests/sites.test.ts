@@ -57,7 +57,7 @@ describe('T-80 データのつながり', () => {
   const ok = (k: string) => expect(item(k), k).toBeTruthy();
   it('交換・宝箱・作り方が存在する物を指している', () => {
     for (const n of NPCS) { expect(n.lines.length).toBeGreaterThan(0); for (const t of n.trades) { t.give.forEach((g) => ok(g.item)); ok(t.get.item); } }
-    for (const k of ['ruin_chest', 'deep_chest'] as const) B.loot[k].forEach((l) => ok(l.item));
+    for (const k of ['ruin_chest', 'deep_chest', 'mine_chest'] as const) B.loot[k].forEach((l) => ok(l.item));
     for (const key of ['iseki_compass', 'kussaku_drill']) {
       const r = (RECIPES as { result: { item: string }; keys?: Record<string, string> }[]).find((x) => x.result.item === key);
       expect(r, key).toBeTruthy();
@@ -65,12 +65,35 @@ describe('T-80 データのつながり', () => {
     }
   });
   it('遺跡ごとに敵・おとなしい動物・NPC がそろっている', () => {
-    for (const site of ['ruin', 'city']) {
+    for (const site of ['ruin', 'city', 'mine']) {
       const list = (ANIMALS as { site?: string; hostile?: unknown; npc?: boolean; key: string }[]).filter((a) => a.site === site);
       expect(list.some((a) => a.hostile)).toBe(true);
       expect(list.some((a) => a.npc)).toBe(true);
       expect(list.some((a) => !a.hostile && !a.npc)).toBe(true);
       for (const a of list.filter((x) => x.npc)) expect(NPCS.some((n) => n.key === a.key)).toBe(true);
     }
+  });
+});
+
+describe('T-84 古代の坑道（仕様書33）', () => {
+  it('高さ2〜12の中だけ。交差点は空いていて天井にひかり石。宝箱は表の中身', () => {
+    const s = sitesNear(gen, 'mine', 0, 0, 4)[0];
+    expect(s).toBeTruthy();
+    expect(s.y).toBe(B.sites.mine.floorY);
+    const c = chunkAt(s.x, s.z);
+    expect(c.get(local(s.x), s.y + 1, local(s.z))).toBe(0);
+    expect(c.get(local(s.x), s.y + 3, local(s.z))).toBe(0);
+    const top = c.get(local(s.x), s.y + 4, local(s.z)), top5 = c.get(local(s.x), s.y + 5, local(s.z));
+    expect([top, top5]).toContain(blockId('hikari_ishi'));
+    let chests = 0;
+    const g = B.sites.mine.grid;
+    for (let ci = -3; ci <= 3; ci++) for (let cj = -3; cj <= 3; cj++) {
+      const x = s.x + ci * g + 2, z = s.z + cj * g + 2;
+      if (Math.hypot(x - s.x, z - s.z) > B.sites.mine.radius) continue;
+      const id = chunkAt(x, z).get(local(x), s.y + 1, local(z));
+      if (id === blockId('chest')) { chests++; expect(siteChestTable(gen, x, s.y + 1, z)).toBe('mine_chest'); }
+    }
+    expect(chests).toBeGreaterThan(0);
+    expect(s.y + 5).toBeLessThanOrEqual(12);
   });
 });

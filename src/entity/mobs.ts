@@ -38,7 +38,7 @@ export interface AnimalDef {
   /** 話す・交換ができる住人（31 の 5章）。叩いても体力が減らない */
   npc?: boolean;
   /** 遺跡の生き物：その遺跡だけに出る */
-  site?: 'ruin' | 'city' | 'spawn';
+  site?: 'ruin' | 'city' | 'mine' | 'spawn';
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
@@ -481,7 +481,7 @@ export class Mobs {
   }
 
   /** 遺跡の生き物を出す（31 の 6章）。kinds は遺跡の種類の生き物、spot は置ける場所を選ぶ関数 */
-  spawnSite(siteKind: 'ruin' | 'city', site: { x: number; z: number }, spot: () => [number, number, number] | null, rand: Rand, hostileMax: number, animalMax: number) {
+  spawnSite(siteKind: 'ruin' | 'city' | 'mine', site: { x: number; z: number }, spot: () => [number, number, number] | null, rand: Rand, hostileMax: number, animalMax: number) {
     const defs = Object.values(ANIMAL_DEFS).filter((d) => d.site === siteKind);
     const near = (k: string) => this.list.filter((m) => m.kind === k && Math.hypot(m.x - site.x, m.z - site.z) < 60).length;
     // NPC は1か所に1人

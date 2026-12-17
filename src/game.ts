@@ -987,15 +987,15 @@ export class Game {
     const p = this.player;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = -fz, rz = fx;
     const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
-    return (['ruin', 'city'] as const).map((kind) => {
-      const name = t(kind === 'ruin' ? 'site.ruin' : 'site.city');
+    return (['ruin', 'city', 'mine'] as const).map((kind) => {
+      const name = t('site.' + kind);
       const s: Site | undefined = sitesNear(this.world.gen, kind, p.x, p.z)[0];
       if (!s) return t('compass.none').replace('{name}', name);
       const dx = s.x - p.x, dz = s.z - p.z, dist = Math.round(Math.hypot(dx, dz));
       const rel = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
       const arrow = dist < 3 ? '●' : arrows[((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8];
       const line = t('compass.line').replace('{name}', name).replace('{arrow}', arrow).replace('{dist}', String(dist));
-      return kind === 'city' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
+      return kind !== 'ruin' ? line + t('compass.depth').replace('{y}', String(s.y + 1)) : line;
     });
   }
 
@@ -1251,10 +1251,10 @@ export class Game {
     if (this.tickCount % B.sites.spawnEveryTicks === 0) {
       const site = siteAround(this.world.gen, p.x, p.y, p.z);
       const key = site ? `${site.kind}${site.x},${site.z}` : '';
-      if (key && key !== this.lastSite) this.hud.toast(t(site!.kind === 'ruin' ? 'site.enterRuin' : 'site.enterCity'), 2600);
+      if (key && key !== this.lastSite) this.hud.toast(t(site!.kind === 'ruin' ? 'site.enterRuin' : site!.kind === 'city' ? 'site.enterCity' : 'site.enterMine'), 2600);
       this.lastSite = key;
       if (site) {
-        const P = site.kind === 'ruin' ? B.sites.ruin : B.sites.city;
+        const P = B.sites[site.kind];
         this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax);
       }
     }

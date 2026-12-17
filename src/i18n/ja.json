@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.14（新しい鉱石と学び）",
+  "app.subtitle": "試作版 v0.15（古代の坑道）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -119,5 +119,7 @@
   "quiz.next": "次の問題",
   "quiz.back": "もどる",
   "quiz.reward": "ごほうび：遺跡のコイン {c}枚・経験値 {x}",
-  "quiz.repeat": "（この問題は2回目なので、経験値 {x} だけ）"
+  "quiz.repeat": "（この問題は2回目なので、経験値 {x} だけ）",
+  "site.mine": "古代の坑道",
+  "site.enterMine": "古代の坑道に入った。サビヨロイとツチグモに気をつけて"
 }
