@@ -24,6 +24,8 @@ export class InvScreen {
   private key = '';
   /** 強化画面で選んでいる物（allSlots の何番目か） */
   private target = -1;
+  /** 持ち物の画面で、タップした時にすること（38 の 2〜3章） */
+  private act: 'normal' | 'undo' | 'drop' = 'normal';
 
   constructor(private hud: Hud, private game: Game) {
     this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
@@ -45,6 +47,7 @@ export class InvScreen {
     this.mode = mode;
     this.key = key;
     this.quiz = null;
+    this.act = 'normal';
     if (mode === 'trade') { const n = (NPCS as NpcDef[]).find((x) => x.key === key); this.line = n ? n.lines[Math.floor(Math.random() * n.lines.length)] : ''; }
     if (mode === 'enchant') this.target = this.game.selected;
     this.el.hidden = false;
@@ -62,7 +65,7 @@ export class InvScreen {
     const g = this.game;
     const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title') }[this.mode];
     document.getElementById('inv-title')!.textContent = title;
-    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'trade' ? t('trade.tip') : t('inv.tipInv');
+    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'trade' ? t('trade.tip') : this.act === 'undo' ? t('inv.tipUndo') : this.act === 'drop' ? t('inv.tipDrop') : t('inv.tipInv');
     this.left.innerHTML = '';
     if (this.mode === 'inv' && !g.creative) this.renderSkills();
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
@@ -110,6 +113,20 @@ export class InvScreen {
       return;
     }
     const all = g.allSlots();
+    // ふつう／バラす／捨てる の切り替え（38 の 2〜3章）
+    const acting = this.mode === 'inv' || this.mode === 'table';
+    if (acting) {
+      const bar = document.createElement('div');
+      bar.className = 'iacts';
+      for (const a of ['normal', 'undo', 'drop'] as const) {
+        const b = document.createElement('button');
+        b.className = 'btn small' + (this.act === a ? ' on' : '') + (a === 'drop' ? ' warn' : '');
+        b.textContent = t('inv.act.' + a);
+        b.addEventListener('click', (e) => { e.stopPropagation(); this.act = a; this.refresh(); });
+        bar.appendChild(b);
+      }
+      this.grid.appendChild(bar);
+    }
     // 防具の4枠（23 の 3章）：持ち物画面だけ
     if (this.mode === 'inv') {
       const ar = document.createElement('div');
@@ -120,6 +137,8 @@ export class InvScreen {
     }
     const onTap = (i: number) => {
       const s = all[i];
+      if (acting && this.act === 'undo') return g.disassembleSlot(i);
+      if (acting && this.act === 'drop') return g.throwSlot(i);
       if (this.mode === 'inv' && item(s.key)?.armor) return i < 9 ? g.equipArmor(g.slots, i) : g.equipArmor(g.storage, i - 9);
       if (this.mode === 'chest') return g.moveStack(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, g.chest(this.key));
       if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);

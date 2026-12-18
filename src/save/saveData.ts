@@ -16,6 +16,8 @@ export interface WorldInfo {
   lootedChests: string[];
   /** 図鑑で見つけた物（32 の 5章） */
   discovered?: string[];
+  /** 歩いた所の地図（38 の 1章）。16×16 ごとに base64 */
+  map?: Record<string, string>;
   /** 正解したクイズ（32 の 7章） */
   quizSolved?: string[];
   /** ペット・くらを付けた動物（35 章） */

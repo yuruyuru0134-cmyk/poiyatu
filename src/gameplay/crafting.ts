@@ -3,6 +3,7 @@
 import recipesData from '../data/recipes.json';
 import fuelsData from '../data/fuels.json';
 import { addItem, countOf, removeItem, type Slot } from './inventory';
+import { item } from '../core/registry';
 
 export interface Recipe {
   type: 'shaped' | 'shapeless' | 'smelt';
@@ -93,4 +94,46 @@ export function furnaceTick(f: Furnace): boolean {
   if (f.output.count === 0) f.output = { key: r.result.item, count: r.result.count };
   else f.output.count += r.result.count;
   return true;
+}
+
+// ---------------- バラす（38 の 2章） ----------------
+
+/** バラす時に使うレシピ。料理・食べ物と実験は除く。同じ物のレシピが複数なら材料の合計がいちばん少ないもの */
+export function undoRecipeOf(key: string): Recipe | undefined {
+  if (item(key)?.food) return undefined;
+  let best: Recipe | undefined;
+  let bestN = Infinity;
+  for (const r of CRAFT_RECIPES) {
+    if (r.result.item !== key || r.skill === 'cook' || r.learn) continue;
+    let n = 0;
+    for (const v of needs(r).values()) n += v;
+    if (n < bestN) { best = r; bestN = n; }
+  }
+  return best;
+}
+
+/** その枠をバラすと戻る材料（物 → 数）。バラせなければ null。傷んだ道具は丈夫さの割合だけ（切り捨て） */
+export function undoYield(s: Slot): Map<string, number> | null {
+  if (!s.key || s.count <= 0 || s.broken) return null;
+  const r = undoRecipeOf(s.key);
+  if (!r || s.count < r.result.count) return null;
+  const def = item(s.key);
+  const max = def?.tool?.durability ?? def?.armor?.durability;
+  const ratio = s.dur !== undefined && max ? Math.max(0, Math.min(1, s.dur / max)) : 1;
+  const out = new Map<string, number>();
+  for (const [k, n] of needs(r)) { const m = Math.floor(n * ratio); if (m > 0) out.set(k, m); }
+  return out;
+}
+
+/** バラす。成功したら戻った材料（持ち物に入りきらなかった分は left に）。だめなら null */
+export function disassemble(slots: Slot[], index: number): { got: Map<string, number>; left: Map<string, number> } | null {
+  const s = slots[index];
+  const got = undoYield(s);
+  if (!got || got.size === 0) return null;
+  const r = undoRecipeOf(s.key)!;
+  s.count -= r.result.count;
+  if (s.count <= 0) Object.assign(s, { key: '', count: 0 }), delete s.dur, delete s.broken, delete s.ench;
+  const left = new Map<string, number>();
+  for (const [k, n] of got) { const l = addItem(slots, k, n); if (l > 0) left.set(k, l); }
+  return { got, left };
 }

@@ -1,0 +1,110 @@
+// 地図の画面（38 の 1章）。歩いた所だけ色が付く。指でなぞって動かす
+import { B } from '../core/balance';
+import { t } from '../core/i18n';
+import type { Game } from '../game';
+
+const T = 16;
+
+export class MapScreen {
+  private el = document.getElementById('map')!;
+  private cv = document.getElementById('mp-canvas') as HTMLCanvasElement;
+  private zoom: number = B.map.startZoom;
+  /** 自分の位置からのずれ（マス） */
+  private offX = 0;
+  private offZ = 0;
+  private timer = 0;
+  private drag: { x: number; y: number; ox: number; oz: number } | null = null;
+
+  constructor(private game: Game) {
+    this.el.querySelector('[data-act="mp-close"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
+    this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
+    const zoomBy = (d: number) => { this.zoom = Math.max(0, Math.min(B.map.zooms.length - 1, this.zoom + d)); this.draw(); };
+    this.el.querySelector('[data-act="mp-in"]')!.addEventListener('click', (e) => { e.stopPropagation(); zoomBy(1); });
+    this.el.querySelector('[data-act="mp-out"]')!.addEventListener('click', (e) => { e.stopPropagation(); zoomBy(-1); });
+    this.el.querySelector('[data-act="mp-here"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.offX = this.offZ = 0; this.draw(); });
+    this.cv.addEventListener('pointerdown', (e) => { this.drag = { x: e.clientX, y: e.clientY, ox: this.offX, oz: this.offZ }; this.cv.setPointerCapture(e.pointerId); });
+    this.cv.addEventListener('pointermove', (e) => {
+      if (!this.drag) return;
+      const s = B.map.zooms[this.zoom];
+      this.offX = this.drag.ox - (e.clientX - this.drag.x) / s;
+      this.offZ = this.drag.oz - (e.clientY - this.drag.y) / s;
+      this.draw();
+    });
+    const end = () => { this.drag = null; };
+    this.cv.addEventListener('pointerup', end);
+    this.cv.addEventListener('pointercancel', end);
+  }
+
+  get isOpen() { return !this.el.hidden; }
+
+  open() {
+    this.el.hidden = false;
+    this.offX = this.offZ = 0;
+    this.game.input.releaseAll();
+    this.draw();
+    clearInterval(this.timer);
+    this.timer = window.setInterval(() => this.draw(), B.map.redrawMs);
+  }
+
+  close() {
+    this.el.hidden = true;
+    clearInterval(this.timer);
+  }
+
+  toggle() { if (this.isOpen) this.close(); else this.open(); }
+
+  draw() {
+    if (!this.isOpen) return;
+    const p = this.game.player;
+    document.getElementById('mp-pos')!.textContent = t('map.pos', { x: Math.floor(p.x), z: Math.floor(p.z), y: Math.floor(p.y) });
+    const W = Math.max(1, this.cv.clientWidth), H = Math.max(1, this.cv.clientHeight);
+    if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
+    const ctx = this.cv.getContext('2d')!;
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    for (let i = 3; i < d.length; i += 4) { d[i - 3] = 5; d[i - 2] = 8; d[i - 1] = 13; d[i] = 255; }
+    const s = B.map.zooms[this.zoom];
+    const cx = p.x + this.offX, cz = p.z + this.offZ;
+    const x0 = Math.floor(cx - W / 2 / s), z0 = Math.floor(cz - H / 2 / s);
+    const x1 = Math.ceil(cx + W / 2 / s), z1 = Math.ceil(cz + H / 2 / s);
+    const map = this.game.map;
+    const sh = B.map.shade;
+    for (let tz = Math.floor(z0 / T); tz <= Math.floor(z1 / T); tz++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) {
+      const tile = map.tiles.get(tx + ':' + tz);
+      if (!tile) continue;
+      for (let lz = 0; lz < T; lz++) for (let lx = 0; lx < T; lx++) {
+        const i = (lz * T + lx) * 4;
+        if (!tile[i + 3]) continue;
+        const x = tx * T + lx, z = tz * T + lz;
+        const n = map.get(x, z - 1);
+        const dh = n ? tile[i + 3] - 1 - n[3] : 0;
+        const k = 1 + Math.max(-1, Math.min(1, dh)) * sh;
+        const r = Math.min(255, tile[i] * k), g = Math.min(255, tile[i + 1] * k), b = Math.min(255, tile[i + 2] * k);
+        const sx = Math.floor((x - cx) * s + W / 2), sy = Math.floor((z - cz) * s + H / 2);
+        for (let yy = Math.max(0, sy); yy < Math.min(H, sy + s); yy++) for (let xx = Math.max(0, sx); xx < Math.min(W, sx + s); xx++) {
+          const o = (yy * W + xx) * 4;
+          d[o] = r; d[o + 1] = g; d[o + 2] = b;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // 自分（向いている方へとがった三角）
+    const px = (p.x - cx) * s + W / 2, pz = (p.z - cz) * s + H / 2;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    const L = 9;
+    ctx.beginPath();
+    ctx.moveTo(px + fx * L, pz + fz * L);
+    ctx.lineTo(px - fx * L * 0.6 + fz * L * 0.6, pz - fz * L * 0.6 - fx * L * 0.6);
+    ctx.lineTo(px - fx * L * 0.6 - fz * L * 0.6, pz - fz * L * 0.6 + fx * L * 0.6);
+    ctx.closePath();
+    ctx.fillStyle = '#ff4d4d';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.fill();
+    ctx.stroke();
+    // 北
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('N ↑', 8, 18);
+  }
+}

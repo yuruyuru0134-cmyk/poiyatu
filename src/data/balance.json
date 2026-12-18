@@ -1148,5 +1148,23 @@
         11.5
       ]
     ]
+  },
+  "map": {
+    "radius": 15,
+    "skyAbove": 104,
+    "skyPlayerBelow": 95,
+    "zooms": [
+      2,
+      4,
+      8
+    ],
+    "shade": 0.12,
+    "startZoom": 1,
+    "redrawMs": 500
+  },
+  "drop": {
+    "throwSpeed": 4,
+    "throwUp": 2.5,
+    "pickupDelayTicks": 60
   }
 }

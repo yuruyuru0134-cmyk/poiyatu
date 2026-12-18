@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.19（遺跡のモチーフ）",
+  "app.subtitle": "試作版 v0.20（地図とバラす・捨てる）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -147,5 +147,20 @@
   "skill.up": "⬆ {name} Lv.{n}！",
   "lv.unlockSkill": "{s} Lv.{n}：{list} が作れるようになった",
   "inv.needSkill": "{s} Lv.{n} で作れる",
-  "zukan.cat.story": "おはなし"
+  "zukan.cat.story": "おはなし",
+  "drop.thrown": "{name}×{count} を捨てた",
+  "undo.cannot": "{name} はバラせない",
+  "undo.worn": "{name} は傷みすぎて、材料が戻らない",
+  "undo.need": "{name} は {n} 個そろうとバラせる",
+  "undo.done": "{name} をバラした：{list}",
+  "inv.act.normal": "ふつう",
+  "inv.act.undo": "バラす",
+  "inv.act.drop": "捨てる",
+  "inv.tipUndo": "バラしたい物をタップ：作った時の材料に戻る（傷んだ道具は少なめ）",
+  "inv.tipDrop": "捨てたい物をタップ：その枠を全部、前に投げる（3秒は拾わない）",
+  "pause.map": "地図",
+  "map.title": "地図",
+  "map.here": "自分の所へ",
+  "map.pos": "いま X {x} ／ Z {z}（高さ {y}）",
+  "map.tip": "歩いた所のまわり15マスだけ描かれる。指でなぞって動かせる。北が上"
 }

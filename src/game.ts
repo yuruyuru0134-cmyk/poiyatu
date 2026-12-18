@@ -1,7 +1,10 @@
 // ゲーム全体の進行。ゲームの時間（1秒20ティック）と描画（fps）は分けて動かす（04 の 2章）
 import { behindThreat } from './entity/warn';
 import * as THREE from 'three';
-import { B, CHUNK, SEA, TPS } from './core/balance';
+import { B, CHUNK, HEIGHT, SEA, TPS } from './core/balance';
+import { WorldMap } from './gameplay/worldMap';
+import { buildMapPalette, type RGB } from './render/mapColors';
+import { disassemble, undoRecipeOf, undoYield } from './gameplay/crafting';
 import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
@@ -24,7 +27,7 @@ import { Player } from './entity/player';
 import { Entities, type PrimedBomb } from './entity/entities';
 import { TouchInput } from './input/touch';
 import { canHarvest, progressPerTick } from './gameplay/breaking';
-import { addItem, countOf, empty, isEmpty, newStack, removeItem } from './gameplay/inventory';
+import { addItem, countOf, empty, isEmpty, newStack, removeItem, type ItemExtra } from './gameplay/inventory';
 import { burnTime, craft, furnaceTick, levelOk, newFurnace, smeltOf, unlockedAt, type Furnace, type Recipe } from './gameplay/crafting';
 import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
@@ -115,6 +118,9 @@ export class Game {
   private lootedChests = new Set<string>();
   /** 図鑑で見つけた物・正解したクイズ（32 章） */
   discovered = new Set<string>();
+  /** 歩いた所の地図（38 の 1章） */
+  map = new WorldMap();
+  private mapPalette: Map<number, RGB> | null = null;
   quizSolved = new Set<string>();
   private tips: string[] = [];
   /** 乗っている動物（35 の 1章）と、保存から戻すペット */
@@ -164,6 +170,7 @@ export class Game {
     if (saved) this.world.saved = saved.chunks;
     for (const k of info.lootedChests) this.lootedChests.add(k);
     for (const k of info.discovered ?? []) this.discovered.add(k);
+    this.map = WorldMap.decode(info.map);
     for (const k of info.quizSolved ?? []) this.quizSolved.add(k);
     this.pendingPets = [...(info.pets ?? [])];
     this.time = info.time ?? B.time.startTime;
@@ -428,7 +435,7 @@ export class Game {
   }
 
   /** 物を拾う・受け取る。入りきらなかった数を返す（クリエイティブは何でも受け取る） */
-  give(key: string, count: number, extra?: { dur?: number; broken?: boolean }): number {
+  give(key: string, count: number, extra?: ItemExtra): number {
     if (this.creative) return 0;
     const left = addItem(this.allSlots(), key, count, extra);
     this.hud.renderHotbar();
@@ -569,6 +576,7 @@ export class Game {
     this.info.lastPlayedAt = new Date().toISOString();
     this.info.lootedChests = [...this.lootedChests];
     this.info.discovered = [...this.discovered];
+    this.info.map = this.map.encode();
     this.info.quizSolved = [...this.quizSolved];
     this.info.pets = this.mobs.list.filter((m) => m.tamed || m.saddled).map((m) => ({ kind: m.kind, saddled: m.saddled, tamed: m.tamed }));
     this.info.time = this.time;
@@ -792,6 +800,62 @@ export class Game {
   }
 
   /** 修理キットを使う：選んでいる道具を直す（敵が落とす・宝箱に入っている） */
+  /** 地図：まわりの円を描く（38 の 1章） */
+  private revealMap() {
+    const p = this.player;
+    this.mapPalette ??= buildMapPalette(this.renderer.atlasCanvas);
+    const pal = this.mapPalette;
+    const top = p.y < B.map.skyPlayerBelow ? B.map.skyAbove - 1 : HEIGHT - 1;
+    this.map.reveal(p.x, p.z, (x, z) => {
+      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) return null;
+      for (let y = top; y > 0; y--) {
+        const id = this.world.get(x, y, z);
+        if (id === AIR || isPlant(id) || (!isSolid(id) && !isLiquid(id))) continue;
+        const c = pal.get(id);
+        if (!c) continue;
+        return { r: c[0], g: c[1], b: c[2], h: y };
+      }
+      return { r: 0, g: 0, b: 0, h: 0 };
+    });
+  }
+
+  /** 捨てる：その枠の物を全部、前に投げる（38 の 3章）。i は allSlots の番号 */
+  throwSlot(i: number) {
+    const all = this.allSlots();
+    const s = all[i];
+    if (!s || isEmpty(s)) return;
+    const p = this.player;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    const sp = B.drop.throwSpeed;
+    this.entities.dropItem(s.key, s.count, p.x + fx * 0.6, p.y + 1.3, p.z + fz * 0.6, 1, {
+      extra: { dur: s.dur, broken: s.broken, ench: s.ench }, vel: [fx * sp, B.drop.throwUp, fz * sp], delay: B.drop.pickupDelayTicks,
+    });
+    this.hud.toast(t('drop.thrown', { name: item(s.key)?.name ?? s.key, count: s.count }), 1400);
+    Object.assign(s, { key: '', count: 0 });
+    delete s.dur; delete s.broken; delete s.ench;
+    this.hud.renderHotbar();
+  }
+
+  /** バラす（38 の 2章）。i は allSlots の番号 */
+  disassembleSlot(i: number) {
+    const all = this.allSlots();
+    const s = all[i];
+    if (!s || isEmpty(s)) return;
+    const name = item(s.key)?.name ?? s.key;
+    const r = undoRecipeOf(s.key);
+    if (!r) { this.hud.toast(t('undo.cannot', { name }), 1600); return; }
+    const y = undoYield(s);
+    if (s.broken || (y && y.size === 0)) { this.hud.toast(t('undo.worn', { name }), 1600); return; }
+    if (s.count < r.result.count) { this.hud.toast(t('undo.need', { name, n: r.result.count }), 1600); return; }
+    const res = disassemble(all, i);
+    if (!res) return;
+    const p = this.player;
+    for (const [k, n] of res.left) this.entities.dropItem(k, n, p.x, p.y + 1, p.z, 0.3);
+    const list = [...res.got].map(([k, n]) => `${item(k)?.name ?? k}×${n}`).join('・');
+    this.hud.toast(t('undo.done', { name, list }), 2000);
+    this.hud.renderHotbar();
+  }
+
   useRepairKit() {
     const s = this.slots[this.selected];
     const def = item(s.key);
@@ -1445,8 +1509,9 @@ export class Game {
       // ヒヒイロカネの道具を持っていると、やけどしない（32 の 3章）
       if (hot && !this.heldKey()?.startsWith('hihiirokane_')) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
-    const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count) => {
-      const left = this.give(key, count);
+    this.revealMap();
+    const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count, extra) => {
+      const left = this.give(key, count, extra);
       if (left < count) this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count: count - left }));
       return left;
     });

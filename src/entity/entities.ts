@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { B } from '../core/balance';
 import { block, blockId, isLiquid, isSolid, item } from '../core/registry';
 import { flowAt } from '../gameplay/fluid';
+import type { ItemExtra } from '../gameplay/inventory';
 import type { Renderer } from '../render/renderer';
 import type { World } from '../world/world';
 
@@ -14,8 +15,10 @@ export interface ItemEntity {
   x: number; y: number; z: number;
   vx: number; vy: number; vz: number;
   age: number;
-  /** 持ち物がいっぱいだったとき、次に拾おうとする時 */
+  /** 持ち物がいっぱいだったとき・投げたとき、次に拾おうとする時 */
   retry?: number;
+  /** 道具の丈夫さ・強化（38 の 3章） */
+  extra?: ItemExtra;
   mesh: THREE.Mesh;
 }
 
@@ -59,9 +62,10 @@ export class Entities {
   }
 
   /** 落とし物を出す。近くに同じ物があれば1つの山にまとめる（13 の 4.5） */
-  dropItem(key: string, count: number, x: number, y: number, z: number, burst = 1) {
-    for (const it of this.items) {
-      if (it.key === key && Math.abs(it.x - x) < D.mergeRadius && Math.abs(it.y - y) < D.mergeRadius && Math.abs(it.z - z) < D.mergeRadius) {
+  dropItem(key: string, count: number, x: number, y: number, z: number, burst = 1, opt?: { extra?: ItemExtra; vel?: [number, number, number]; delay?: number }) {
+    const plain = !opt?.extra || Object.values(opt.extra).every((v) => v === undefined);
+    if (plain && !opt?.delay) for (const it of this.items) {
+      if (it.key === key && !it.extra && Math.abs(it.x - x) < D.mergeRadius && Math.abs(it.y - y) < D.mergeRadius && Math.abs(it.z - z) < D.mergeRadius) {
         it.count += count;
         it.age = Math.min(it.age, 20);
         return;
@@ -78,6 +82,9 @@ export class Entities {
     const a = Math.random() * Math.PI * 2;
     const sp = (0.5 + Math.random() * 1.5) * burst;
     const it: ItemEntity = { key, count, x, y, z, vx: Math.cos(a) * sp, vy: 2 + Math.random() * 2 * burst, vz: Math.sin(a) * sp, age: 0, mesh };
+    if (opt?.vel) [it.vx, it.vy, it.vz] = opt.vel;
+    if (opt?.delay) it.retry = opt.delay;
+    if (!plain) it.extra = { ...opt!.extra };
     mesh.position.set(x, y, z);
     this.r.scene.add(mesh);
     this.items.push(it);
@@ -93,7 +100,7 @@ export class Entities {
   }
 
   /** 1ティック分の処理。爆発する爆弾を返す */
-  tick(world: World, px: number, py: number, pz: number, onPickup: (key: string, count: number) => number | void): PrimedBomb[] {
+  tick(world: World, px: number, py: number, pz: number, onPickup: (key: string, count: number, extra?: ItemExtra) => number | void): PrimedBomb[] {
     const dt = 1 / B.ticksPerSecond;
     const boom: PrimedBomb[] = [];
     for (let i = this.bombs.length - 1; i >= 0; i--) {
@@ -133,7 +140,7 @@ export class Entities {
       const d = Math.hypot(it.x - px, it.y - (py + 0.9), it.z - pz);
       if (it.age > 10 && d < D.pickupRadius && it.age >= (it.retry ?? 0)) {
         // 持ち物がいっぱいなら、入りきらなかった分は地面に残る（19 の 1章）
-        const left = onPickup(it.key, it.count) ?? 0;
+        const left = onPickup(it.key, it.count, it.extra) ?? 0;
         if (left > 0) { it.count = left; it.retry = it.age + 40; continue; }
         this.r.scene.remove(it.mesh);
         this.items.splice(i, 1);

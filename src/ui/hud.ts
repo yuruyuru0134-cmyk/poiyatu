@@ -8,6 +8,7 @@ import { toolIconURL } from './icons';
 import type { Game } from '../game';
 import { InvScreen } from './invScreen';
 import { ZukanScreen } from './zukanScreen';
+import { MapScreen } from './mapScreen';
 import { LEVELS, learnLevel, setLearnLevel } from '../gameplay/learn';
 import { levelOf } from '../gameplay/level';
 
@@ -52,6 +53,7 @@ export class Hud {
   /** 持ち物・物作り・チェスト・かまどの画面（19 章） */
   inv: InvScreen;
   zukan: ZukanScreen;
+  map: MapScreen;
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;
   private deathEl = document.getElementById('death')!;
@@ -60,9 +62,11 @@ export class Hud {
   constructor(private game: Game) {
     this.inv = new InvScreen(this, game);
     this.zukan = new ZukanScreen(this, game);
+    this.map = new MapScreen(game);
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
     document.getElementById('btn-inv')!.addEventListener('click', () => this.toggleInventory());
     document.getElementById('btn-view')!.addEventListener('click', () => this.game.toggleView());
+    document.getElementById('btn-map')!.addEventListener('click', () => this.map.toggle());
     // タッチの操作部品の上では click が来ないので、押した瞬間（pointerdown）で回す
     document.getElementById('btn-turn-l')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.turn(1); });
     document.getElementById('btn-turn-r')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.turn(-1); });
@@ -91,6 +95,7 @@ export class Hud {
     qLabel();
     // 図鑑と学びの難しさ（32 の 5・8章）
     this.pauseEl.querySelector('[data-act="zukan"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.zukan.open(); });
+    this.pauseEl.querySelector('[data-act="map"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.map.open(); });
     const ln = this.pauseEl.querySelector('[data-act="learn"]') as HTMLButtonElement;
     const lnLabel = () => { ln.textContent = t('learn.label', { v: t('learn.' + learnLevel()) }); };
     ln.addEventListener('click', (e) => { e.stopPropagation(); setLearnLevel(LEVELS[(LEVELS.indexOf(learnLevel()) + 1) % LEVELS.length]); lnLabel(); });

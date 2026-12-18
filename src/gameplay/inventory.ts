@@ -31,7 +31,10 @@ export function countOf(slots: Slot[], key: string): number {
  * 物を入れる。先に同じ物の枠に重ね、あとは空いている枠へ（ホットバーが先）。
  * 入りきらなかった数を返す。slots の中身（オブジェクト）を直接書きかえる
  */
-export function addItem(slots: Slot[], key: string, count: number, extra?: { dur?: number; broken?: boolean }): number {
+/** 道具の丈夫さ・こわれ・強化（落とし物になっても覚えておく。38 の 3章） */
+export type ItemExtra = Pick<Slot, 'dur' | 'broken' | 'ench'>;
+
+export function addItem(slots: Slot[], key: string, count: number, extra?: ItemExtra): number {
   const max = maxStack(key);
   let left = count;
   if (max > 1) {
@@ -49,6 +52,7 @@ export function addItem(slots: Slot[], key: string, count: number, extra?: { dur
     const k = Math.min(max, left);
     Object.assign(s, newStack(key, k), { count: k }, extra ?? {});
     if (!extra?.broken) delete s.broken;
+    if (!extra?.ench) delete s.ench;
     left -= k;
   }
   return left;

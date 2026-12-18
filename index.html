@@ -87,6 +87,7 @@
     <div id="hud" hidden>
       <button id="btn-pause" class="hbtn" data-ui="pause" aria-label="ポーズ">⏸</button>
       <button id="btn-view" class="hbtn view" data-ui="view" aria-label="視点の切り替え">👁</button>
+      <button id="btn-map" class="hbtn mapb" data-ui="map" aria-label="地図">🗺</button>
       <div id="vital">
         <div class="vtop"><span class="vlv" id="v-lv">Lv.0</span><span class="vname" id="v-name"></span><span class="varmor" id="v-armor" hidden></span></div>
         <div class="vbar hp" id="v-hpbar"><i id="v-hp"></i><span class="ticks"></span></div>
@@ -140,11 +141,22 @@
       <button class="btn" data-act="fullscreen"></button>
       <button class="btn" data-act="quality"></button>
       <button class="btn" data-act="zukan" data-t="pause.zukan"></button>
+      <button class="btn" data-act="map" data-t="pause.map"></button>
       <button class="btn" data-act="learn"></button>
       <button class="btn" data-act="help" data-t="pause.help"></button>
       <p class="help" data-t="help.body" hidden></p>
       <button class="btn" data-act="export" data-t="pause.export"></button>
       <button class="btn" data-act="quit" data-t="pause.quit"></button>
+    </section>
+
+    <section id="map" class="screen dim" hidden>
+      <div class="panel mp">
+        <div class="invhead"><h2 data-t="map.title"></h2><span id="mp-pos"></span><button class="btn small" data-act="mp-close" data-t="inv.close"></button></div>
+        <div class="mp-body"><canvas id="mp-canvas"></canvas>
+          <div class="mp-tools"><button class="btn small" data-act="mp-in">＋</button><button class="btn small" data-act="mp-out">−</button><button class="btn small" data-act="mp-here" data-t="map.here"></button></div>
+        </div>
+        <p class="tip" data-t="map.tip"></p>
+      </div>
     </section>
 
     <section id="zukan" class="screen dim" hidden>
