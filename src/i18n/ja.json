@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.20.2（解説ポップの見た目）",
+  "app.subtitle": "試作版 v0.21（解説のおとな版）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -165,5 +165,6 @@
   "map.tip": "歩いた所のまわり15マスだけ描かれる。指でなぞって動かせる。北が上",
   "time.real": "いま {t}",
   "tip.zukan": "図鑑に追加 ─ {cat}",
-  "tip.level": "LEVEL UP"
+  "tip.level": "LEVEL UP",
+  "learn.adult": "おとな（高校生〜大人）"
 }

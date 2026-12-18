@@ -3,8 +3,8 @@ import { B } from '../core/balance';
 import ZUKAN from '../data/zukan.json';
 import QUIZ from '../data/quiz.json';
 
-export type LearnLevel = 'easy' | 'normal' | 'detail';
-export const LEVELS: LearnLevel[] = ['easy', 'normal', 'detail'];
+export type LearnLevel = 'easy' | 'normal' | 'detail' | 'adult';
+export const LEVELS: LearnLevel[] = ['easy', 'normal', 'detail', 'adult'];
 export type ZukanCat = 'mineral' | 'metal' | 'legend' | 'creature' | 'chem' | 'story';
 export const CATS: ZukanCat[] = ['mineral', 'metal', 'legend', 'creature', 'chem', 'story'];
 
@@ -27,7 +27,7 @@ export const entry = (key: string) => ZUKAN_ENTRIES.find((z) => z.key === key);
 export function learnLevel(): LearnLevel {
   try {
     const v = localStorage.getItem('poi.learn');
-    if (v === 'easy' || v === 'normal' || v === 'detail') return v;
+    if ((LEVELS as string[]).includes(v ?? '')) return v as LearnLevel;
   } catch { /* 無視 */ }
   return B.learn.default as LearnLevel;
 }

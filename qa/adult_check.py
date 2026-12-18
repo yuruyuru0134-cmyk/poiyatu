@@ -1,0 +1,25 @@
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        page = await (await b.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)).new_page()
+        errs=[]; page.on('pageerror', lambda e: errs.append(str(e)))
+        await page.goto('http://127.0.0.1:5173/index.html'); await page.wait_for_timeout(600)
+        await page.fill('#seed','777'); await page.click('[data-mode="survival"]'); await page.click('#btn-play'); await page.wait_for_timeout(800)
+        await page.click('[data-act="save"]')
+        await page.wait_for_function('window.__poi && !document.getElementById("hud").hidden', timeout=90000)
+        await page.wait_for_timeout(1500)
+        await page.evaluate("localStorage.setItem('poi.learn','adult')")
+        await page.evaluate("window.__poi.discover('quartz')")
+        await page.wait_for_timeout(2500)
+        await page.screenshot(path='/home/claude/qa/ad_tip.png')
+        await page.click('#btn-pause'); await page.wait_for_timeout(300)
+        print('label', await page.evaluate("document.querySelector('#pause').innerText.match(/学び：.*/)?.[0]"))
+        await page.click('[data-act="zukan"]'); await page.wait_for_timeout(400)
+        await page.evaluate("[...document.querySelectorAll('#zukan button, #zukan .zk-item')].find(b=>b.textContent.includes('石英'))?.click()")
+        await page.wait_for_timeout(400)
+        await page.screenshot(path='/home/claude/qa/ad_zukan.png')
+        print('errors', errs)
+        await b.close()
+asyncio.run(main())
