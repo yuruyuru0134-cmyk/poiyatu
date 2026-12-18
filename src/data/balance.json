@@ -55,10 +55,14 @@
     "knockback": 1.0
   },
   "drops": {
-    "pickupRadius": 1.5,
     "mergeRadius": 1.0,
     "maxEntities": 300,
-    "despawnTicks": 6000
+    "despawnTicks": 6000,
+    "pickupBox": {
+      "h": 1.3,
+      "down": 1.0,
+      "up": 2.4
+    }
   },
   "effects": {
     "debrisPerExplosion": 200,

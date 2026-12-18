@@ -8,6 +8,17 @@ import type { Renderer } from '../render/renderer';
 import type { World } from '../world/world';
 
 const D = B.drops;
+const LEAVES = blockId('leaves');
+
+/** 拾える範囲（40 の 1章）：体のまわりの箱。横は 1.3マス、足元の 1.0 下から頭の上（足元から 2.4）まで。
+ *  前の「体の中心から 1.5マスの球」だと、2段の高さの上や1段下にある物が取れなかった */
+export function inPickupBox(ix: number, iy: number, iz: number, px: number, py: number, pz: number): boolean {
+  const P = D.pickupBox;
+  return Math.abs(ix - px) < P.h && Math.abs(iz - pz) < P.h && iy > py - P.down && iy < py + P.up;
+}
+
+/** 落とし物が乗れるブロック（40 の 2章）：葉っぱはすりぬけて下へ落ちる（木の上に残って取れなくならないように） */
+const landable = (id: number) => isSolid(id) && id !== LEAVES;
 
 export interface ItemEntity {
   key: string;
@@ -135,10 +146,9 @@ export class Entities {
       const nx = it.x + it.vx * dt, ny = it.y + it.vy * dt, nz = it.z + it.vz * dt;
       if (!isSolid(world.get(Math.floor(nx), Math.floor(it.y), Math.floor(it.z)))) it.x = nx; else it.vx = 0;
       if (!isSolid(world.get(Math.floor(it.x), Math.floor(it.y), Math.floor(nz)))) it.z = nz; else it.vz = 0;
-      if (!isSolid(world.get(Math.floor(it.x), Math.floor(ny - 0.12), Math.floor(it.z)))) it.y = ny; else { it.vy = 0; it.y = Math.floor(ny - 0.12) + 1.12; }
-      // 拾う：体の中心から 1.5マス以内（拾える状態になるまで少し待つ）
-      const d = Math.hypot(it.x - px, it.y - (py + 0.9), it.z - pz);
-      if (it.age > 10 && d < D.pickupRadius && it.age >= (it.retry ?? 0)) {
+      if (!landable(world.get(Math.floor(it.x), Math.floor(ny - 0.12), Math.floor(it.z)))) it.y = ny; else { it.vy = 0; it.y = Math.floor(ny - 0.12) + 1.12; }
+      // 拾う：体のまわりの箱の中（拾える状態になるまで少し待つ）
+      if (it.age > 10 && inPickupBox(it.x, it.y, it.z, px, py, pz) && it.age >= (it.retry ?? 0)) {
         // 持ち物がいっぱいなら、入りきらなかった分は地面に残る（19 の 1章）
         const left = onPickup(it.key, it.count, it.extra) ?? 0;
         if (left > 0) { it.count = left; it.retry = it.age + 40; continue; }

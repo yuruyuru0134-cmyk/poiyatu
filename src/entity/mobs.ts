@@ -367,6 +367,8 @@ function buildLeviathan(mats: THREE.MeshLambertMaterial[], scene: THREE.Scene) {
   return { root, parts: { body: head, legL: new THREE.Group(), legR: new THREE.Group(), segs } };
 }
 
+const LEAVES_ID = blockId('leaves');
+
 export class Mobs {
   list: Mob[] = [];
   private spawnTimer = 0;
@@ -435,6 +437,8 @@ export class Mobs {
         y = found;
       }
       if (isLiquid(world.get(x, y + 1, z)) || isSolid(world.get(x, y + 1, z)) || isSolid(world.get(x, y + 2, z))) continue;
+      // 木の葉の上には出ない（40 の 3章。本家と同じ。木の上で倒すと落とし物が取りにくい）
+      if (world.get(x, y, z) === LEAVES_ID) continue;
       // 明るい所には出ない（たいまつのそば・昼の地上）
       if (lightAt(x, y + 1, z) > M.maxSpawnLight) continue;
       if (kind === 'giant' && this.collides(world, kind, x + 0.5, y + 1, z + 0.5)) continue; // 巨人が入る広さが要る
