@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TerrainGenerator } from '../src/world/terrain';
-import { siteIn, sitesNear, siteChestTable } from '../src/world/sites';
+import { siteIn, sitesNear, siteChestTable, towerPos } from '../src/world/sites';
 import { breakTicks } from '../src/gameplay/breaking';
 import { blockId, item } from '../src/core/registry';
 import { B, CHUNK, SEA } from '../src/core/balance';
@@ -107,7 +107,7 @@ describe('T-85 沈んだ神殿・天空の都（仕様書34）', () => {
     const c = chunkAt(s.x + 3, s.z + 3);
     expect(c.get(local(s.x + 3), s.y + 1, local(s.z + 3))).toBe(blockId('chest'));
     expect(siteChestTable(gen, s.x + 3, s.y + 1, s.z + 3)).toBe('sea_chest');
-    expect(chunkAt(s.x, s.z).get(local(s.x), s.y + 3, local(s.z))).toBe(blockId('water'));
+    expect(chunkAt(s.x + 2, s.z).get(local(s.x + 2), s.y + 3, local(s.z))).toBe(blockId('water'));
   });
   it('天空の都は高さ96の空中。島の下は空いていて、塔に宝箱とクレリアの塊', () => {
     const s = sitesNear(gen, 'sky', 0, 0, 5)[0];
@@ -144,5 +144,59 @@ describe('T-87 遺跡は世界の底・天から30マス以内（依頼主の指
     }
     expect(lowest).toBeGreaterThanOrEqual(Z.top);
     expect(highest).toBeLessThanOrEqual(127);
+  });
+});
+
+describe('T-91 遺跡のモチーフ（仕様書37）', () => {
+  const cache = new Map<string, ReturnType<typeof chunkAt>>();
+  const at = (x: number, y: number, z: number) => { const k = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK); let c = cache.get(k); if (!c) { c = chunkAt(x, z); cache.set(k, c); } return c.get(local(x), y, local(z)); };
+  it('風化の神殿：岩戸でふさがれたほら穴の中に太陽の石', () => {
+    const r = sitesNear(gen, 'ruin', 0, 0, 4)[0];
+    expect(at(r.x, r.y + 1, r.z + 9)).toBe(blockId('cobblestone'));
+    expect(at(r.x, r.y + 1, r.z + 12)).toBe(blockId('hikari_ishi'));
+    expect(at(r.x, r.y + 2, r.z + 11)).toBe(0);
+  });
+  it('沈んだ神殿：陸の輪とオリハルコンの柱', () => {
+    const s = sitesNear(gen, 'sea', 0, 0, 5)[0];
+    expect(at(s.x, s.y + 4, s.z)).toBe(blockId('orichalcum_ore'));
+    expect(at(s.x + 8, s.y + 1, s.z + 2)).toBe(blockId('sea_brick'));
+    expect(at(s.x + 10, s.y + 1, s.z + 0)).toBe(blockId('water')); // 水路の切れ目
+  });
+  it('ふかやみの都：地底の海と巨大キノコ', () => {
+    const c = sitesNear(gen, 'city', 0, 0, 4)[0];
+    expect(at(c.x + 20, c.y, c.z + 20)).toBe(blockId('water'));
+    expect(at(c.x + 9, c.y + 3, c.z + 9)).toBe(blockId('kinoko_stem'));
+  });
+  it('古代の坑道：小さなベッドが7つ', () => {
+    const m = sitesNear(gen, 'mine', 0, 0, 4)[0];
+    let beds = 0;
+    for (let dx = -4; dx <= 4; dx++) if (at(m.x + dx, m.y + 1, m.z - 2) === blockId('straw_bed')) beds++;
+    expect(beds).toBe(7);
+  });
+  it('天空の都の下：クレーターとダームの塔（高さ100まで、らせん階段）', () => {
+    const s = sitesNear(gen, 'sky', 0, 0, 5)[0];
+    const tp = towerPos(s), top = B.motif.towerTop, tb = blockId('tower_brick');
+    expect(at(tp.x + 4, top, tp.z)).toBe(tb);
+    expect(at(tp.x + 2, top + 1, tp.z)).toBe(blockId('chest'));
+    expect(siteChestTable(gen, tp.x + 2, top + 1, tp.z)).toBe('tower_chest');
+    // らせん階段：どの高さにも段がある（中の輪のどこかに塔のレンガ）
+    const base = gen.heightAt(tp.x, tp.z);
+    for (let y = base + 2; y < top; y += 3) {
+      let found = false;
+      for (let dx = -3; dx <= 3 && !found; dx++) for (let dz = -3; dz <= 3 && !found; dz++) { const r = Math.hypot(dx, dz); if (r > 1.6 && r < 3.5 && at(tp.x + dx, y, tp.z + dz) === tb) found = true; }
+      expect(found, `y=${y}`).toBe(true);
+    }
+    // クレーター：真下は元の地面より低い（陸の上のとき）
+    const h0 = gen.heightAt(s.x, s.z);
+    if (h0 > SEA + 2) expect(at(s.x, h0, s.z)).toBe(0);
+  });
+});
+
+describe('T-92 図鑑「おはなし」', () => {
+  it('5つの話に3段階の文と出どころ', async () => {
+    const { ZUKAN_ENTRIES } = await import('../src/gameplay/learn');
+    const st = ZUKAN_ENTRIES.filter((z) => z.cat === 'story');
+    expect(st.map((z) => z.key).sort()).toEqual(['story:atlantis', 'story:iwato', 'story:snowwhite', 'story:verne', 'story:ys']);
+    for (const z of st) { expect(z.legend).toBeTruthy(); for (const l of ['easy', 'normal', 'detail'] as const) expect(z.text[l].length).toBeGreaterThan(20); }
   });
 });

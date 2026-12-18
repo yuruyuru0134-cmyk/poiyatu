@@ -396,6 +396,20 @@
         "item": "diamond",
         "count": 2
       }
+    ],
+    "tower_chest": [
+      {
+        "item": "fuyuseki",
+        "count": 1
+      },
+      {
+        "item": "kureria",
+        "count": 1
+      },
+      {
+        "item": "ruin_coin",
+        "count": 8
+      }
     ]
   },
   "health": {
@@ -1112,5 +1126,27 @@
       "shear": 1,
       "discover": 1
     }
+  },
+  "motif": {
+    "_note": "37 章",
+    "craterRadius": 30,
+    "craterDepth": 18,
+    "towerDist": 36,
+    "towerRadius": 4,
+    "towerTop": 100,
+    "stepsPerTurn": 8,
+    "storyDist": 14,
+    "verneSector": 6,
+    "verneSeaFrom": 16,
+    "ringLand": [
+      [
+        7.5,
+        8.5
+      ],
+      [
+        10.5,
+        11.5
+      ]
+    ]
   }
 }

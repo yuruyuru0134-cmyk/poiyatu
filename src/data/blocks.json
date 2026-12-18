@@ -1610,5 +1610,71 @@
     "light": 12,
     "gravity": false,
     "blastResistance": 12
+  },
+  {
+    "id": 76,
+    "key": "tower_brick",
+    "name": "塔のレンガ",
+    "textures": {
+      "all": "tower_brick"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "tower_brick",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 77,
+    "key": "kinoko_stem",
+    "name": "巨大キノコの柄",
+    "textures": {
+      "all": "kinoko_stem"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "kinoko_stem",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 78,
+    "key": "kinoko_cap",
+    "name": "巨大キノコのかさ",
+    "textures": {
+      "all": "kinoko_cap"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "kinoko_cap",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
   }
 ]

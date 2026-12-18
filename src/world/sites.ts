@@ -30,6 +30,7 @@ const ID = {
   rock: blockId('ancient_rock'),
   lamp: blockId('hikari_ishi'),
   chest: blockId('chest'),
+  glass: blockId('glass'),
   cobble: blockId('cobblestone'),
   grass: blockId('grass'),
   log: blockId('log'),
@@ -43,7 +44,13 @@ const ID = {
   cloud: blockId('cloud_stone'),
   kureriaBlock: blockId('kureria_block'),
   dirt: blockId('dirt'),
+  tower: blockId('tower_brick'),
+  stem: blockId('kinoko_stem'),
+  cap: blockId('kinoko_cap'),
+  bed: blockId('straw_bed'),
+  orichalcum: blockId('orichalcum_ore'),
 };
+const MO = B.motif;
 
 /** 場所から決まる 0〜1 の数（見た目のばらつき用。シードごとに変わる） */
 function hash(seedNum: number, a: number, b: number, c = 0): number {
@@ -173,11 +180,13 @@ function mineOpen(sn: number, s: Site, dx: number, dz: number, h: number): boole
   const g = MN.grid;
   const ci = Math.round(dx / g), cj = Math.round(dz / g);
   const ox = dx - ci * g, oz = dz - cj * g;
+  if (ci === 0 && cj === 0 && Math.abs(ox) <= 4 && Math.abs(oz) <= 2) return h <= 4; // 小人の家（37 章）
   if (Math.abs(ox) <= 2 && Math.abs(oz) <= 2 && mineChamber(sn, s, ci, cj)) return h <= 4; // 部屋
   const inX = Math.abs(oz) <= 1, inZ = Math.abs(ox) <= 1; // 東西の通路・南北の通路
   return (inX || inZ) && h <= 3;
 }
 function mineChamber(sn: number, s: Site, ci: number, cj: number): boolean {
+  if (ci === 0 && cj === 0) return true;
   return hash(sn, s.x + ci, s.z + cj, 120) < MN.chamberChance;
 }
 
@@ -202,7 +211,7 @@ function stampMine(c: Chunk, s: Site, sn: number) {
       const open = mineOpen(sn, s, dx, dz, 1);
       if (open && !isSolid(c.get(lx, F, lz))) c.set(lx, F, lz, ID.cobble); // 床
       const ci = Math.round(dx / g), cj = Math.round(dz / g), ox = dx - ci * g, oz = dz - cj * g;
-      const room = Math.abs(ox) <= 2 && Math.abs(oz) <= 2 && mineChamber(sn, s, ci, cj);
+      const room = (ci === 0 && cj === 0 && Math.abs(ox) <= 4 && Math.abs(oz) <= 2) || (Math.abs(ox) <= 2 && Math.abs(oz) <= 2 && mineChamber(sn, s, ci, cj));
       // 木の支え：通路の途中に supportEvery マスおき（交差点はのぞく）
       const along = Math.abs(oz) <= 1 && Math.abs(ox) > 2 ? dx : Math.abs(ox) <= 1 && Math.abs(oz) > 2 ? dz : null;
       if (!room && along !== null && mod(along, MN.supportEvery) === 0 && Math.hypot(dx, dz) < MN.radius - 1) {
@@ -213,6 +222,9 @@ function stampMine(c: Chunk, s: Site, sn: number) {
       // 明かり：交差点と部屋の天井
       if (ox === 0 && oz === 0 && Math.hypot(dx, dz) <= MN.radius) c.set(lx, F + (room ? 5 : 4), lz, ID.lamp);
       if (room && ox === 2 && oz === 2) c.set(lx, F + 1, lz, ID.chest);
+      // 白雪姫（37 の 1章）：真ん中の部屋に小さなベッドが 7つ、まん中にテーブル
+      if (ci === 0 && cj === 0 && oz === -2 && Math.abs(ox) <= 3) c.set(lx, F + 1, lz, ID.bed);
+      if (ci === 0 && cj === 0 && ox === 0 && oz === 1) c.set(lx, F + 1, lz, ID.planks);
     }
 }
 
@@ -220,7 +232,65 @@ function stampMine(c: Chunk, s: Site, sn: number) {
 export function stampSeaSky(t: SiteTerrain, c: Chunk) {
   const sn = seedNumber(t.seed);
   for (const s of overlapping(t, 'sea', c, SE.radius + 1)) stampSea(c, s, sn);
-  for (const s of overlapping(t, 'sky', c, SK.isletDist + SK.isletRadius + 1)) stampSky(c, s, sn);
+  for (const s of overlapping(t, 'sky', c, MO.towerDist + MO.towerRadius + 2)) { stampCraterTower(t, c, s, sn); stampSky(c, s, sn); }
+}
+
+/** ダームの塔の中心（天空の都の真下から東へ towerDist） */
+export const towerPos = (s: Site) => ({ x: s.x + MO.towerDist, z: s.z });
+
+/** イース（37 の 2章）：天空の都の真下に巨大な穴、ふちにダームの塔。中はらせん階段 */
+function stampCraterTower(t: SiteTerrain, c: Chunk, s: Site, sn: number) {
+  const CR = MO.craterRadius, tp = towerPos(s), TR = MO.towerRadius, TOP = MO.towerTop;
+  const base = t.heightAt(tp.x, tp.z);
+  const topStep = ((TOP - 1 - base - 1) % MO.stepsPerTurn + MO.stepsPerTurn) % MO.stepsPerTurn; // 高さ TOP-1 の段の向き
+  for (let lz = 0; lz < CHUNK; lz++)
+    for (let lx = 0; lx < CHUNK; lx++) {
+      const wx = c.cx * CHUNK + lx, wz = c.cz * CHUNK + lz;
+      const r = Math.hypot(wx - s.x, wz - s.z);
+      if (r < CR) {
+        const h = t.heightAt(wx, wz);
+        if (h > SEA) {
+          const bottom = Math.max(SEA, Math.floor(h - MO.craterDepth * (1 - (r / CR) * (r / CR))));
+          for (let y = bottom + 1; y <= h + 16 && y < SK.baseY - 16; y++) c.set(lx, y, lz, AIR); // 木の葉も残さない
+          if (bottom < h) { c.set(lx, bottom, lz, ID.grass); c.set(lx, bottom - 1, lz, ID.dirt); }
+        }
+      }
+      const dx = wx - tp.x, dz = wz - tp.z, tr = Math.hypot(dx, dz);
+      if (tr > TR + 0.5) continue;
+      const a = Math.atan2(dz, dx), turn = MO.stepsPerTurn;
+      const step = Math.floor(((a + Math.PI) / (Math.PI * 2)) * turn) % turn;
+      for (let y = base - 2; y <= TOP + 1; y++) {
+        let id = AIR;
+        if (tr > TR - 0.5) {
+          id = ID.tower;
+          if (y > base && y <= base + 2 && dx < -TR + 1 && Math.abs(dz) <= 1) id = AIR; // 入口（クレーターの側）
+          if ((y - base) % 10 === 5 && step % 2 === 0) id = AIR; // 窓
+          if ((y - base) % 12 === 8 && step === 3) id = ID.lamp;
+          if (y === TOP + 1 && step % 2 === 1) id = AIR; // てっぺんのぎざぎざ
+        } else if (y <= base || tr <= 1.2) id = y <= TOP ? ID.tower : AIR; // 床と真ん中の柱
+        else if (y === TOP) id = [0, 1, 2].includes(((topStep - step) % turn + turn) % turn) ? AIR : ID.tower; // てっぺんの床（最後の3段の上は空いていて、そこから出られる）
+        else if (tr > 1.6 && (y - base - 1) % turn === step) id = ID.tower; // らせん階段
+        if (y > TOP && tr <= TR - 0.5) id = AIR;
+        c.set(lx, y, lz, id);
+      }
+      if (dx === 2 && dz === 0) c.set(lx, TOP + 1, lz, ID.chest);
+    }
+}
+
+/** 近くの「おはなし」（37 の 4章）。図鑑の key を返す */
+export function storyNear(t: SiteTerrain, x: number, y: number, z: number): string | null {
+  const D = MO.storyDist, near = (a: number, b: number) => Math.hypot(x - a, z - b) < D;
+  const r = sitesNear(t, 'ruin', x, z, 1)[0];
+  if (r && near(r.x, r.z + 11) && Math.abs(y - r.y) < 8) return 'story:iwato';
+  const c = sitesNear(t, 'city', x, z, 1)[0];
+  if (c && near(c.x + 14, c.z + 14) && y < c.y + 12) return 'story:verne';
+  const m = sitesNear(t, 'mine', x, z, 1)[0];
+  if (m && near(m.x, m.z) && y < m.y + 8) return 'story:snowwhite';
+  const se = sitesNear(t, 'sea', x, z, 1)[0];
+  if (se && near(se.x, se.z) && y < se.y + 14) return 'story:atlantis';
+  const sk = sitesNear(t, 'sky', x, z, 1)[0];
+  if (sk) { const tp = towerPos(sk); if (near(tp.x, tp.z) && y < MO.towerTop + 4) return 'story:ys'; }
+  return null;
 }
 
 function stampSea(c: Chunk, s: Site, sn: number) {
@@ -264,6 +334,10 @@ function stampSea(c: Chunk, s: Site, sn: number) {
         }
         if (hash(sn, wx, wz, 220) > 0.5) c.set(lx, Y + 7, lz, ID.seaBrick); // 屋根は半分
       }
+      // アトランティス（37 の 1章）：陸の輪 2つ（あいだと外が水の輪）。水路の切れ目は東西南北
+      const rr = Math.hypot(dx, dz);
+      if (MO.ringLand.some(([a, b]) => rr >= a && rr < b) && Math.abs(dx) > 1 && Math.abs(dz) > 1) for (let y = 1; y <= 2; y++) c.set(lx, Y + y, lz, ID.seaBrick);
+      if (dx === 0 && dz === 0) for (let y = 1; y <= 4; y++) c.set(lx, Y + y, lz, ID.orichalcum); // オリハルコンの柱
       if (dx === 3 && dz === 3) c.set(lx, Y + 1, lz, ID.chest);
       if (dx === -3 && dz === 3) c.set(lx, Y + 1, lz, ID.lamp);
       if ((ax === 9 && az === 0) || (ax === 0 && az === 9)) c.set(lx, Y + 1, lz, ID.lamp);
@@ -383,6 +457,15 @@ function stampRuin(c: Chunk, s: Site, sn: number) {
       if (dx === 2 && dz === 2) c.set(lx, Y + 1, lz, ID.chest);
       if (dx === -2 && dz === 2) c.set(lx, Y + 1, lz, ID.lamp);
       if (dx === 0 && dz === 3) c.set(lx, Y + 1, lz, ID.brick); // 祭壇
+      // 天岩戸（37 の 1章）：北の岩山と、大きな岩でふさがれたほら穴。中に太陽の石と鏡
+      if (dz >= 9 && Math.abs(dx) <= 4) {
+        const hm = Math.max(1, 6 - Math.max(0, Math.abs(dx) - 1) - Math.max(0, dz - 12));
+        for (let y = 1; y <= hm; y++) c.set(lx, Y + y, lz, ID.stone);
+        if (Math.abs(dx) <= 1 && dz >= 10 && dz <= 12) for (let y = 1; y <= 3; y++) c.set(lx, Y + y, lz, AIR); // ほら穴
+        if (Math.abs(dx) <= 1 && dz === 9) for (let y = 1; y <= 3; y++) c.set(lx, Y + y, lz, ID.cobble); // 岩戸
+        if (dx === 0 && dz === 12) c.set(lx, Y + 1, lz, ID.lamp); // 太陽の石
+        if (dx === -1 && dz === 12) c.set(lx, Y + 1, lz, ID.glass); // 鏡
+      }
     }
 }
 
@@ -399,6 +482,7 @@ function domeTop(r: number, rad: number, h: number): number {
 /** 家の高さ（0 なら家なし） */
 function houseHeight(sn: number, s: Site, ci: number, cj: number): number {
   if (ci === 0 && cj === 0) return 0; // 広場
+  if (ci >= 1 && cj >= 1) return 0; // 地底の海とキノコの森（37 章）
   const r = Math.hypot(ci * C.street, cj * C.street);
   if (r > C.radius - 9) return 0;
   const k = hash(sn, s.x + ci, s.z + cj, 90);
@@ -409,6 +493,9 @@ function houseHeight(sn: number, s: Site, ci: number, cj: number): number {
 function hasChest(sn: number, s: Site, ci: number, cj: number): boolean {
   return hash(sn, s.x + ci, s.z + cj, 91) < 0.4;
 }
+
+/** 地底のキノコの森：中心からの位置と高さ */
+const VERNE_MUSHROOMS: [number, number, number][] = [[9, 9, 9], [13, 8, 11], [8, 13, 10], [12, 12, 12]];
 
 function stampCity(c: Chunk, s: Site, sn: number) {
   const F = s.y, RA = C.radius, SH = C.shell, H = C.domeHeight;
@@ -426,6 +513,17 @@ function stampCity(c: Chunk, s: Site, sn: number) {
         else c.set(lx, y, lz, AIR);
       }
       if (r >= RA) continue;
+      // 地底旅行（37 の 1章）：南東の一角は地底の海と巨大キノコの森
+      if (dx > MO.verneSector && dz > MO.verneSector) {
+        if (r >= MO.verneSeaFrom) { c.set(lx, F, lz, ID.water); c.set(lx, F - 1, lz, ID.water); continue; }
+        for (const [mx, mz, mh] of VERNE_MUSHROOMS) {
+          const d = Math.hypot(dx - mx, dz - mz), top = Math.min(F + mh, Math.floor(innerTop) - 2);
+          if (d <= 0.5) for (let y = F + 1; y < top; y++) c.set(lx, y, lz, ID.stem);
+          if (d <= 2.6) c.set(lx, top, lz, ID.cap);
+          if (d > 1.6 && d <= 3.1) c.set(lx, top - 1, lz, ID.cap);
+        }
+        continue;
+      }
       const { ci, cj, u, v } = cityCell(dx, dz);
       const st = C.street;
       // 広場の光る柱
@@ -460,7 +558,7 @@ function stampCity(c: Chunk, s: Site, sn: number) {
 }
 
 /** 遺跡の宝箱なら、その中身の種類（31 の 2〜3章） */
-export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number): 'ruin_chest' | 'deep_chest' | 'mine_chest' | 'sea_chest' | 'sky_chest' | null {
+export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number): 'ruin_chest' | 'deep_chest' | 'mine_chest' | 'sea_chest' | 'sky_chest' | 'tower_chest' | null {
   const r = sitesNear(t, 'ruin', x, z, 1)[0];
   if (r && x === r.x + 2 && z === r.z + 2 && y === r.y + 1) return 'ruin_chest';
   const s = sitesNear(t, 'city', x, z, 1)[0];
@@ -477,6 +575,7 @@ export function siteChestTable(t: SiteTerrain, x: number, y: number, z: number):
   const se = sitesNear(t, 'sea', x, z, 1)[0];
   if (se && x === se.x + 3 && z === se.z + 3 && y === se.y + 1) return 'sea_chest';
   const sk = sitesNear(t, 'sky', x, z, 1)[0];
+  if (sk && y === MO.towerTop + 1 && x === towerPos(sk).x + 2 && z === towerPos(sk).z) return 'tower_chest';
   if (sk && y === sk.y + 1) {
     const dx = x - sk.x, dz = z - sk.z, g = SK.grid;
     if (dx === 1 && dz === 1) return 'sky_chest';

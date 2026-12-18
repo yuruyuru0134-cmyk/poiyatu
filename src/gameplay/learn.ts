@@ -5,8 +5,8 @@ import QUIZ from '../data/quiz.json';
 
 export type LearnLevel = 'easy' | 'normal' | 'detail';
 export const LEVELS: LearnLevel[] = ['easy', 'normal', 'detail'];
-export type ZukanCat = 'mineral' | 'metal' | 'legend' | 'creature' | 'chem';
-export const CATS: ZukanCat[] = ['mineral', 'metal', 'legend', 'creature', 'chem'];
+export type ZukanCat = 'mineral' | 'metal' | 'legend' | 'creature' | 'chem' | 'story';
+export const CATS: ZukanCat[] = ['mineral', 'metal', 'legend', 'creature', 'chem', 'story'];
 
 export interface ZukanEntry {
   key: string; cat: ZukanCat; name: string; rarity: number; items: string[];

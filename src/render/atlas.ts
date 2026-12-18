@@ -20,6 +20,7 @@ export const TILE_NAMES = [
   'ruin_brick', 'mossy_ruin_brick', 'deep_brick', 'ancient_rock', 'hikari_ishi',
   'tin_ore', 'zinc_ore', 'quartz_ore', 'diamond_ore', 'mithril_ore', 'kureria_ore', 'orichalcum_ore', 'hihiirokane_ore',
   'sea_brick', 'sky_brick', 'cloud_stone', 'kureria_block',
+  'tower_brick', 'kinoko_stem', 'kinoko_cap',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -162,6 +163,10 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'kureria_ore': p.fill(() => vary(hex('#4a4a56'), r, 0.1)); for (let i = 0; i < 5; i++) { const cx = 3 + Math.floor(r() * 10), cy = 3 + Math.floor(r() * 10); p.px(cx, cy, hex('#ffffff')); p.px(cx + 1, cy, hex('#c8d8f0')); p.px(cx, cy + 1, hex('#e8f0ff')); p.px(cx + 1, cy + 1, hex('#9fd8ff')); } break;
     case 'orichalcum_ore': paint('sand', p, r); p.fill(() => (r() < 0.3 ? vary(hex('#8c8d90'), r, 0.1) : null)); for (let i = 0; i < 5; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#ff8a4a')); p.px(cx + 1, cy, hex('#e8c050')); p.px(cx, cy + 1, hex('#c85a2a')); } break;
     case 'hihiirokane_ore': p.fill(() => vary(hex('#3a2a28'), r, 0.12)); for (let i = 0; i < 6; i++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); p.px(cx, cy, hex('#ff3a1a')); p.px(cx + 1, cy, hex('#ffb040')); p.px(cx, cy + 1, hex('#ff6a2a')); } break;
+    // 遺跡のモチーフ（37 章）
+    case 'tower_brick': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 3 : 0; return (y % 4 === 3 || (x + off) % 6 === 5) ? hex('#121016') : vary(hex((x * 5 + y * 3) % 13 === 0 ? '#3a2a3a' : '#2a2430'), r, 0.1); }); break;
+    case 'kinoko_stem': p.fill((x) => vary(hex(x % 5 === 0 ? '#d8d0c0' : '#f0ece0'), r, 0.05)); break;
+    case 'kinoko_cap': p.fill(() => vary(hex(r() < 0.12 ? '#f4ecd8' : '#d8c8a0'), r, 0.06)); break;
     // 沈んだ神殿・天空の都（34 章）
     case 'sea_brick': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#1f5a5a') : vary(hex((x * 3 + y) % 7 === 0 ? '#5fb8a8' : '#3f8a82'), r, 0.08); }); break;
     case 'sky_brick': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#b8c0d8') : vary(hex('#f0f2fa'), r, 0.04); }); p.fill((x, y) => ((x + y * 5) % 29 === 0 ? hex('#9fd8ff') : null)); break;

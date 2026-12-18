@@ -12,7 +12,7 @@ import { World } from './world/world';
 import type { Chunk } from './world/chunk';
 import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
-import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, type Site } from './world/sites';
+import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, storyNear, type Site } from './world/sites';
 import NPCS from './data/npcs.json';
 import { attackBonus, cookBonus, craftSave, digMul, growMul, isCooked, migrateSkills, newSkills, skillLevel, tameBonus, type SkillKey, type SkillXp } from './gameplay/skills';
 import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS } from './gameplay/learn';
@@ -980,6 +980,8 @@ export class Game {
     for (const s of this.allSlots()) if (!isEmpty(s)) { const k = entryForItem(s.key); if (k) this.discover(k); }
     const p = this.player, D = B.learn.discoverDist;
     for (const m of this.mobs.list) if (Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) < D) this.discover(m.kind);
+    const story = storyNear(this.world.gen, p.x, p.y, p.z); // おはなし（37 の 4章）
+    if (story) this.discover(story, true);
     // 豆知識は1つずつ、前のが消えてから出す
     if (!this.hud.tipBusy) { const tip = this.tips.shift(); if (tip) this.hud.showTip(tip); }
   }
