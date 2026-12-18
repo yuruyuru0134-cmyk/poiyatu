@@ -412,7 +412,40 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 .trade .trow button.go:disabled { opacity: 0.4; }
 
 /* 豆知識（32 の 6章） */
-#tip { position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 6px 12px; background: rgba(255, 252, 235, 0.95); color: #2a2a2a; border-left: 5px solid #4a9a5a; font-size: 14px; line-height: 1.5; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+/* 解説のポップ（38 の 6章）：暗いガラスの札、色は種類ごと */
+#tip {
+  --tc: #48e5ff;
+  position: absolute; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(520px, 78vw); padding: 9px 16px 12px 18px; pointer-events: none; font-family: var(--ui-font); color: #eaf9ff;
+  background: linear-gradient(115deg, rgba(8, 20, 34, 0.93) 0%, rgba(14, 32, 52, 0.9) 60%, color-mix(in srgb, var(--tc) 18%, rgba(10, 24, 40, 0.92)) 100%);
+  border: 1px solid color-mix(in srgb, var(--tc) 70%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tc) 35%, transparent), inset 0 0 22px color-mix(in srgb, var(--tc) 10%, transparent), 0 6px 18px rgba(0, 0, 0, 0.55);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+#tip::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 0; width: 4px; background: var(--tc); box-shadow: 0 0 10px var(--tc); }
+#tip::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px); pointer-events: none; }
+#tip .tp-head { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em; color: var(--tc); text-shadow: 0 0 8px color-mix(in srgb, var(--tc) 70%, transparent); }
+#tip .tp-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 11px; color: #06121e; background: var(--tc); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); letter-spacing: 0; text-shadow: none; }
+#tip .tp-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 70%, transparent), transparent); }
+#tip .tp-title { margin-top: 3px; font-size: 19px; font-weight: 800; letter-spacing: 0.08em; color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--tc) 60%, transparent), 0 2px 0 rgba(0, 0, 0, 0.6); }
+#tip .tp-body { margin-top: 3px; font-size: 14px; line-height: 1.6; color: #cfe7f2; letter-spacing: 0.03em; }
+#tip .tp-time { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 2px; background: var(--tc); opacity: 0.8; transform-origin: left; animation: tp-time linear forwards; }
+#tip.in { animation: tp-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+#tip.out { animation: tp-out 0.26s ease-in both; }
+@keyframes tp-in { from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); filter: brightness(2); } to { opacity: 1; transform: translate(-50%, 0) scale(1); filter: none; } }
+@keyframes tp-out { to { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes tp-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+#tip.k-mineral { --tc: #48e5ff; }
+#tip.k-metal { --tc: #b9d3e6; }
+#tip.k-legend { --tc: #ffcf4a; }
+#tip.k-creature { --tc: #7ff07a; }
+#tip.k-chem { --tc: #4affc8; }
+#tip.k-story { --tc: #ff8ad8; }
+#tip.k-level { --tc: #ffd24a; width: auto; min-width: 220px; text-align: center; }
+#tip.k-level .tp-head { justify-content: center; }
+#tip.k-level .tp-head::after { display: none; }
+#tip.k-level .tp-title { font-size: 22px; }
+@media (max-height: 420px) { #tip { bottom: calc(132px + env(safe-area-inset-bottom)); padding: 7px 14px 10px 16px; } #tip .tp-title { font-size: 17px; } #tip .tp-body { font-size: 13px; line-height: 1.5; } }
 /* 図鑑（32 の 5章） */
 #zukan .panel.zk { width: min(820px, 96vw); max-height: 92vh; overflow: hidden; display: flex; flex-direction: column; padding: 8px 12px; }
 #zukan .invhead { gap: 10px; }

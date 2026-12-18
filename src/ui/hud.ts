@@ -45,6 +45,10 @@ const ICON = {
   bubble: pixelIcon(BUBBLE, () => '#9fd8ff'),
 };
 
+/** 解説のポップ（38 の 6章）。kind で色と印が変わる */
+export interface TipCard { kind: string; label: string; title: string; body?: string }
+const TIP_ICON: Record<string, string> = { mineral: '◆', metal: '⬢', legend: '✧', creature: '❖', chem: '⚗', story: '❦', level: '▲' };
+
 export class Hud {
   private hotbar = document.getElementById('hotbar')!;
   private toastEl = document.getElementById('toast')!;
@@ -195,12 +199,27 @@ export class Hud {
   /** 豆知識（32 の 6章）：画面の下のほうに、少し長めに出す */
   private tipTimer = 0;
   get tipBusy() { return !document.getElementById('tip')!.hidden; }
-  showTip(msg: string, ms = 6000) {
+  showTip(card: TipCard, ms = 6000) {
     const el = document.getElementById('tip')!;
-    el.textContent = msg;
+    el.className = 'k-' + card.kind;
+    el.innerHTML = '';
+    const mk = (cls: string, text: string) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; el.appendChild(d); return d; };
+    const head = mk('tp-head', '');
+    const ic = document.createElement('span'); ic.className = 'tp-icon'; ic.textContent = TIP_ICON[card.kind] ?? '✦';
+    const lb = document.createElement('span'); lb.className = 'tp-label'; lb.textContent = card.label;
+    head.append(ic, lb);
+    mk('tp-title', card.title);
+    if (card.body) mk('tp-body', card.body);
+    const bar = mk('tp-time', '');
+    bar.style.animationDuration = ms + 'ms';
     el.hidden = false;
+    // 出るたびに動きを最初から
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     clearTimeout(this.tipTimer);
-    this.tipTimer = window.setTimeout(() => { el.hidden = true; }, ms);
+    this.tipTimer = window.setTimeout(() => {
+      el.classList.add('out');
+      this.tipTimer = window.setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 260);
+    }, ms);
   }
 
   toast(msg: string, ms = 1400) {

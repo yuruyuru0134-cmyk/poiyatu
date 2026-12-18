@@ -45,6 +45,7 @@ import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo }
 import { loadWorld, saveWorld } from './save/store';
 import { Sfx } from './audio/sfx';
 import { Hud, type Slot } from './ui/hud';
+import type { TipCard } from './ui/hud';
 import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
 import { animateCharacter, buildCharacter, buildHeldItem, type CharacterParts } from './render/characterModel';
 import { ViewModel } from './render/viewmodel';
@@ -122,7 +123,7 @@ export class Game {
   map = new WorldMap();
   private mapPalette: Map<number, RGB> | null = null;
   quizSolved = new Set<string>();
-  private tips: string[] = [];
+  private tips: TipCard[] = [];
   /** 乗っている動物（35 の 1章）と、保存から戻すペット */
   riding: Mob | null = null;
   private pendingPets: { kind: string; saddled?: boolean; tamed?: boolean }[] = [];
@@ -1036,7 +1037,7 @@ export class Game {
     this.discovered.add(key);
     this.gainSkill('life', B.skills.xp.discover);
     const text = z.text[learnLevel()];
-    this.tips.push(`${z.cat === 'chem' ? '🔬' : '📘'} ${z.name}：${full ? text : firstSentence(text)}`);
+    this.tips.push({ kind: z.cat, label: t('tip.zukan', { cat: t('zukan.cat.' + z.cat) }), title: z.name, body: full ? text : firstSentence(text) });
   }
 
   /** 持ち物と近くの生き物を調べて、図鑑に足す */
@@ -1297,7 +1298,7 @@ export class Game {
     this.skillXp[k] += n;
     const after = skillLevel(this.skillXp[k]);
     if (after <= before) return;
-    this.hud.showTip(t('skill.up', { name: t('skill.' + k), n: after }), 2200);
+    this.hud.showTip({ kind: 'level', label: t('tip.level'), title: t('skill.up', { name: t('skill.' + k), n: after }) }, 2600);
     if (k === 'craft' || k === 'cook')
       for (let lv = before + 1; lv <= after; lv++) {
         const names = [...new Set(unlockedAt(lv, k).map((r) => item(r.result.item)?.name ?? r.result.item))];

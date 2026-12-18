@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.20.1（本当の時刻）",
+  "app.subtitle": "試作版 v0.20.2（解説ポップの見た目）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -144,7 +144,7 @@
   "skill.cook": "料理",
   "skill.craft": "工作",
   "skill.life": "暮らし",
-  "skill.up": "⬆ {name} Lv.{n}！",
+  "skill.up": "{name} Lv.{n}",
   "lv.unlockSkill": "{s} Lv.{n}：{list} が作れるようになった",
   "inv.needSkill": "{s} Lv.{n} で作れる",
   "zukan.cat.story": "おはなし",
@@ -163,5 +163,7 @@
   "map.here": "自分の所へ",
   "map.pos": "いま X {x} ／ Z {z}（高さ {y}）",
   "map.tip": "歩いた所のまわり15マスだけ描かれる。指でなぞって動かせる。北が上",
-  "time.real": "いま {t}"
+  "time.real": "いま {t}",
+  "tip.zukan": "図鑑に追加 ─ {cat}",
+  "tip.level": "LEVEL UP"
 }
