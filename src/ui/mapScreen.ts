@@ -41,6 +41,7 @@ export class MapScreen {
     this.el.hidden = false;
     this.offX = this.offZ = 0;
     this.game.input.releaseAll();
+    this.game.cancelHold();
     this.draw();
     clearInterval(this.timer);
     this.timer = window.setInterval(() => this.draw(), B.map.redrawMs);

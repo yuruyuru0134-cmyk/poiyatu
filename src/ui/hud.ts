@@ -59,6 +59,11 @@ export class Hud {
   zukan: ZukanScreen;
   map: MapScreen;
   private bgmLabel: () => void = () => {};
+
+  /** 持ち物・話す・図鑑・地図・ポーズのどれかが開いているか */
+  anyScreenOpen(): boolean {
+    return this.inv.isOpen || this.map.isOpen || !document.getElementById('zukan')!.hidden || !this.pauseEl.hidden;
+  }
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;
   private deathEl = document.getElementById('death')!;

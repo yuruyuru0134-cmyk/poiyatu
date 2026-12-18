@@ -252,6 +252,15 @@ export class Game {
     this.hud.toast(this.settings.view === 'first' ? 'キャラ目線' : 'キャラが見える視点', 900);
   }
 
+  /** 画面（持ち物・話す・地図など）を開いたら、長押し中の操作を止める。
+   *  指をはなした時の知らせが開いた画面に取られて、長押しが続いたままになるのを防ぐ */
+  cancelHold() {
+    this.hold = null;
+    this.breakBtn = false;
+    this.breaking = null;
+    this.renderer.hideTarget();
+  }
+
   /** 操作方式の切り替え（14 の 7章） */
   setControl(mode: 'tap' | 'crosshair') {
     this.settings.control = mode;
@@ -1218,7 +1227,7 @@ export class Game {
     // NPC：叩かずに「話す・交換」の画面を開く（31 の 5章）
     if (ANIMAL_DEFS[m.kind]?.npc) {
       if (Math.hypot(m.x - p.x, m.z - p.z) > B.mobs.attackReach + 1.5) return true;
-      this.hud.inv.open('trade', m.kind);
+      if (!this.hud.inv.isOpen) this.hud.inv.open('trade', m.kind);
       return true;
     }
     // 動物と暮らす（35 章）：くら・乗る・手なずける・乳しぼり・毛刈り
@@ -1559,6 +1568,8 @@ export class Game {
     const aim = this.settings.control === 'crosshair' ? (this.breakBtn ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : null) : this.hold;
     if (aim && this.swing === 0) this.swing = 0.01; // 壊している間は腕を振り続ける
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
+    // 画面を開いている間は、長押しの操作をしない（NPC の画面が何度も開き直すのを防ぐ）
+    if (aim && this.hud.anyScreenOpen()) { this.cancelHold(); return; }
     if (aim && (this.tryShoot(aim.x, aim.y) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.renderer.hideTarget(); return; }
     // 敵を押さえて始めた長押しは、敵がいなくなってもブロックは壊さない
     if (this.hold?.attackOnly) { this.breaking = null; this.renderer.hideTarget(); return; }

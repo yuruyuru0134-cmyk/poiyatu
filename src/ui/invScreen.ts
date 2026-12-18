@@ -52,6 +52,7 @@ export class InvScreen {
     if (mode === 'enchant') this.target = this.game.selected;
     this.el.hidden = false;
     this.game.input.releaseAll();
+    this.game.cancelHold();
     this.refresh();
   }
 
