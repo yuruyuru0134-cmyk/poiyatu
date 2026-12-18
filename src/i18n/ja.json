@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.20（地図とバラす・捨てる）",
+  "app.subtitle": "試作版 v0.20.1（本当の時刻）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -162,5 +162,6 @@
   "map.title": "地図",
   "map.here": "自分の所へ",
   "map.pos": "いま X {x} ／ Z {z}（高さ {y}）",
-  "map.tip": "歩いた所のまわり15マスだけ描かれる。指でなぞって動かせる。北が上"
+  "map.tip": "歩いた所のまわり15マスだけ描かれる。指でなぞって動かせる。北が上",
+  "time.real": "いま {t}"
 }

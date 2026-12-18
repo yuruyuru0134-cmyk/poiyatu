@@ -467,3 +467,4 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 #inventory .iacts .btn.on { outline: 2px solid #fff; background: #2d6f8f; }
 #inventory .iacts .btn.warn.on { background: #8f3a2d; }
 #map .mp-tools .btn { min-width: 48px; width: auto; padding: 6px 14px; }
+#clock .real { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); opacity: 0.85; }

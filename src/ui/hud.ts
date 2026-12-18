@@ -213,7 +213,15 @@ export class Hud {
   /** 時計（17 の 1章） */
   renderClock(day: number, clock: string, night: boolean, rain = false) {
     const el = document.getElementById('clock')!;
-    el.textContent = `${rain ? '☂' : night ? '☾' : '☀'} ${t('time.day').replace('{n}', String(day))} ${clock}`;
+    // 本当の時刻（38 の 5章）：スマホの時計の時刻
+    const now = new Date();
+    const real = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+    el.innerHTML = '';
+    el.append(`${rain ? '☂' : night ? '☾' : '☀'} ${t('time.day').replace('{n}', String(day))} ${clock}`);
+    const r = document.createElement('span');
+    r.className = 'real';
+    r.textContent = t('time.real', { t: real });
+    el.append(r);
   }
 
   /** 大きい敵の体力ゲージ（17 の 4章）。name が null なら隠す */
