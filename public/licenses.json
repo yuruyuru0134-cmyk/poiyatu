@@ -1,9 +1,33 @@
 {
   "_note": "このゲームで使っている素材の出典とライセンス（CLAUDE.md のルール）。画像・テクスチャ・音・曲はすべてプログラムで作ったオリジナル。",
   "assets": [
-    { "file": "title/scenery.jpg", "source": "このゲームの画面を撮影（2026-12-16）", "license": "自作（依頼主の作品の一部）" },
-    { "file": "title/chase.mp4", "source": "このゲームの中でキャラと敵を動かして撮影（前半 2026-12-16、後半 2026-12-18）", "license": "自作（依頼主の作品の一部）" },
-    { "file": "title/chase-poster.jpg", "source": "上の動画の1コマ", "license": "自作（依頼主の作品の一部）" },
-    { "file": "icon-*.png, favicon-*.png, apple-touch-icon.png", "source": "プログラムで描いたアイコン（C案）", "license": "自作" }
+    {
+      "file": "title/scenery.jpg",
+      "source": "このゲームの画面を撮影（2026-12-16）",
+      "license": "自作（依頼主の作品の一部）"
+    },
+    {
+      "file": "title/chase.mp4",
+      "source": "このゲームの中でキャラと敵を動かして撮影（前半 2026-12-16、後半 2026-12-18）",
+      "license": "自作（依頼主の作品の一部）"
+    },
+    {
+      "file": "title/chase-poster.jpg",
+      "source": "上の動画の1コマ",
+      "license": "自作（依頼主の作品の一部）"
+    },
+    {
+      "file": "icon-*.png, favicon-*.png, apple-touch-icon.png",
+      "source": "プログラムで描いたアイコン（C案）",
+      "license": "自作"
+    }
+  ],
+  "homage": [
+    {
+      "what": "「クレリア」「ダームの塔」と、天空の都の下の巨大な穴（クレーター）",
+      "from": "ゲーム『イース』シリーズ（日本ファルコム）",
+      "how": "オマージュ（敬意をこめて名前と設定を借りた）。絵・地図・音・文章は使っていない。形はこの作品で描き直したもの",
+      "since": "2026-12-18"
+    }
   ]
 }
