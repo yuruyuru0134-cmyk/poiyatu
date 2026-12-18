@@ -1,0 +1,598 @@
+{
+ "_note": "BGM の場面ごとの作曲ルール（38 の 7章）。音はすべてその場で作るオリジナル。mode=和音に使う音階（半音）、mel=メロディに使う音、prog=和音の進み（mode の何番目の音から）、harmony=triad（3和音）/fifths（根音と5度だけ）",
+ "scenes": {
+  "title": {
+   "name": "はじまりの丘",
+   "root": 62,
+   "tempo": 76,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ],
+   "mel": [
+    0,
+    2,
+    4,
+    7,
+    9
+   ],
+   "prog": [
+    0,
+    4,
+    5,
+    3
+   ],
+   "harmony": "triad",
+   "lead": "piano",
+   "bass": "piano",
+   "pad": "pad",
+   "arp": null,
+   "perc": null,
+   "density": 0.6,
+   "gap": 0
+  },
+  "day": {
+   "name": "ひだまりの草原",
+   "root": 60,
+   "tempo": 64,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ],
+   "mel": [
+    0,
+    2,
+    4,
+    7,
+    9
+   ],
+   "prog": [
+    0,
+    3,
+    5,
+    4
+   ],
+   "harmony": "triad",
+   "lead": "piano",
+   "bass": "piano",
+   "pad": "pad",
+   "arp": null,
+   "perc": null,
+   "density": 0.45,
+   "gap": 1
+  },
+  "night": {
+   "name": "月と星の野",
+   "root": 57,
+   "tempo": 54,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "mel": [
+    0,
+    3,
+    5,
+    7,
+    10
+   ],
+   "prog": [
+    0,
+    5,
+    2,
+    6
+   ],
+   "harmony": "triad",
+   "lead": "piano",
+   "bass": "piano",
+   "pad": "pad",
+   "arp": null,
+   "perc": null,
+   "density": 0.35,
+   "gap": 1
+  },
+  "cave": {
+   "name": "しずくの洞窟",
+   "root": 45,
+   "tempo": 50,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "mel": [
+    0,
+    3,
+    5,
+    7,
+    8
+   ],
+   "prog": [
+    0,
+    5,
+    0,
+    6
+   ],
+   "harmony": "fifths",
+   "lead": "piano",
+   "bass": "drone",
+   "pad": null,
+   "arp": null,
+   "perc": "drip",
+   "density": 0.25,
+   "gap": 1
+  },
+  "water": {
+   "name": "みなもの下",
+   "root": 55,
+   "tempo": 52,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ],
+   "mel": [
+    0,
+    2,
+    3,
+    7,
+    9
+   ],
+   "prog": [
+    0,
+    3,
+    0,
+    6
+   ],
+   "harmony": "triad",
+   "lead": "harp",
+   "bass": "drone",
+   "pad": "pad",
+   "arp": null,
+   "perc": "bubble",
+   "density": 0.3,
+   "gap": 1
+  },
+  "creative": {
+   "name": "つくる日",
+   "root": 64,
+   "tempo": 72,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "mel": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "prog": [
+    0,
+    1,
+    4,
+    5
+   ],
+   "harmony": "triad",
+   "lead": "piano",
+   "bass": "piano",
+   "pad": "pad",
+   "arp": null,
+   "perc": null,
+   "density": 0.55,
+   "gap": 1
+  },
+  "ruin": {
+   "name": "岩戸のまえで",
+   "root": 62,
+   "tempo": 60,
+   "meter": 4,
+   "mode": [
+    0,
+    1,
+    5,
+    7,
+    8
+   ],
+   "mel": [
+    0,
+    1,
+    5,
+    7,
+    8
+   ],
+   "prog": [
+    0,
+    3,
+    0,
+    2
+   ],
+   "harmony": "fifths",
+   "lead": "koto",
+   "bass": "koto",
+   "pad": null,
+   "arp": null,
+   "perc": "taiko",
+   "density": 0.45,
+   "gap": 0,
+   "motif": "iwato"
+  },
+  "city": {
+   "name": "地底の海のほとり",
+   "root": 50,
+   "tempo": 58,
+   "meter": 3,
+   "mode": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+   ],
+   "mel": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+   ],
+   "prog": [
+    0,
+    1,
+    0,
+    5
+   ],
+   "harmony": "triad",
+   "lead": "celesta",
+   "bass": "drone",
+   "pad": "pad",
+   "arp": null,
+   "perc": "drip",
+   "density": 0.4,
+   "gap": 0,
+   "motif": "verne"
+  },
+  "mine": {
+   "name": "七つの小さなベッド",
+   "root": 67,
+   "tempo": 96,
+   "meter": 3,
+   "mode": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ],
+   "mel": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9
+   ],
+   "prog": [
+    0,
+    4,
+    0,
+    3
+   ],
+   "harmony": "triad",
+   "lead": "musicbox",
+   "bass": "pluck",
+   "pad": null,
+   "arp": null,
+   "perc": "anvil",
+   "density": 0.6,
+   "gap": 0,
+   "motif": "snowwhite"
+  },
+  "sea": {
+   "name": "しずんだ輪の都",
+   "root": 50,
+   "tempo": 50,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ],
+   "mel": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9
+   ],
+   "prog": [
+    0,
+    3,
+    0,
+    6
+   ],
+   "harmony": "triad",
+   "lead": "harp",
+   "bass": "drone",
+   "pad": "pad",
+   "arp": "harp",
+   "perc": "bubble",
+   "density": 0.3,
+   "gap": 0,
+   "motif": "atlantis"
+  },
+  "sky": {
+   "name": "雲の上の王国",
+   "root": 65,
+   "tempo": 84,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "mel": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "prog": [
+    0,
+    1,
+    4,
+    5
+   ],
+   "harmony": "triad",
+   "lead": "flute",
+   "bass": "piano",
+   "pad": "pad",
+   "arp": "harp",
+   "perc": null,
+   "density": 0.6,
+   "gap": 0,
+   "motif": "ys"
+  },
+  "tower": {
+   "name": "塔をのぼる",
+   "root": 50,
+   "tempo": 62,
+   "meter": 4,
+   "mode": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    11
+   ],
+   "mel": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    11
+   ],
+   "prog": [
+    0,
+    5,
+    3,
+    4
+   ],
+   "harmony": "triad",
+   "lead": "bell",
+   "bass": "organ",
+   "pad": "organ",
+   "arp": null,
+   "perc": "toll",
+   "density": 0.45,
+   "gap": 0,
+   "motif": "ys"
+  }
+ },
+ "_motifs": "site motifs: [mel の何番目（12ずつ上の音は +n）, 拍]。各場所の「しるし」になる短いフレーズ。どれもこのゲームのオリジナル",
+ "motifs": {
+  "iwato": [
+   [
+    4,
+    1
+   ],
+   [
+    3,
+    0.5
+   ],
+   [
+    2,
+    0.5
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    1.5
+   ],
+   [
+    1,
+    0.5
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "verne": [
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    3,
+    1
+   ]
+  ],
+  "snowwhite": [
+   [
+    4,
+    0.5
+   ],
+   [
+    4,
+    0.5
+   ],
+   [
+    5,
+    0.5
+   ],
+   [
+    4,
+    0.5
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    1,
+    1
+   ]
+  ],
+  "atlantis": [
+   [
+    0,
+    2
+   ],
+   [
+    3,
+    1
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    5,
+    3
+   ],
+   [
+    4,
+    1
+   ]
+  ],
+  "ys": [
+   [
+    0,
+    0.5
+   ],
+   [
+    1,
+    0.5
+   ],
+   [
+    2,
+    0.5
+   ],
+   [
+    4,
+    0.5
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    4,
+    1
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    5,
+    2
+   ]
+  ]
+ }
+}

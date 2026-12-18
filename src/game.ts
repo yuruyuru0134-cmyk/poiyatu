@@ -3,6 +3,8 @@ import { behindThreat } from './entity/warn';
 import * as THREE from 'three';
 import { B, CHUNK, HEIGHT, SEA, TPS } from './core/balance';
 import { WorldMap } from './gameplay/worldMap';
+import type { Bgm } from './audio/bgm';
+import { pickScene } from './audio/compose';
 import { buildMapPalette, type RGB } from './render/mapColors';
 import { disassemble, undoRecipeOf, undoYield } from './gameplay/crafting';
 import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/registry';
@@ -15,7 +17,7 @@ import { World } from './world/world';
 import type { Chunk } from './world/chunk';
 import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
-import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, storyNear, type Site } from './world/sites';
+import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, storyNear, towerNear, type Site } from './world/sites';
 import NPCS from './data/npcs.json';
 import { attackBonus, cookBonus, craftSave, digMul, growMul, isCooked, migrateSkills, newSkills, skillLevel, tameBonus, type SkillKey, type SkillXp } from './gameplay/skills';
 import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS } from './gameplay/learn';
@@ -73,6 +75,8 @@ export class Game {
   entities: Entities;
   input: TouchInput;
   sfx = new Sfx();
+  /** BGM（38 の 7章）。main.ts から渡す */
+  bgm: Bgm | null = null;
   hud: Hud;
   /** クリエイティブ（使い放題・ダメージなし）か（19 の 5章） */
   readonly creative: boolean;
@@ -801,6 +805,15 @@ export class Game {
   }
 
   /** 修理キットを使う：選んでいる道具を直す（敵が落とす・宝箱に入っている） */
+  /** 場所に合わせて BGM を変える（38 の 7章） */
+  private updateMusic() {
+    if (!this.bgm) return;
+    const p = this.player;
+    const site = towerNear(this.world.gen, p.x, p.y, p.z) ? 'tower' : siteAround(this.world.gen, p.x, p.y, p.z)?.kind ?? null;
+    this.bgm.play(pickScene({ creative: this.creative, site, y: p.y, inWater: p.inWater, night: isNight(this.time), sea: SEA }));
+    this.bgm.duck(this.paused || this.dead);
+  }
+
   /** 地図：まわりの円を描く（38 の 1章） */
   private revealMap() {
     const p = this.player;
@@ -1511,6 +1524,7 @@ export class Game {
       if (hot && !this.heldKey()?.startsWith('hihiirokane_')) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
     this.revealMap();
+    if (this.tickCount % B.bgm.checkEveryTicks === 0) this.updateMusic();
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count, extra) => {
       const left = this.give(key, count, extra);
       if (left < count) this.hud.toast(t('pickup', { name: item(key)?.name ?? key, count: count - left }));

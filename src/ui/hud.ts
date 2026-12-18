@@ -58,6 +58,7 @@ export class Hud {
   inv: InvScreen;
   zukan: ZukanScreen;
   map: MapScreen;
+  private bgmLabel: () => void = () => {};
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;
   private deathEl = document.getElementById('death')!;
@@ -99,6 +100,11 @@ export class Hud {
     qLabel();
     // 図鑑と学びの難しさ（32 の 5・8章）
     this.pauseEl.querySelector('[data-act="zukan"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.zukan.open(); });
+    const bgmBtn = this.pauseEl.querySelector<HTMLButtonElement>('[data-act="bgm"]')!;
+    const bgmLabel = () => { bgmBtn.textContent = t('bgm.label', { v: t('bgm.level.' + (this.game.bgm?.level ?? 2)) }); };
+    bgmLabel();
+    this.bgmLabel = bgmLabel;
+    bgmBtn.addEventListener('click', (e) => { e.stopPropagation(); this.game.bgm?.cycleLevel(); bgmLabel(); });
     this.pauseEl.querySelector('[data-act="map"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.map.open(); });
     const ln = this.pauseEl.querySelector('[data-act="learn"]') as HTMLButtonElement;
     const lnLabel = () => { ln.textContent = t('learn.label', { v: t('learn.' + learnLevel()) }); };
@@ -330,10 +336,12 @@ export class Hud {
   showDeath(cause: string) {
     (document.getElementById('death-cause') as HTMLElement).textContent = cause ? `原因：${cause}` : '';
     this.deathEl.hidden = false;
+    this.game.bgm?.duck(true);
   }
 
   hideDeath() {
     this.deathEl.hidden = true;
+    this.game.bgm?.duck(false);
   }
 
   setFps(fps: number) {
@@ -344,6 +352,8 @@ export class Hud {
     const g = this.game;
     g.paused = !g.paused;
     this.pauseEl.hidden = !g.paused;
+    g.bgm?.duck(g.paused);
+    this.bgmLabel();
     if (g.paused) { g.input.releaseAll(); void g.saveNow(); } // ポーズしたら保存（04 の 5章）
   }
 

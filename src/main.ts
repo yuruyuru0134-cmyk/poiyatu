@@ -3,6 +3,7 @@ import { t } from './core/i18n';
 import { Game } from './game';
 import { characterForWorld, confirmDialog, confirmDialogInfo } from './ui/charScreens';
 import { Sfx } from './audio/sfx';
+import { Bgm } from './audio/bgm';
 import { FORMAT_VERSION, decodeFile, newWorldId, versionCheck, type PlayerSave, type WorldInfo } from './save/saveData';
 import { askPersist, deleteWorld, listWorlds, loadWorld, saveWorld, store } from './save/store';
 import { initFullscreen } from './ui/fullscreen';
@@ -11,6 +12,11 @@ import { initFullscreen } from './ui/fullscreen';
 initFullscreen();
 
 const sfx = new Sfx();
+const bgm = new Bgm();
+(window as unknown as { __Bgm: typeof Bgm }).__Bgm = Bgm; // 確認・試聴用
+// タイトルの曲：画面に一度触れたら流す（02 の 14.5）
+const titleMusic = () => { sfx.start(); bgm.attach(sfx.ctx); sfx.resume(); if (!bgm.scene) bgm.play('title'); };
+document.addEventListener('pointerdown', titleMusic, { once: true });
 
 // 文言を入れる（data-t="キー"）
 document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t!); });
@@ -39,6 +45,9 @@ async function play(info: WorldInfo, saved: { player: PlayerSave | null; chunks:
   loading.hidden = false;
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, info, character, saved);
   game.sfx = sfx;
+  bgm.attach(sfx.ctx);
+  bgm.setSeed(String(info.seed));
+  game.bgm = bgm;
   sfx.resume();
   (window as unknown as { __poi: Game }).__poi = game;
   await game.load((p) => { bar.style.width = `${Math.round(p * 100)}%`; });

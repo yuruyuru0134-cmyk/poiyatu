@@ -1166,5 +1166,31 @@
     "throwSpeed": 4,
     "throwUp": 2.5,
     "pickupDelayTicks": 60
+  },
+  "bgm": {
+    "levels": [
+      0,
+      0.35,
+      0.65,
+      1
+    ],
+    "defaultLevel": 2,
+    "master": 0.45,
+    "songBars": [
+      40,
+      64
+    ],
+    "gapSec": [
+      25,
+      70
+    ],
+    "fadeSec": 2.5,
+    "duck": 0.35,
+    "checkEveryTicks": 20,
+    "towerDist": 12,
+    "caveBelowSea": 12,
+    "lookahead": 0.6,
+    "reverbSec": 2.6,
+    "reverbMix": 0.28
   }
 }

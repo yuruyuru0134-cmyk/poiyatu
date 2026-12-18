@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.21（解説のおとな版）",
+  "app.subtitle": "試作版 v0.22（場所ごとのBGM）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -166,5 +166,10 @@
   "time.real": "いま {t}",
   "tip.zukan": "図鑑に追加 ─ {cat}",
   "tip.level": "LEVEL UP",
-  "learn.adult": "おとな（高校生〜大人）"
+  "learn.adult": "おとな（高校生〜大人）",
+  "bgm.label": "BGM：{v}",
+  "bgm.level.0": "切",
+  "bgm.level.1": "小",
+  "bgm.level.2": "中",
+  "bgm.level.3": "大"
 }

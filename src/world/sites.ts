@@ -278,6 +278,14 @@ function stampCraterTower(t: SiteTerrain, c: Chunk, s: Site, sn: number) {
 }
 
 /** 近くの「おはなし」（37 の 4章）。図鑑の key を返す */
+/** BGM 用：ダームの塔のまわりか（38 の 7章） */
+export function towerNear(t: SiteTerrain, x: number, y: number, z: number): boolean {
+  const sk = sitesNear(t, 'sky', x, z, 1)[0];
+  if (!sk) return false;
+  const tp = towerPos(sk);
+  return Math.hypot(x - tp.x, z - tp.z) < B.bgm.towerDist && y < MO.towerTop + 6;
+}
+
 export function storyNear(t: SiteTerrain, x: number, y: number, z: number): string | null {
   const D = MO.storyDist, near = (a: number, b: number) => Math.hypot(x - a, z - b) < D;
   const r = sitesNear(t, 'ruin', x, z, 1)[0];

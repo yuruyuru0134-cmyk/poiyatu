@@ -1,7 +1,8 @@
 // 効果音（試作版：音のファイルを使わず、その場で音を作る）
 // スマホは画面に一度触れるまで音を鳴らせないので、「遊ぶ」を押したときに start() を呼ぶ
 export class Sfx {
-  private ctx: AudioContext | null = null;
+  /** BGM と共用（38 の 7章） */
+  ctx: AudioContext | null = null;
   private noise: AudioBuffer | null = null;
   private active = 0;
 
