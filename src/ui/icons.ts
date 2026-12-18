@@ -131,6 +131,7 @@ Object.assign(ICONS, {
   bone: ((px) => { for (let i = 0; i < 9; i++) px(4 + i, 11 - i, i % 4 ? '#eee6d2' : '#d8cfb6'); for (const [x, y] of [[3, 11], [4, 12], [3, 12], [12, 3], [12, 2], [13, 3]]) px(x, y, '#f7f2e4'); }) as Draw,
   bone_meal: ((px) => { for (let y = 8; y <= 12; y++) for (let x = 8 - (y - 7); x <= 8 + (y - 7); x++) px(x, y, (x * 3 + y) % 4 ? '#f2eee2' : '#d9d3c2'); }) as Draw,
   bone_club: ((px) => { for (let i = 0; i < 6; i++) px(3 + i, 13 - i, HANDLE); for (let i = 0; i < 7; i++) { px(8 + i, 8 - i, '#eee6d2'); px(9 + i, 8 - i, '#d8cfb6'); } px(14, 1, '#f7f2e4'); px(15, 2, '#f7f2e4'); }) as Draw,
+  ladder: ((px) => { for (let y = 1; y <= 14; y++) { px(4, y, '#6b4a2a'); px(5, y, '#8a6238'); px(10, y, '#6b4a2a'); px(11, y, '#8a6238'); if (y % 3 === 2) for (let x = 6; x <= 9; x++) px(x, y, '#9a7044'); } }) as Draw,
   wooden_door: ((px) => { for (let y = 1; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 || x === 11 || y === 1 || y === 14 ? '#5e3f22' : y >= 3 && y <= 5 && x >= 6 && x <= 9 ? '#bfe4f0' : x % 3 ? '#9a7044' : '#7a5633'); px(10, 8, '#d6d6dc'); }) as Draw,
   iron_boots: shape(['................', '................', '................', '...###....###...', '...#d#....#d#...', '...#d#....#d#...', '..##d#...##d#...', '..####...####...']),
 });

@@ -1192,5 +1192,9 @@
     "lookahead": 0.6,
     "reverbSec": 2.6,
     "reverbMix": 0.28
+  },
+  "ladder": {
+    "climbSpeed": 2.6,
+    "slideSpeed": 1.5
   }
 }

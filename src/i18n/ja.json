@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.22（場所ごとのBGM）",
+  "app.subtitle": "試作版 v0.23（はしご）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -171,5 +171,6 @@
   "bgm.level.0": "切",
   "bgm.level.1": "小",
   "bgm.level.2": "中",
-  "bgm.level.3": "大"
+  "bgm.level.3": "大",
+  "ladder.wall": "はしごは、かべにはりつけて置く"
 }

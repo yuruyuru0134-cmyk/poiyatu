@@ -1,6 +1,6 @@
 // プレイヤーの体と動き（当たり判定は 幅0.6×高さ1.8 の箱）
 import { B } from '../core/balance';
-import { isLiquid, isSolid } from '../core/registry';
+import { isClimbable, isLiquid, isSolid } from '../core/registry';
 import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
@@ -25,6 +25,8 @@ export class Player {
   pitch = 0; // 上下の向き
   onGround = false;
   inWater = false;
+  /** はしごにつかまっているか（39 の 3章） */
+  onLadder = false;
   /** 落ちている距離（16 の 2章。水に入ると 0） */
   fallDistance = 0;
   /** 着地したときの落下距離（読んだら 0 に戻す） */
@@ -70,6 +72,10 @@ export class Player {
   update(world: World, input: MoveInput, dt: number) {
     this.sneaking = input.sneak;
     this.inWater = isLiquid(world.get(Math.floor(this.x), Math.floor(this.y + 0.4), Math.floor(this.z)));
+    {
+      const bx = Math.floor(this.x), bz = Math.floor(this.z);
+      this.onLadder = !this.inWater && (isClimbable(world.get(bx, Math.floor(this.y + 0.1), bz)) || isClimbable(world.get(bx, Math.floor(this.y + 1.2), bz)));
+    }
     // 水流：流れる水の中では流れの向きに押される（15 の 4章）
     const [fx, fy, fz] = flowAt(world, Math.floor(this.x), Math.floor(this.y + 0.2), Math.floor(this.z));
     this.current = fx || fz || fy ? [fx, fy, fz] : null;
@@ -95,13 +101,21 @@ export class Player {
       if (this.current && this.current[1] < 0) this.vy = Math.max(-B.water.fallingPush, this.vy - B.water.fallingPush * 4 * dt); // 滝は下へ押す
     } else {
       this.vy -= P.gravity * dt;
-      if (input.jump && this.onGround) { this.vy = P.jumpVelocity * this.jumpMul; this.jumps++; }
+      if (input.jump && this.onGround && !this.onLadder) { this.vy = P.jumpVelocity * this.jumpMul; this.jumps++; }
       this.vy = Math.max(this.vy, -60);
       // 浮遊のブーツ：空中でジャンプを押している間はゆっくり上がり、落ちるのもゆっくり
       if (this.floatBoots) {
         if (input.jump && !this.onGround) this.vy = Math.max(this.vy, B.gear.floatRise);
         this.vy = Math.max(this.vy, -B.gear.floatFall);
       }
+    }
+
+    // はしご（39 の 3章）：ジャンプか前で上る、しゃがむと止まる、何もしないとゆっくり下りる
+    if (this.onLadder) {
+      if (input.jump || input.forward > 0.1) this.vy = B.ladder.climbSpeed;
+      else if (input.sneak) this.vy = 0;
+      else this.vy = Math.max(this.vy, -B.ladder.slideSpeed);
+      this.fallDistance = 0;
     }
 
     // 自動ジャンプ：進む先に1段の段差があり、その上に体が入る空きがあれば上る（10 の 5章）
@@ -120,7 +134,7 @@ export class Player {
     const ny = this.y + this.vy * dt;
     if (this.inWater || this.vy >= 0) this.fallDistance = 0;
     if (!this.collides(world, this.x, ny, this.z)) {
-      if (ny < this.y) this.fallDistance += this.y - ny;
+      if (ny < this.y && !this.onLadder) this.fallDistance += this.y - ny;
       this.y = ny;
       this.onGround = false;
     } else {

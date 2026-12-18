@@ -1676,5 +1676,101 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 6
+  },
+  {
+    "id": 79,
+    "key": "ladder_n",
+    "name": "はしご",
+    "textures": {
+      "all": "ladder"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.4,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "ladder",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "shape": "ladder_n",
+    "climb": true
+  },
+  {
+    "id": 80,
+    "key": "ladder_s",
+    "name": "はしご",
+    "textures": {
+      "all": "ladder"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.4,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "ladder",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "shape": "ladder_s",
+    "climb": true
+  },
+  {
+    "id": 81,
+    "key": "ladder_e",
+    "name": "はしご",
+    "textures": {
+      "all": "ladder"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.4,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "ladder",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "shape": "ladder_e",
+    "climb": true
+  },
+  {
+    "id": 82,
+    "key": "ladder_w",
+    "name": "はしご",
+    "textures": {
+      "all": "ladder"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.4,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "ladder",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "shape": "ladder_w",
+    "climb": true
   }
 ]

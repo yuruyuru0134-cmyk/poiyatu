@@ -20,7 +20,7 @@ export const TILE_NAMES = [
   'ruin_brick', 'mossy_ruin_brick', 'deep_brick', 'ancient_rock', 'hikari_ishi',
   'tin_ore', 'zinc_ore', 'quartz_ore', 'diamond_ore', 'mithril_ore', 'kureria_ore', 'orichalcum_ore', 'hihiirokane_ore',
   'sea_brick', 'sky_brick', 'cloud_stone', 'kureria_block',
-  'tower_brick', 'kinoko_stem', 'kinoko_cap',
+  'tower_brick', 'kinoko_stem', 'kinoko_cap', 'ladder',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -149,6 +149,7 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'bed_top': p.fill((x, y) => (y <= 4 && x >= 2 && x <= 13 ? vary(hex('#f4f0e4'), r, 0.04) : vary(hex((x + y * 3) % 5 ? '#e3c25a' : '#c9a23e'), r, 0.08))); break;
     case 'bed_side': p.fill((x, y) => (y < 7 ? null : y < 11 ? vary(hex('#e3c25a'), r, 0.08) : vary(hex(x === 0 || x === 15 ? '#5e3f22' : '#8d6639'), r, 0.06))); break;
     // 木のドア（23 の 2章）：縦の板、上に小さな窓、取っ手
+    case 'ladder': p.fill((x, y) => (x === 2 || x === 3 || x === 12 || x === 13 ? vary(hex(x === 2 || x === 12 ? '#6b4a2a' : '#8a6238'), r, 0.06) : x > 3 && x < 12 && (y % 4 === 1 || y % 4 === 2) ? vary(hex(y % 4 === 1 ? '#9a7044' : '#6b4a2a'), r, 0.05) : null)); break;
     case 'door': p.fill((x, y) => (x === 0 || x === 15 || y === 0 || y === 15 ? hex('#5e3f22') : y >= 2 && y <= 5 && x >= 4 && x <= 11 ? hex('#bfe4f0', 200) : x === 12 && (y === 9 || y === 10) ? hex('#d6d6dc') : vary(hex(x % 4 === 0 ? '#7a5633' : '#9a7044'), r, 0.06))); break;
     // 強化台（27 の 2章）：上は青晶石の模様、横は濃い木に紫の線
     case 'enhance_top': p.fill((x, y) => { const cx = Math.abs(x - 7.5), cy = Math.abs(y - 7.5); return cx + cy < 5 ? hex((x + y) % 3 ? '#48c8ff' : '#a8ecff') : x === 0 || y === 0 || x === 15 || y === 15 ? hex('#2a1f3d') : vary(hex('#4a3660'), r, 0.06); }); break;
@@ -255,7 +256,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // ①1ドットごとに少し明るさをゆらす（木目・石のざらつきが細かくなる）
 // ②ブロックの面の上と左のふちを少し明るく、下と右を少し暗くする（角が立って見える）
 // 絵の形は変えないので、ドットの雰囲気は残る
-const NO_BEVEL = new Set<string>(['water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
 function refine(src: ImageData, k: number): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = src.width * k;

@@ -148,7 +148,9 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
 }
 
 // 箱でない形の大きさ（16分の1マス単位）：[x0,y0,z0,x1,y1,z1]
-const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: [0, 0, 0, 16, 16, 3], door_z: [0, 0, 0, 3, 16, 16] } as const;
+const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: [0, 0, 0, 16, 16, 3], door_z: [0, 0, 0, 3, 16, 16],
+  // はしご（39 の 2章）：はりつくかべの側に うすい板。n＝北（-z）のかべ、s＝南、e＝東（+x）、w＝西
+  ladder_n: [0, 0, 0, 16, 16, 1.5], ladder_s: [0, 0, 14.5, 16, 16, 16], ladder_e: [14.5, 0, 0, 16, 16, 16], ladder_w: [0, 0, 0, 1.5, 16, 16] } as const;
 
 /** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
 function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof SHAPES }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {

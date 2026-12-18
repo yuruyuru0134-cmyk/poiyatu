@@ -29,7 +29,9 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed' | 'door_x' | 'door_z';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w';
+  /** はしご：上り下りできる（39 の 3章） */
+  climb?: boolean;
   /** ドア（23 の 2章）。open＝開いている、toggle＝タップで変わる先 */
   door?: { open: boolean; toggle: string };
 }
@@ -117,6 +119,11 @@ export function liquidHeight(id: number): number {
 export function isPickable(id: number): boolean {
   return isPlant(id) || !!byId[id]?.door;
 }
+/** はしごか（39 の 3章） */
+export function isClimbable(id: number): boolean {
+  return !!byId[id]?.climb;
+}
+
 export function isPlant(id: number): boolean {
   const b = byId[id];
   return !!b && (!!b.plant || b.crop !== undefined);

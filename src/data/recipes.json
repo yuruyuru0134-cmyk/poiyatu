@@ -1426,5 +1426,20 @@
       "count": 1
     },
     "tag": "pets"
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "S S",
+      "SSS",
+      "S S"
+    ],
+    "keys": {
+      "S": "stick"
+    },
+    "result": {
+      "item": "ladder",
+      "count": 3
+    }
   }
 ]

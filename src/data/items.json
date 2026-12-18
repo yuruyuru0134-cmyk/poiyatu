@@ -1020,5 +1020,10 @@
       "hunger": 9,
       "saturation": 8
     }
+  },
+  {
+    "key": "ladder",
+    "name": "はしご",
+    "maxStack": 64
   }
 ]

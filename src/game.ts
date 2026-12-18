@@ -3,6 +3,7 @@ import { behindThreat } from './entity/warn';
 import * as THREE from 'three';
 import { B, CHUNK, HEIGHT, SEA, TPS } from './core/balance';
 import { WorldMap } from './gameplay/worldMap';
+import { ladderPlacement } from './gameplay/ladder';
 import type { Bgm } from './audio/bgm';
 import { pickScene } from './audio/compose';
 import { buildMapPalette, type RGB } from './render/mapColors';
@@ -357,6 +358,16 @@ export class Game {
     if (py !== null) this.world.set(x, py, z, to);
     this.sfx.place();
   }
+  private placeLadder(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }) {
+    const spot = ladderPlacement((x, y, z) => isSolid(this.world.get(x, y, z)) && !block(this.world.get(x, y, z))?.door, hit, this.player.yaw);
+    if (!spot) { this.hud.toast(t('ladder.wall'), 1800); return; }
+    const cur = this.world.get(spot.x, spot.y, spot.z);
+    if (!(cur === AIR || isLiquid(cur) || isPlant(cur))) return;
+    this.world.set(spot.x, spot.y, spot.z, blockId(spot.key));
+    this.sfx.place();
+    this.useOne();
+  }
+
   private placeDoor(x: number, y: number, z: number) {
     const free = (yy: number) => { const id = this.world.get(x, yy, z); return id === AIR || isLiquid(id) || isPlant(id); };
     if (!free(y) || !free(y + 1) || !isSolid(this.world.get(x, y - 1, z))) { this.hud.toast(t('door.space'), 1800); return; }
@@ -703,6 +714,8 @@ export class Game {
     if (target?.door) { this.toggleDoor(hit.x, hit.y, hit.z); return; }
     // ドアを置く：2マスの空きと、下に固いブロックが要る
     if (def?.key === 'wooden_door') { this.placeDoor(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz); return; }
+    // はしごを置く（39 の 2章）：かべにはりつける
+    if (def?.key === 'ladder') { this.placeLadder(hit); return; }
     // わらのベッド（22 の 4章）：復活地点にする。夜なら眠って朝にする
     if (hit.id === BED) { this.sleep(hit.x, hit.y, hit.z); return; }
     // 作業台：3×3 が要る物も作れる画面（19 の 2章）
