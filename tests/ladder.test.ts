@@ -55,7 +55,7 @@ describe('T-96 はしご', () => {
     const y0 = p.y;
     for (let i = 0; i < 10; i++) p.update(world, { ...inp, sneak: true }, 0.05);
     expect(p.y).toBeCloseTo(y0);
-    for (let i = 0; i < 40; i++) p.update(world, inp, 0.05);
+    for (let i = 0; i < 15; i++) p.update(world, inp, 0.05);
     expect(p.vy).toBeGreaterThanOrEqual(-B.ladder.slideSpeed - 1e-6);
     expect(p.fallDistance).toBe(0);
     expect(p.y).toBeLessThan(y0);

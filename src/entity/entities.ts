@@ -8,17 +8,16 @@ import type { Renderer } from '../render/renderer';
 import type { World } from '../world/world';
 
 const D = B.drops;
-const LEAVES = blockId('leaves');
 
-/** 拾える範囲（40 の 1章）：体のまわりの箱。横は 1.3マス、足元の 1.0 下から頭の上（足元から 2.4）まで。
- *  前の「体の中心から 1.5マスの球」だと、2段の高さの上や1段下にある物が取れなかった */
+/** 拾える範囲（40 の 1章。本家と同じ）：体の当たり判定（幅0.6・高さ1.8）を横に1マス、上下に0.5マス広げた箱に、
+ *  落とし物（大きさ0.25）が少しでも入れば拾う。前の「体の中心から 1.5マスの球」だと、2段の上の物が取れなかった */
 export function inPickupBox(ix: number, iy: number, iz: number, px: number, py: number, pz: number): boolean {
   const P = D.pickupBox;
   return Math.abs(ix - px) < P.h && Math.abs(iz - pz) < P.h && iy > py - P.down && iy < py + P.up;
 }
 
-/** 落とし物が乗れるブロック（40 の 2章）：葉っぱはすりぬけて下へ落ちる（木の上に残って取れなくならないように） */
-const landable = (id: number) => isSolid(id) && id !== LEAVES;
+/** 落とし物が乗れるブロック（本家と同じく、葉の上にも乗る） */
+const landable = (id: number) => isSolid(id);
 
 export interface ItemEntity {
   key: string;

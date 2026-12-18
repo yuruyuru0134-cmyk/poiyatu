@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.23.2（落とし物の直し）",
+  "app.subtitle": "試作版 v0.23.3（本家に合わせる）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -157,7 +157,7 @@
   "inv.act.undo": "バラす",
   "inv.act.drop": "捨てる",
   "inv.tipUndo": "バラしたい物をタップ：作った時の材料に戻る（傷んだ道具は少なめ）",
-  "inv.tipDrop": "捨てたい物をタップ：その枠を全部、前に投げる（3秒は拾わない）",
+  "inv.tipDrop": "捨てたい物をタップ：その枠を全部、前に投げる（2秒は拾わない）",
   "pause.map": "地図",
   "map.title": "地図",
   "map.here": "自分の所へ",
