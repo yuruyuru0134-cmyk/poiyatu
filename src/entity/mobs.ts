@@ -1,5 +1,6 @@
 // 敵（16 体力・敵仕様書 3〜5章）。ゾンビ（殴る）とボムキノコ（膨らんで爆発）。見た目はすべてオリジナル
 import * as THREE from 'three';
+import { surfaceTexture } from '../render/surfaceTex';
 import { B } from '../core/balance';
 import { block, blockId, isLiquid, isSolid } from '../core/registry';
 import { SEA } from '../core/balance';
@@ -118,7 +119,7 @@ export interface MobEvents {
 }
 
 function box(w: number, h: number, d: number, color: number, mats: THREE.MeshLambertMaterial[]): THREE.Mesh {
-  const m = new THREE.MeshLambertMaterial({ color });
+  const m = new THREE.MeshLambertMaterial({ color, map: surfaceTexture() });
   mats.push(m);
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 }

@@ -252,11 +252,34 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
   return scale > 1 ? refine(img, scale) : cv;
 }
 
-// 細かい絵（28 の 2章）：16×16 の絵を 32×32 に広げてから、
-// ①1ドットごとに少し明るさをゆらす（木目・石のざらつきが細かくなる）
-// ②ブロックの面の上と左のふちを少し明るく、下と右を少し暗くする（角が立って見える）
-// 絵の形は変えないので、ドットの雰囲気は残る
+// 細かい絵（28 の 2章、42 の 1章）：16×16 の絵を「Scale2x」で 2倍ずつ広げる（k＝2 なら 32、4 なら 64）。
+// Scale2x はドットの形を見て、ななめのふちをなめらかにする広げ方（ぼかさないのでドットの感じは残る）。
+// そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
 const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+/** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
+const NO_SMOOTH = (name: string) => name.startsWith('crack');
+
+/** 1枚の絵（幅 w・高さ h、RGBA）を Scale2x で 2倍にする */
+export function scale2x(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(w * h * 16);
+  const W2 = w * 2;
+  const get = (x: number, y: number) => ((Math.min(h - 1, Math.max(0, y)) * w) + Math.min(w - 1, Math.max(0, x))) * 4;
+  const same = (a: number, b: number) => src[a] === src[b] && src[a + 1] === src[b + 1] && src[a + 2] === src[b + 2] && src[a + 3] === src[b + 3];
+  const put = (x: number, y: number, s: number) => { const o = (y * W2 + x) * 4; out[o] = src[s]; out[o + 1] = src[s + 1]; out[o + 2] = src[s + 2]; out[o + 3] = src[s + 3]; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const E = get(x, y), Bv = get(x, y - 1), D = get(x - 1, y), F = get(x + 1, y), H = get(x, y + 1);
+    let e0 = E, e1 = E, e2 = E, e3 = E;
+    if (!same(Bv, H) && !same(D, F)) {
+      if (same(D, Bv)) e0 = D;
+      if (same(Bv, F)) e1 = F;
+      if (same(D, H)) e2 = D;
+      if (same(H, F)) e3 = F;
+    }
+    put(x * 2, y * 2, e0); put(x * 2 + 1, y * 2, e1); put(x * 2, y * 2 + 1, e2); put(x * 2 + 1, y * 2 + 1, e3);
+  }
+  return out;
+}
+
 function refine(src: ImageData, k: number): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = src.width * k;
@@ -266,21 +289,39 @@ function refine(src: ImageData, k: number): HTMLCanvasElement {
   const T = TILE * k;
   TILE_NAMES.forEach((name, ti) => {
     const ox = (ti % COLS) * TILE, oy = Math.floor(ti / COLS) * TILE;
+    // 1タイルだけ切り出して広げる（となりのタイルの色がまざらないように）
+    let tile: Uint8ClampedArray = new Uint8ClampedArray(TILE * TILE * 4);
+    for (let y = 0; y < TILE; y++) tile.set(src.data.subarray(((oy + y) * src.width + ox) * 4, ((oy + y) * src.width + ox + TILE) * 4), y * TILE * 4);
+    let size = TILE;
+    while (size < T) {
+      if (NO_SMOOTH(name)) {
+        const big = new Uint8ClampedArray(size * size * 16);
+        for (let y = 0; y < size * 2; y++) for (let x = 0; x < size * 2; x++) big.set(tile.subarray(((y >> 1) * size + (x >> 1)) * 4, ((y >> 1) * size + (x >> 1)) * 4 + 4), (y * size * 2 + x) * 4);
+        tile = big;
+      } else tile = scale2x(tile, size, size);
+      size *= 2;
+    }
     const r = makeRng('fine:' + name);
     const crack = name.startsWith('crack');
     const bevel = !crack && !NO_BEVEL.has(name);
+    // 2段の大きさのざらつき：4ドットごとのゆらぎ＋1ドットごとのゆらぎ
+    const coarse: number[] = [];
+    const cs = Math.max(1, k);
+    for (let i = 0; i < (T / cs + 1) ** 2; i++) coarse.push(r() * 2 - 1);
+    const edge = Math.max(1, k >> 1);
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-      const si = ((oy + Math.floor(y / k)) * src.width + ox + Math.floor(x / k)) * 4;
+      const si = (y * T + x) * 4;
       const di = ((oy * k + y) * cv.width + ox * k + x) * 4;
-      const a = src.data[si + 3];
-      let f = crack || a === 0 ? 1 : 1 + (r() * 2 - 1) * 0.07;
+      const a = tile[si + 3];
+      let f = 1;
+      if (!crack && a !== 0) f += coarse[Math.floor(y / cs) * (T / cs + 1) + Math.floor(x / cs)] * 0.045 + (r() * 2 - 1) * 0.04;
       if (bevel && a === 255) {
-        if (x === 0 || y === 0) f *= 1.12;
-        else if (x === T - 1 || y === T - 1) f *= 0.86;
+        if (x < edge || y < edge) f *= 1.12;
+        else if (x >= T - edge || y >= T - edge) f *= 0.86;
       }
-      out.data[di] = Math.min(255, src.data[si] * f);
-      out.data[di + 1] = Math.min(255, src.data[si + 1] * f);
-      out.data[di + 2] = Math.min(255, src.data[si + 2] * f);
+      out.data[di] = Math.min(255, tile[si] * f);
+      out.data[di + 1] = Math.min(255, tile[si + 1] * f);
+      out.data[di + 2] = Math.min(255, tile[si + 2] * f);
       out.data[di + 3] = a;
     }
   });

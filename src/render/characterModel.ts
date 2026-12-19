@@ -1,5 +1,6 @@
 // キャラの3Dモデル（頭が大きめの2頭身半。すべてオリジナル）と、手に持つ物（14 の 2章・6章）
 import * as THREE from 'three';
+import { surfaceTexture } from './surfaceTex';
 import { PALETTE, type CharacterDef } from '../entity/character';
 import { block, blockId, item } from '../core/registry';
 import { toolIconCanvas } from '../ui/icons';
@@ -9,7 +10,7 @@ import type { Renderer } from './renderer';
 export const DIM = { head: 0.62, bodyW: 0.5, bodyH: 0.6, bodyD: 0.3, arm: 0.17, armH: 0.55, leg: 0.22, legH: 0.55 };
 
 function mat(color: string): THREE.MeshLambertMaterial {
-  return new THREE.MeshLambertMaterial({ color });
+  return new THREE.MeshLambertMaterial({ color, map: surfaceTexture() });
 }
 
 /** 顔（目・口・前髪）を 16×16 のドット絵で描く */

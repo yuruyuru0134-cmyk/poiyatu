@@ -34,6 +34,13 @@ export class Renderer {
   private crack: THREE.Mesh;
   private crackMats: THREE.MeshBasicMaterial[] = [];
   private outline: THREE.LineSegments;
+  private skyDome: THREE.Mesh;
+  private readonly skyUniforms = { uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color('#f08a4b') }, uSunDir: { value: new THREE.Vector3(1, 0, 0) }, uDusk: { value: 0 } };
+  private clouds = new THREE.Group();
+  private cloudMat: THREE.MeshBasicMaterial | null = null;
+  private cloudDrift = 0;
+  /** 水の動き（42 の 2〜3章） */
+  private readonly timeUniform = { value: 0 };
   pixelRatio: number;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -67,19 +74,46 @@ export class Renderer {
     this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0, depthWrite: false }));
     this.sky.add(this.sunMesh, this.moonMesh, this.stars);
     for (const o of [this.sunMesh, this.moonMesh, this.stars]) o.renderOrder = -1;
+    // 空のグラデーション（42 の 2章）：上は深い青、地平線は明るく、朝夕は太陽の側が赤く光る
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(330, 24, 14), new THREE.ShaderMaterial({
+      uniforms: this.skyUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+      vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uGlow; uniform vec3 uSunDir; uniform float uDusk;
+        varying vec3 vDir;
+        void main(){
+          float h = max(vDir.y, 0.0);
+          vec3 c = mix(uHorizon, uTop, pow(h, 0.55));
+          float s = max(dot(normalize(vDir), uSunDir), 0.0);
+          c = mix(c, uGlow, uDusk * pow(s, 6.0) * (1.0 - h) * 0.85);
+          c += vec3(1.0, 0.95, 0.8) * pow(s, 48.0) * 0.25 * (1.0 - uDusk * 0.5);
+          if (vDir.y < 0.0) c = uHorizon;
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    this.skyDome.renderOrder = -2;
+    this.sky.add(this.skyDome);
     this.scene.add(this.sky);
+    this.buildClouds();
 
     this.atlasCanvas = buildAtlasCanvas();
     this.atlas = new THREE.CanvasTexture(this.atlasCanvas);
     this.atlas.magFilter = THREE.NearestFilter; // ドットがぼけない設定
-    this.atlas.minFilter = THREE.NearestFilter;
-    this.atlas.generateMipmaps = false;
+    // 遠くのブロックがちらつかないように、小さく見える所は縮小した絵を使う（42 の 1章）。画質「低」は今までどおり
+    if (QUALITY.texScale > 1) {
+      this.atlas.minFilter = THREE.NearestMipmapLinearFilter;
+      this.atlas.generateMipmaps = true;
+    } else {
+      this.atlas.minFilter = THREE.NearestFilter;
+      this.atlas.generateMipmaps = false;
+    }
     this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.opaqueMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, alphaTest: 0.5 });
     this.itemMat = new THREE.MeshBasicMaterial({ map: this.atlas, alphaTest: 0.5 });
     this.glowMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, alphaTest: 0.5 });
     this.waterMat = new THREE.MeshBasicMaterial({ map: this.atlas, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
     for (const m of [this.opaqueMat, this.waterMat]) this.addLighting(m);
+    this.addWaterLook(this.waterMat);
 
     // 壊している途中のひび（10段階）
     for (let s = 0; s < 10; s++) {
@@ -121,6 +155,100 @@ export class Renderer {
     };
   }
 
+  /** 水面（42 の 2〜3章）：さざ波で明るさがゆれる。流れる水と川は、流れの向きに光のすじが動く。
+   *  滝は下へすじが落ちる。ななめから見るほど空の色がうつる */
+  private readonly waterSky = new THREE.Color('#8cc4ff');
+  private addWaterLook(m: THREE.MeshBasicMaterial) {
+    const base = m.onBeforeCompile;
+    const W = B.waterLook;
+    m.onBeforeCompile = (sh, r) => {
+      base.call(m, sh, r);
+      sh.uniforms.uTime = this.timeUniform;
+      sh.uniforms.uSky = { value: this.waterSky };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 flow;\nvarying vec3 vFlow;\nvarying vec3 vWPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = flow;\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uSky;\nvarying vec3 vFlow;\nvarying vec3 vWPos;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec2 p = vWPos.xz;
+          float t = uTime;
+          float shine = 0.0;
+          if (vFlow.y > 0.5) {
+            // 滝：下へ落ちるすじ
+            float a = sin((vWPos.y + t * ${W.fallSpeed.toFixed(2)}) * 2.6 + (vWPos.x + vWPos.z) * 3.1);
+            shine = smoothstep(0.55, 1.0, a) * ${W.streak.toFixed(3)} * 1.3;
+          } else if (dot(vFlow.xz, vFlow.xz) > 0.01) {
+            vec2 f = normalize(vFlow.xz);
+            float sp = length(vFlow.xz);
+            float along = dot(p, f), across = dot(p, vec2(-f.y, f.x));
+            float band = sin(across * 2.3 + sin(along * 0.6) * 1.7) * 0.5 + 0.5;
+            float move = sin((along - t * ${W.flowSpeed.toFixed(2)} * sp) * 2.1 + across * 0.9);
+            shine = smoothstep(0.6, 1.0, move * band) * ${W.streak.toFixed(3)} * sp;
+          }
+          float rip = sin(p.x * 1.7 + t * 0.9) * sin(p.y * 1.3 - t * 0.7) + sin((p.x + p.y) * 0.9 + t * 1.3) * 0.5;
+          diffuseColor.rgb *= 1.0 + rip * ${W.ripple.toFixed(3)};
+          vec3 v = normalize(cameraPosition - vWPos);
+          float fres = pow(1.0 - clamp(abs(v.y), 0.0, 1.0), 3.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uSky * 0.9, fres * ${W.fresnel.toFixed(3)});
+          diffuseColor.a = mix(diffuseColor.a, 1.0, fres * 0.5);
+          diffuseColor.rgb += vec3(shine);`);
+    };
+  }
+
+  /** 雲（42 の 2章）：空の高い所に、平たい箱の雲をならべる。ゆっくり東へ流れる */
+  private buildClouds() {
+    const S = B.sky;
+    const r = makeRng('clouds');
+    const N = S.cloudTile / S.cloudCell;
+    // なめらかな「雲がある所」：まばらな点を少しぼかして決める
+    const seed: number[] = [];
+    for (let i = 0; i < N * N; i++) seed.push(r());
+    const at = (i: number, j: number) => seed[((j + N) % N) * N + ((i + N) % N)];
+    const on = (i: number, j: number) => (at(i, j) * 2 + at(i + 1, j) + at(i - 1, j) + at(i, j + 1) + at(i, j - 1)) / 6 < S.cloudCover;
+    const pos: number[] = [], col: number[] = [], idx: number[] = [];
+    const quad = (a: number[], b: number[], c: number[], d: number[], shade: number) => {
+      const o = pos.length / 3;
+      pos.push(...a, ...b, ...c, ...d);
+      for (let k = 0; k < 4; k++) col.push(shade, shade, shade);
+      idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    };
+    const c = S.cloudCell, H = S.cloudThick;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      if (!on(i, j)) continue;
+      const x0 = i * c, x1 = x0 + c, z0 = j * c, z1 = z0 + c;
+      quad([x0, H, z0], [x0, H, z1], [x1, H, z1], [x1, H, z0], 1.0);
+      quad([x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], 0.72);
+      if (!on(i - 1, j)) quad([x0, 0, z0], [x0, 0, z1], [x0, H, z1], [x0, H, z0], 0.86);
+      if (!on(i + 1, j)) quad([x1, 0, z1], [x1, 0, z0], [x1, H, z0], [x1, H, z1], 0.86);
+      if (!on(i, j - 1)) quad([x1, 0, z0], [x0, 0, z0], [x0, H, z0], [x1, H, z0], 0.8);
+      if (!on(i, j + 1)) quad([x0, 0, z1], [x1, 0, z1], [x1, H, z1], [x0, H, z1], 0.8);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    this.cloudMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: S.cloudOpacity, fog: false, depthWrite: false, side: THREE.DoubleSide });
+    // 遠くの雲は空にとけるように消す
+    this.cloudMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDist;').replace('#include <project_vertex>', '#include <project_vertex>\nvDist = length(mvPosition.xyz);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDist;').replace('#include <opaque_fragment>', `diffuseColor.a *= 1.0 - smoothstep(${S.cloudFadeNear.toFixed(1)}, ${S.cloudFadeFar.toFixed(1)}, vDist);\n#include <opaque_fragment>`);
+    };
+    for (let k = 0; k < 9; k++) { const m = new THREE.Mesh(g, this.cloudMat); m.renderOrder = 2; m.frustumCulled = false; this.clouds.add(m); }
+    this.scene.add(this.clouds);
+  }
+
+  private moveClouds(dt: number) {
+    if (!this.clouds.children.length) return;
+    const S = B.sky;
+    this.cloudDrift = (this.cloudDrift + dt * S.cloudSpeed) % S.cloudTile;
+    const T = S.cloudTile, c = this.camera.position;
+    const bx = Math.floor((c.x - this.cloudDrift) / T) * T + this.cloudDrift, bz = Math.floor(c.z / T) * T;
+    let k = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) this.clouds.children[k++].position.set(bx + i * T, S.cloudY, bz + j * T);
+  }
+
   /** 1枚のタイルを6面に貼った箱（ひび・落とし物・着火した爆弾に使う） */
   boxWithUV(size: number, uv: [number, number, number, number] | [number, number, number, number][]): THREE.BufferGeometry {
     const g = new THREE.BoxGeometry(size, size, size);
@@ -152,6 +280,7 @@ export class Renderer {
   /** 水の中（34 の 1章）：青い霧で遠くをかすませ、深いほど暗くする。depth＝海面からの深さ（水の外なら null） */
   setUnderwater(depth: number | null) {
     const fog = this.scene.fog as THREE.Fog;
+    this.skyDome.visible = this.clouds.visible = depth === null;
     if (depth === null) { fog.near = CHUNK * (QUALITY.renderDistance - 1.5); fog.far = CHUNK * (QUALITY.renderDistance + 0.2); return; }
     const W = B.underwater;
     const k = Math.min(1, depth / W.darkDepth);
@@ -172,6 +301,15 @@ export class Renderer {
     this.sunMesh.visible = this.moonMesh.visible = rain < 0.6;
     (this.scene.background as THREE.Color).copy(sky);
     (this.scene.fog as THREE.Fog).color.copy(sky);
+    this.skyUniforms.uHorizon.value.copy(sky);
+    this.skyUniforms.uTop.value.copy(sky).multiplyScalar(B.sky.zenithMul).lerp(new THREE.Color('#1d4fa8').multiplyScalar(Math.max(0.1, light)), 0.35 * (1 - rain));
+    this.skyUniforms.uDusk.value = dusk * (1 - rain);
+    this.skyUniforms.uSunDir.value.set(Math.cos(sunAngle), Math.sin(sunAngle), 0.15).normalize();
+    this.waterSky.copy(sky);
+    if (this.cloudMat) {
+      this.cloudMat.color.setScalar(Math.max(0.18, light)).lerp(new THREE.Color('#ffb48a'), dusk * 0.35);
+      this.cloudMat.color.lerp(new THREE.Color('#8a9099'), rain * 0.6);
+    }
     this.itemMat.color.setScalar(light);
     this.dayUniform.value = light;
     this.hemi.intensity = 2.0 * light;
@@ -278,6 +416,7 @@ export class Renderer {
     g.setAttribute('uv', new THREE.BufferAttribute(data.uvs, 2));
     g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
     g.setAttribute('light', new THREE.BufferAttribute(data.light, 2));
+    if (data.flow) g.setAttribute('flow', new THREE.BufferAttribute(data.flow, 3));
     g.setIndex(new THREE.BufferAttribute(data.indices, 1));
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat);
@@ -317,7 +456,13 @@ export class Renderer {
     this.crack.visible = false;
   }
 
+  private lastT = performance.now();
   render() {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this.lastT) / 1000);
+    this.lastT = now;
+    this.timeUniform.value = (this.timeUniform.value + dt) % 3600;
+    this.moveClouds(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }

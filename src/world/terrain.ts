@@ -94,6 +94,22 @@ export class TerrainGenerator {
     return Math.max(2, Math.min(HEIGHT - 20, Math.floor(h)));
   }
 
+  /** 川の水の見た目の流れの向き（42 の 3章）。川の帯（ノイズが 0 に近い所）の中なら、帯にそった向き。
+   *  川の水は水源なので本当には流れない（本家と同じ）。見た目だけに使う */
+  riverFlow(x: number, z: number): [number, number] | null {
+    const R = B.water.river;
+    const s = R.scale;
+    const v = this.rNoise(x / s, z / s);
+    if (Math.abs(q(v)) >= R.bank) return null;
+    const e = 0.5;
+    const gx = this.rNoise((x + e) / s, z / s) - this.rNoise((x - e) / s, z / s);
+    const gz = this.rNoise(x / s, (z + e) / s) - this.rNoise(x / s, (z - e) / s);
+    const len = Math.hypot(gx, gz);
+    if (len < 1e-9) return null;
+    // 帯（等高線）にそった向き＝こう配に直角。どちら向きかはノイズの形で決まる（場所ごとにそろう）
+    return [-gz / len, gx / len];
+  }
+
   biomeAt(x: number, z: number, h: number): Biome {
     if (h < SEA - 1) return 'ocean';
     if (h <= SEA + 1) return 'beach';

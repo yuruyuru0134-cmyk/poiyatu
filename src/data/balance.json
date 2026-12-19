@@ -855,13 +855,13 @@
       "maxPixelRatio": 1.0
     },
     "mid": {
-      "texScale": 2,
+      "texScale": 4,
       "smooth": true,
       "renderDistance": 4,
       "maxPixelRatio": 1.5
     },
     "high": {
-      "texScale": 2,
+      "texScale": 4,
       "smooth": true,
       "renderDistance": 6,
       "maxPixelRatio": 2.0
@@ -1200,5 +1200,26 @@
   "ladder": {
     "climbSpeed": 2.35,
     "slideSpeed": 3.0
+  },
+  "sky": {
+    "_note": "42 の 2章。空のグラデーション・雲",
+    "zenithMul": 0.72,
+    "cloudY": 118,
+    "cloudThick": 3,
+    "cloudCell": 8,
+    "cloudTile": 256,
+    "cloudCover": 0.42,
+    "cloudSpeed": 1.2,
+    "cloudOpacity": 0.82,
+    "cloudFadeNear": 120,
+    "cloudFadeFar": 240
+  },
+  "waterLook": {
+    "_note": "42 の 2〜3章。水面のゆらぎ・光り・流れの模様",
+    "ripple": 0.07,
+    "streak": 0.13,
+    "flowSpeed": 1.8,
+    "fallSpeed": 4.0,
+    "fresnel": 0.35
   }
 }

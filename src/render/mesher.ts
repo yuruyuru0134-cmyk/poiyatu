@@ -13,6 +13,8 @@ export interface MeshData {
   colors: Float32Array;
   /** 明るさ（空, ブロック）を 0〜1 で。22 の 1章 */
   light: Float32Array;
+  /** 水の見た目の流れ（x, 下向き, z）。水のメッシュだけ（42 の 3章） */
+  flow?: Float32Array;
   indices: Uint32Array;
 }
 
@@ -84,6 +86,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
         // 水面の高さ（15 の 2章）。上も水なら上までつなげる
         const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : 1;
+        const flow = isWater ? waterFlow(world, at, id, x, y, z, cx * CHUNK + x, cz * CHUNK + z) : null;
         for (const f of FACES) {
           const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
           const nid = at(nx, ny, nz);
@@ -138,6 +141,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
             const l = f.shade * (0.55 + 0.15 * ao);
             buf.col.push(l, l, l);
             buf.lt.push(vls / 15, vlb / 15);
+            // 横に流れるすじは水面（上の面）だけ。滝のすじは横の面にも
+            if (flow) { const top = f.n[1] === 1; buf.fl.push(top ? flow[0] : 0, flow[1] > 0.5 && !top ? 1 : 0, top ? flow[2] : 0); }
           }
           // 影の向きで四角の分け方を変えると、すじが出にくい
           if (aos[0] + aos[2] > aos[1] + aos[3]) buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -145,6 +150,25 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         }
       }
   return { opaque: finish(out.opaque), water: finish(out.water), glow: finish(out.glow) };
+}
+
+const FALLING_ID = (() => { try { return allBlocks().find((b) => b.key === 'falling_water')?.id ?? -1; } catch { return -1; } })();
+
+/** 水の見た目の流れ（42 の 3章）。流れる水：となりの低い水の方へ。落ちる水：下向き。川の水源：川の帯にそった向きを弱めに */
+function waterFlow(world: World, at: (x: number, y: number, z: number) => number, id: number, x: number, y: number, z: number, wx: number, wz: number): [number, number, number] {
+  if (id === FALLING_ID) return [0, 1, 0];
+  const h = liquidHeight(id);
+  let fx = 0, fz = 0;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const n = at(x + dx, y, z + dz);
+    if (isLiquid(n)) { const d = h - (n === FALLING_ID ? 0 : liquidHeight(n)); fx += dx * d; fz += dz * d; }
+    else if (n === AIR && at(x + dx, y - 1, z + dz) === AIR) { fx += dx; fz += dz; }
+  }
+  const len = Math.hypot(fx, fz);
+  if (len > 0.01) return [fx / len, 0, fz / len];
+  if (isLiquid(at(x, y + 1, z))) return [0, 0, 0];
+  const r = world.gen.riverFlow(wx, wz);
+  return r ? [r[0] * 0.55, 0, r[1] * 0.55] : [0, 0, 0];
 }
 
 // 箱でない形の大きさ（16分の1マス単位）：[x0,y0,z0,x1,y1,z1]
@@ -174,7 +198,7 @@ function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof S
 }
 
 function newBuf() {
-  return { pos: [] as number[], uv: [] as number[], col: [] as number[], lt: [] as number[], idx: [] as number[] };
+  return { pos: [] as number[], uv: [] as number[], col: [] as number[], lt: [] as number[], idx: [] as number[], fl: [] as number[] };
 }
 function finish(b: ReturnType<typeof newBuf>): MeshData {
   return {
@@ -183,5 +207,6 @@ function finish(b: ReturnType<typeof newBuf>): MeshData {
     colors: new Float32Array(b.col),
     light: new Float32Array(b.lt),
     indices: new Uint32Array(b.idx),
+    ...(b.fl.length ? { flow: new Float32Array(b.fl) } : {}),
   };
 }
