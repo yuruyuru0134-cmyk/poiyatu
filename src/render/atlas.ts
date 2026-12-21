@@ -108,9 +108,9 @@ function stones(r: Rand, count: number) {
     return { id, d1, d2, dy };
   };
 }
-const GRASS = ['#3f7f27', '#4a8f2c', '#57a133', '#64b23c', '#74c148', '#8bd25a'];
-const DIRT = ['#563823', '#64432a', '#714d31', '#7e5837', '#8b6340'];
-const STONE = ['#73747a', '#7e7f84', '#88898e', '#929398', '#9c9da2'];
+const GRASS = ['#55a034', '#5aa737', '#60ad3a', '#66b33e', '#6dba43', '#7cc64e'];
+const DIRT = ['#6a472c', '#704b2f', '#765032', '#7c5535', '#835a38'];
+const STONE = ['#808186', '#85868b', '#8a8b90', '#8f9095', '#95969b'];
 
 function paint(name: string, p: Painter, r: Rand) {
   const noisy = (base: string, amt: number) => p.fill(() => vary(hex(base), r, amt));
@@ -118,15 +118,15 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'dirt': {
       // 土：かたまりのある色むら＋小石（上が明るく、下に影）
       const a = tileNoise(r, 4), b = tileNoise(r, 2);
-      p.fill((x, y) => pal(DIRT, a(x, y) * 0.6 + b(x, y) * 0.4 + (r() - 0.5) * 0.18));
-      for (let i = 0; i < 6; i++) { const cx = Math.floor(r() * 15), cy = Math.floor(r() * 14); p.px(cx, cy, hex('#a07c58')); p.px(cx + 1, cy, hex('#8f6c4a')); p.px(cx, cy + 1, hex('#4a301d')); p.px(cx + 1, cy + 1, hex('#4a301d')); }
+      p.fill((x, y) => pal(DIRT, a(x, y) * 0.7 + b(x, y) * 0.3 + (r() - 0.5) * 0.06));
+      for (let i = 0; i < 3; i++) { const cx = Math.floor(r() * 15), cy = Math.floor(r() * 14); p.px(cx, cy, hex('#94714f')); p.px(cx + 1, cy, hex('#8c6a49')); p.px(cx, cy + 1, hex('#5f3f27')); p.px(cx + 1, cy + 1, hex('#5f3f27')); }
       break;
     }
     case 'grass_top': {
       // 草の上：かたまりの色むら＋短い草の葉（上が明るく下が暗い2ドット）
       const a = tileNoise(r, 4), b = tileNoise(r, 2);
-      p.fill((x, y) => pal(GRASS, 0.15 + (a(x, y) * 0.55 + b(x, y) * 0.45) * 0.7 + (r() - 0.5) * 0.14));
-      for (let i = 0; i < 22; i++) { const cx = Math.floor(r() * 16), cy = Math.floor(r() * 15); p.px(cx, cy, hex(r() < 0.5 ? '#9be06a' : '#86d058')); p.px(cx, cy + 1, hex('#3f7f27')); }
+      p.fill((x, y) => pal(GRASS, (a(x, y) * 0.7 + b(x, y) * 0.3) + (r() - 0.5) * 0.06));
+      for (let i = 0; i < 8; i++) { const cx = Math.floor(r() * 16), cy = Math.floor(r() * 15); p.px(cx, cy, hex('#86cc56')); p.px(cx, cy + 1, hex('#4f9630')); }
       break;
     }
     case 'grass_side': {
@@ -137,17 +137,17 @@ function paint(name: string, p: Painter, r: Rand) {
         let d = 2 + Math.floor(e(x, 0) * 3);
         if (r() < 0.25) d += 1 + Math.floor(r() * 2);
         for (let y = 0; y < d; y++) p.px(x, y, y === 0 ? pal(GRASS, 0.75 + r() * 0.25) : pal(GRASS, 0.25 + r() * 0.45));
-        p.px(x, d, shade(pal(DIRT, 0.2), 0.85));
+        p.px(x, d, shade(pal(DIRT, 0.2), 0.93));
       }
       break;
     }
     case 'stone': {
       // 石：大きなむら＋細かいむら＋ひび2本
       const a = tileNoise(r, 8), b = tileNoise(r, 2);
-      p.fill((x, y) => pal(STONE, a(x, y) * 0.5 + b(x, y) * 0.5 + (r() - 0.5) * 0.12));
+      p.fill((x, y) => pal(STONE, a(x, y) * 0.7 + b(x, y) * 0.3 + (r() - 0.5) * 0.05));
       for (let k = 0; k < 2; k++) {
         let x = Math.floor(r() * 16), y = Math.floor(r() * 16);
-        for (let i = 0; i < 5 + Math.floor(r() * 3); i++) { p.px(x, y, hex('#606166')); p.px(x, y - 1, hex('#a6a7ac')); x += r() < 0.6 ? 1 : 0; y += r() < 0.5 ? 1 : -1; x = (x + 16) % 16; y = Math.max(1, Math.min(15, y)); }
+        for (let i = 0; i < 5 + Math.floor(r() * 3); i++) { p.px(x, y, hex('#727378')); p.px(x, y - 1, hex('#9a9ba0')); x += r() < 0.6 ? 1 : 0; y += r() < 0.5 ? 1 : -1; x = (x + 16) % 16; y = Math.max(1, Math.min(15, y)); }
       }
       break;
     }
@@ -436,10 +436,11 @@ function refine(src: ImageData, k: number): HTMLCanvasElement {
       const di = ((oy * k + y) * cv.width + ox * k + x) * 4;
       const a = tile[si + 3];
       let f = 1;
-      if (!crack && a !== 0) f += coarse[Math.floor(y / cs) * (T / cs + 1) + Math.floor(x / cs)] * 0.045 + (r() * 2 - 1) * 0.04;
+      // 細かいざらつきは「汚れ」に見えるので、ごく弱く（45 の 1章）
+      if (!crack && a !== 0) f += coarse[Math.floor(y / cs) * (T / cs + 1) + Math.floor(x / cs)] * 0.012;
       if (bevel && a === 255) {
-        if (x < edge || y < edge) f *= 1.12;
-        else if (x >= T - edge || y >= T - edge) f *= 0.86;
+        if (x < edge || y < edge) f *= 1.05;
+        else if (x >= T - edge || y >= T - edge) f *= 0.94;
       }
       out.data[di] = Math.min(255, tile[si] * f);
       out.data[di + 1] = Math.min(255, tile[si + 1] * f);
