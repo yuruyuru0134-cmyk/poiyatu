@@ -18,6 +18,7 @@ describe('体力（16 の 2章）', () => {
   });
   it('無敵時間の間は重ねてダメージを受けない', () => {
     const h = new Health();
+    h.saturation = 0; h.food = 19; // 自然回復を遅いほうに（43 の 1章）
     expect(h.damage(3, 'x')).toBe(true);
     expect(h.damage(3, 'x')).toBe(false);
     for (let i = 0; i < 10; i++) h.tick(false);
@@ -26,6 +27,7 @@ describe('体力（16 の 2章）', () => {
   });
   it('T-38：水中 15秒で酸素が尽き、その後 1秒に 2 減る', () => {
     const h = new Health();
+    h.saturation = 0; h.food = 17; // 自然回復させない
     for (let i = 0; i < 300; i++) h.tick(true);
     expect(h.air).toBe(0);
     expect(h.hp).toBe(20);
@@ -34,12 +36,14 @@ describe('体力（16 の 2章）', () => {
     for (let i = 0; i < 20; i++) h.tick(true);
     expect(h.hp).toBe(16);
   });
-  it('4秒ごとに 1 回復し、20 で止まる', () => {
+  it('満腹度18〜19 なら 4秒ごとに 1 回復し、20 で止まる', () => {
     const h = new Health();
+    h.saturation = 0; h.food = 19;
     h.damage(5, 'x');
-    for (let i = 0; i < 80 * 3; i++) h.tick(false);
-    expect(h.hp).toBe(18);
-    for (let i = 0; i < 80 * 10; i++) h.tick(false);
+    for (let i = 0; i < 80 * 2; i++) h.tick(false);
+    expect(h.hp).toBe(17);
+    // 1回ごとに疲れ 6 → 満腹度が減る（本家と同じ）。満腹度を戻せば 20 まで治って止まる
+    for (let i = 0; i < 80 * 10; i++) { h.food = 19; h.tick(false); }
     expect(h.hp).toBe(20);
   });
   it('T-39：体力 0 で dead、reset で 20 に戻る', () => {

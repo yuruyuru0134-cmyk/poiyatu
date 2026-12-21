@@ -1,6 +1,6 @@
 // メッシュ作成：ブロックの並び → 3D の形（04 技術設計書 3.2）
 // ・隣にブロックがある面は描かない ・角に影（アンビエントオクルージョン）をつける
-import { CHUNK, HEIGHT } from '../core/balance';
+import { B, CHUNK, HEIGHT } from '../core/balance';
 import { AIR, allBlocks, block, isLiquid, liquidHeight } from '../core/registry';
 import { tileIndex, tileUV } from './atlas';
 import type { World } from '../world/world';
@@ -113,7 +113,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
             // 角の影：その角に接する3つのマスを調べる
             let ao = 3;
             let vls = ls, vlb = lb;
-            if (!def.transparent) {
+            // 葉っぱも角の影をつける（本家と同じ。43 の 4章）
+            if (!def.transparent || def.solid) {
               const a = f.n.map((v, i) => (v !== 0 ? 0 : c[i] === 1 ? 1 : -1));
               const ax = [0, 1, 2].filter((i) => f.n[i] === 0);
               const s1 = [nx, ny, nz];
@@ -138,7 +139,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
               }
             }
             aos.push(ao);
-            const l = f.shade * (0.55 + 0.15 * ao);
+            // 角の影の濃さ（43 の 4章）：すみほど暗く、地形をやわらかく見せる
+            const l = f.shade * B.graphics.aoLevels[ao];
             buf.col.push(l, l, l);
             buf.lt.push(vls / 15, vlb / 15);
             // 横に流れるすじは水面（上の面）だけ。滝のすじは横の面にも

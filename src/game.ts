@@ -417,11 +417,27 @@ export class Game {
   eat(key: string) {
     const f = item(key)?.food;
     if (!f) return;
-    if (this.creative || this.health.food >= 20) { this.hud.toast(t('food.full'), 1600); return; }
+    if (this.creative || (this.health.food >= 20 && !f.always)) { this.hud.toast(t('food.full'), 1600); return; }
     this.health.eat(f.hunger + (isCooked(key) ? cookBonus(this.skillLv('cook')) : 0), f.saturation); // 料理レベル（36 の 1章）
+    // 金のリンゴの効き目（43 の 2章）
+    if (f.regen) this.health.addRegen(f.regen[0], f.regen[1]);
+    if (f.absorb) this.health.addAbsorb(f.absorb[0], f.absorb[1]);
     this.useOne();
     this.sfx.place();
     this.hud.toast(`${item(key)!.name}を食べた`, 1000);
+    this.hud.renderStatus();
+  }
+
+  /** 回復薬を飲む（43 の 3章）。すぐ体力が 4 もどり、ガラスびんが残る */
+  drink(key: string) {
+    const pt = item(key)?.potion;
+    if (!pt || this.creative) return;
+    if (this.health.hp >= this.health.maxHp) { this.hud.toast(t('potion.full'), 1400); return; }
+    this.health.heal(pt.heal);
+    this.useOne();
+    if (pt.leaves) { const left = this.give(pt.leaves, 1); if (left > 0) this.entities.dropItem(pt.leaves, left, this.player.x, this.player.y + 1, this.player.z); }
+    this.sfx.place();
+    this.hud.toast(t('potion.drank', { name: item(key)!.name }), 1200);
     this.hud.renderStatus();
   }
 
@@ -699,6 +715,7 @@ export class Game {
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
     const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BED || !!block(hit.id)?.door);
     if (held && item(held)?.food && !interactive) { this.eat(held); return; }
+    if (held && item(held)?.potion && !interactive) { this.drink(held); return; }
     if (!hit) return;
     this.swing = 0.01;
     const key = this.heldKey();

@@ -302,7 +302,7 @@ export class Hud {
     const g = this.game;
     const h = g.health;
     const lv = levelOf(g.xp);
-    const key = `${h.hp}/${h.maxHp}:${h.air}:${g.xp}:${g.creative}:${h.food}:${g.armorPoints()}`;
+    const key = `${h.hp}/${h.maxHp}+${h.absorb}:${h.air}:${g.xp}:${g.creative}:${h.food}:${g.armorPoints()}`;
     if (key === this.lastStatus) return;
     this.lastStatus = key;
     const r = Math.max(0, h.hp / h.maxHp);
@@ -310,7 +310,7 @@ export class Hud {
     hp.style.width = `${r * 100}%`;
     // 体力が減ると 緑 → 黄 → 赤（20 の 1章）
     hp.className = r > 0.5 ? '' : r > 0.25 ? 'mid' : 'low';
-    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${h.hp} / ${h.maxHp}`;
+    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${h.hp} / ${h.maxHp}` + (h.absorb > 0 ? ` +${h.absorb}` : '');
     document.getElementById('v-lv')!.textContent = `Lv.${lv.level}`;
     document.getElementById('v-name')!.textContent = g.character.name;
     (document.getElementById('v-xp') as HTMLElement).style.width = `${lv.ratio * 100}%`;

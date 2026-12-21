@@ -1441,5 +1441,47 @@
       "item": "ladder",
       "count": 3
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "GGG",
+      "GAG",
+      "GGG"
+    ],
+    "keys": {
+      "G": "gold_ingot",
+      "A": "apple"
+    },
+    "result": {
+      "item": "golden_apple",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "G G",
+      " G "
+    ],
+    "keys": {
+      "G": "glass"
+    },
+    "result": {
+      "item": "glass_bottle",
+      "count": 3
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "glass_bottle",
+      "mitsu",
+      "gold_ingot"
+    ],
+    "result": {
+      "item": "healing_potion",
+      "count": 1
+    }
   }
 ]

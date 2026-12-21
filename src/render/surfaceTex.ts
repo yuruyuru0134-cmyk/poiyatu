@@ -2,6 +2,8 @@
 // 1枚の白黒の絵を全員で使い回す（色は材質の color でかける）。すべてオリジナル
 import * as THREE from 'three';
 import { makeRng } from '../core/rng';
+import { B } from '../core/balance';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 let tex: THREE.CanvasTexture | null = null;
 
@@ -32,4 +34,19 @@ export function surfaceTexture(): THREE.CanvasTexture | null {
   tex.minFilter = THREE.NearestFilter;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** 角を丸めた箱（43 の 4章）。人・動物・敵の部品に使う。とても薄い部品（目など）はふつうの箱のまま。
+ *  同じ大きさの箱は形を使い回す */
+const boxCache = new Map<string, THREE.BufferGeometry>();
+export function rbox(w: number, h: number, d: number): THREE.BufferGeometry {
+  const key = `${w},${h},${d}`;
+  let g = boxCache.get(key);
+  if (g) return g;
+  const G = B.graphics;
+  const m = Math.min(w, h, d);
+  g = m < G.roundMin ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(G.roundMax, m * G.roundRatio));
+  g.userData.shared = true;
+  boxCache.set(key, g);
+  return g;
 }

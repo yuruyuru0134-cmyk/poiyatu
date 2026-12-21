@@ -425,7 +425,8 @@
     "airTicks": 300,
     "drownDamage": 2,
     "drownInterval": 20,
-    "airRefillPerTick": 5
+    "airRefillPerTick": 5,
+    "fastRegenTicks": 10
   },
   "mobs": {
     "_note": "16 の 3〜5章",
@@ -865,7 +866,16 @@
       "smooth": true,
       "renderDistance": 6,
       "maxPixelRatio": 2.0
-    }
+    },
+    "aoLevels": [
+      0.42,
+      0.62,
+      0.8,
+      1.0
+    ],
+    "roundRatio": 0.2,
+    "roundMax": 0.06,
+    "roundMin": 0.05
   },
   "warn": {
     "range": 8,
@@ -1221,5 +1231,18 @@
     "flowSpeed": 1.8,
     "fallSpeed": 4.0,
     "fresnel": 0.35
+  },
+  "status": {
+    "_note": "43 の 2〜3章。本家と同じ値（R-135〜137）",
+    "regenTicksL1": 50,
+    "goldenApple": {
+      "regenLevel": 2,
+      "regenTicks": 100,
+      "absorb": 4,
+      "absorbTicks": 2400
+    },
+    "healingPotion": {
+      "heal": 4
+    }
   }
 }

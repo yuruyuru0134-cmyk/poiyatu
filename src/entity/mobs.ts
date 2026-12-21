@@ -1,6 +1,6 @@
 // 敵（16 体力・敵仕様書 3〜5章）。ゾンビ（殴る）とボムキノコ（膨らんで爆発）。見た目はすべてオリジナル
 import * as THREE from 'three';
-import { surfaceTexture } from '../render/surfaceTex';
+import { rbox, surfaceTexture } from '../render/surfaceTex';
 import { B } from '../core/balance';
 import { block, blockId, isLiquid, isSolid } from '../core/registry';
 import { SEA } from '../core/balance';
@@ -121,7 +121,7 @@ export interface MobEvents {
 function box(w: number, h: number, d: number, color: number, mats: THREE.MeshLambertMaterial[]): THREE.Mesh {
   const m = new THREE.MeshLambertMaterial({ color, map: surfaceTexture() });
   mats.push(m);
-  return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  return new THREE.Mesh(rbox(w, h, d), m);
 }
 
 /** 部品を「上の端」でぶら下げる（腕・足を付け根で回すため） */
@@ -142,7 +142,7 @@ function buildZombie(mats: THREE.MeshLambertMaterial[]) {
   head.position.y = 1.75;
   // 光る黄色い目（オリジナル）
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe14a });
-  for (const ex of [-0.11, 0.11]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.02), eyeMat); e.position.set(ex, 1.78, -0.24); root.add(e); }
+  for (const ex of [-0.11, 0.11]) { const e = new THREE.Mesh(rbox(0.08, 0.06, 0.02), eyeMat); e.position.set(ex, 1.78, -0.24); root.add(e); }
   // ぼろぼろの服のすそ
   const rag = box(0.52, 0.12, 0.3, 0x4f3520, mats);
   rag.position.y = 0.78;
@@ -165,20 +165,20 @@ function buildMushroom(mats: THREE.MeshLambertMaterial[]) {
   const dot = new THREE.MeshLambertMaterial({ color: 0xffd23f });
   mats.push(dot);
   for (const [dx, dz] of [[-0.25, -0.2], [0.22, 0.25], [0.28, -0.28], [-0.2, 0.3]]) {
-    const d = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.16), dot);
+    const d = new THREE.Mesh(rbox(0.16, 0.04, 0.16), dot);
     d.position.set(dx, 0.19, dz);
     cap.add(d);
   }
   // 頭の導火線（黒い棒と火の粉）
   const wick = box(0.06, 0.22, 0.06, 0x1d1d1d, mats);
   wick.position.y = 0.29;
-  const spark = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xffa020 }));
+  const spark = new THREE.Mesh(rbox(0.08, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xffa020 }));
   spark.position.y = 0.42;
   cap.add(wick, spark);
   cap.position.y = 1.0;
   // 白い点の目（かさの下）
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
-  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.02), eyeMat); e.position.set(ex, 0.68, -0.24); root.add(e); }
+  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(rbox(0.07, 0.09, 0.02), eyeMat); e.position.set(ex, 0.68, -0.24); root.add(e); }
   const legL = hang(box(0.16, 0.25, 0.2, 0xd9cfb8, mats), 0.25, -0.13, 0.25, 0);
   const legR = hang(box(0.16, 0.25, 0.2, 0xd9cfb8, mats), 0.25, 0.13, 0.25, 0);
   root.add(body, cap, legL, legR);
@@ -194,7 +194,7 @@ function buildShadow(mats: THREE.MeshLambertMaterial[]) {
   const head = box(0.4, 0.36, 0.36, 0x35204a, mats);
   head.position.y = 0.98;
   const eye = new THREE.MeshBasicMaterial({ color: 0xff3030 });
-  for (const ex of [-0.09, 0.09]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.02), eye); e.position.set(ex, 1.0, -0.19); root.add(e); }
+  for (const ex of [-0.09, 0.09]) { const e = new THREE.Mesh(rbox(0.08, 0.05, 0.02), eye); e.position.set(ex, 1.0, -0.19); root.add(e); }
   for (const hx of [-0.13, 0.13]) { const h = box(0.06, 0.14, 0.06, 0x120a1a, mats); h.position.set(hx, 1.22, 0); root.add(h); }
   const armL = hang(box(0.12, 0.42, 0.12, dark, mats), 0.42, -0.27, 0.8, 0);
   const armR = hang(box(0.12, 0.42, 0.12, dark, mats), 0.42, 0.27, 0.8, 0);
@@ -217,10 +217,10 @@ function buildGiant(mats: THREE.MeshLambertMaterial[]) {
   mossTop.position.y = 3.2;
   const head = box(1.0, 0.9, 0.9, rock, mats);
   head.position.set(0, 3.7, -0.1);
-  const core = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.05), new THREE.MeshBasicMaterial({ color: 0xb6ff4a }));
+  const core = new THREE.Mesh(rbox(0.5, 0.5, 0.05), new THREE.MeshBasicMaterial({ color: 0xb6ff4a }));
   core.position.set(0, 2.5, -0.62);
   const eye = new THREE.MeshBasicMaterial({ color: 0xb6ff4a });
-  for (const ex of [-0.22, 0.22]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.02), eye); e.position.set(ex, 3.75, -0.56); root.add(e); }
+  for (const ex of [-0.22, 0.22]) { const e = new THREE.Mesh(rbox(0.16, 0.1, 0.02), eye); e.position.set(ex, 3.75, -0.56); root.add(e); }
   const armL = hang(box(0.7, 2.1, 0.7, rock, mats), 2.1, -1.5, 3.1, 0);
   const armR = hang(box(0.7, 2.1, 0.7, rock, mats), 2.1, 1.5, 3.1, 0);
   for (const a of [armL, armR]) { const fist = box(0.85, 0.6, 0.85, rockD, mats); fist.position.y = -2.2; a.add(fist); }
@@ -239,7 +239,7 @@ function buildPig(mats: THREE.MeshLambertMaterial[]) {
   head.position.set(0, 0.78, -0.62);
   for (const ex of [-0.17, 0.17]) { const e = box(0.14, 0.12, 0.08, 0x6a4028, mats); e.position.set(ex, 1.02, -0.6); root.add(e); }
   const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
-  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.02), eye); e.position.set(ex, 0.84, -0.83); root.add(e); }
+  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(rbox(0.06, 0.06, 0.02), eye); e.position.set(ex, 0.84, -0.83); root.add(e); }
   const legL = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, -0.25, 0.32, -0.25);
   const legR = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, 0.25, 0.32, -0.25);
   const legL2 = hang(box(0.2, 0.32, 0.2, 0x8a5a3a, mats), 0.32, -0.25, 0.32, 0.3);
@@ -261,7 +261,7 @@ function buildChicken(mats: THREE.MeshLambertMaterial[]) {
   tail.position.set(0, 0.62, 0.3);
   tail.rotation.x = -0.5;
   const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
-  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.02), eye); e.position.set(ex, 0.78, -0.44); root.add(e); }
+  for (const ex of [-0.1, 0.1]) { const e = new THREE.Mesh(rbox(0.05, 0.05, 0.02), eye); e.position.set(ex, 0.78, -0.44); root.add(e); }
   const legL = hang(box(0.06, 0.24, 0.06, 0xf29a2e, mats), 0.24, -0.1, 0.24, 0);
   const legR = hang(box(0.06, 0.24, 0.06, 0xf29a2e, mats), 0.24, 0.1, 0.24, 0);
   root.add(body, head, beak, tail, legL, legR);
@@ -303,7 +303,7 @@ function buildFromParts(def: AnimalDef, mats: THREE.MeshLambertMaterial[]) {
     if (pt.r === 'head') {
       // 目は頭の前の面に2つ
       for (const ex of [-pt.s[0] * 0.25, pt.s[0] * 0.25]) {
-        const e = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.04, pt.s[0] * 0.12), Math.max(0.04, pt.s[0] * 0.12), 0.02), eye);
+        const e = new THREE.Mesh(rbox(Math.max(0.04, pt.s[0] * 0.12), Math.max(0.04, pt.s[0] * 0.12), 0.02), eye);
         e.position.set(pt.o[0] + ex, pt.o[1] + pt.s[1] * 0.15, pt.o[2] - pt.s[2] / 2 - 0.01);
         root.add(e);
       }
@@ -329,7 +329,7 @@ function buildDragon(mats: THREE.MeshLambertMaterial[]) {
   const jaw = box(0.7, 0.2, 0.9, DARK, mats); jaw.position.set(0, 1.55, -3.15); root.add(jaw);
   for (const hx of [-0.3, 0.3]) { const h = box(0.14, 0.6, 0.14, GOLD, mats); h.position.set(hx, 2.5, -2.7); h.rotation.x = -0.5; root.add(h); }
   const eyeM = new THREE.MeshBasicMaterial({ color: 0xffe14a });
-  for (const ex of [-0.46, 0.46]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.2), eyeM); e.position.set(ex, 2.05, -3.2); root.add(e); }
+  for (const ex of [-0.46, 0.46]) { const e = new THREE.Mesh(rbox(0.04, 0.14, 0.2), eyeM); e.position.set(ex, 2.05, -3.2); root.add(e); }
   const tail = box(0.5, 0.45, 2.6, RED, mats); tail.position.set(0, 1.0, 2.6); root.add(tail);
   const tip = box(0.7, 0.15, 0.6, GOLD, mats); tip.position.set(0, 1.0, 4.0); root.add(tip);
   // 翼：付け根で上下に羽ばたく（legL/legR に入れて frame で動かす）
@@ -354,7 +354,7 @@ function buildLeviathan(mats: THREE.MeshLambertMaterial[], scene: THREE.Scene) {
   const jaw = box(1.5, 0.4, 2.0, BE, mats); jaw.position.set(0, 0.1, -0.4); root.add(jaw);
   for (const hx of [-0.6, 0.6]) { const fn = box(0.15, 1.0, 1.2, FIN, mats); fn.position.set(hx, 1.8, 0.6); fn.rotation.z = hx * 0.6; root.add(fn); }
   const eyeM = new THREE.MeshBasicMaterial({ color: 0xff4a4a });
-  for (const ex of [-0.92, 0.92]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.3), eyeM); e.position.set(ex, 1.1, -0.7); root.add(e); }
+  for (const ex of [-0.92, 0.92]) { const e = new THREE.Mesh(rbox(0.04, 0.22, 0.3), eyeM); e.position.set(ex, 1.1, -0.7); root.add(e); }
   const segs: THREE.Object3D[] = [];
   for (let i = 0; i < B.leviathan.segments; i++) {
     const k = 1 - i / (B.leviathan.segments + 2);
@@ -405,9 +405,9 @@ export class Mobs {
 
   remove(m: Mob) {
     this.scene.remove(m.root);
-    for (const sg of m.parts.segs ?? []) { this.scene.remove(sg); sg.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); }
+    for (const sg of m.parts.segs ?? []) { this.scene.remove(sg); sg.traverse((o) => { if (o instanceof THREE.Mesh) if (!o.geometry.userData.shared) o.geometry.dispose(); }); }
     for (const o of this.list) if (o.rival === m) o.rival = undefined;
-    m.root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    m.root.traverse((o) => { if (o instanceof THREE.Mesh) if (!o.geometry.userData.shared) o.geometry.dispose(); });
     for (const mt of m.mats) mt.dispose();
     this.list.splice(this.list.indexOf(m), 1);
   }

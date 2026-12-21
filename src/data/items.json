@@ -1025,5 +1025,37 @@
     "key": "ladder",
     "name": "はしご",
     "maxStack": 64
+  },
+  {
+    "key": "golden_apple",
+    "name": "金のリンゴ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 4,
+      "saturation": 9.6,
+      "always": true,
+      "regen": [
+        2,
+        100
+      ],
+      "absorb": [
+        4,
+        2400
+      ]
+    }
+  },
+  {
+    "key": "glass_bottle",
+    "name": "ガラスびん",
+    "maxStack": 64
+  },
+  {
+    "key": "healing_potion",
+    "name": "回復薬",
+    "maxStack": 1,
+    "potion": {
+      "heal": 4,
+      "leaves": "glass_bottle"
+    }
   }
 ]

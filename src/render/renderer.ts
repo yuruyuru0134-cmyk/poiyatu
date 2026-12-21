@@ -371,7 +371,7 @@ export class Renderer {
   }
   removeObject(o: THREE.Object3D) {
     this.scene.remove(o);
-    o.traverse((c) => { if (c instanceof THREE.Mesh) { c.geometry.dispose(); (c.material as THREE.Material).dispose(); } });
+    o.traverse((c) => { if (c instanceof THREE.Mesh) { if (!c.geometry.userData.shared) c.geometry.dispose(); (c.material as THREE.Material).dispose(); } });
   }
 
   setPixelRatio(r: number) {
