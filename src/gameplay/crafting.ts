@@ -74,7 +74,8 @@ export interface Furnace { input: Slot; fuel: Slot; output: Slot; burn: number; 
 export const newFurnace = (): Furnace => ({ input: { key: '', count: 0 }, fuel: { key: '', count: 0 }, output: { key: '', count: 0 }, burn: 0, burnMax: 0, progress: 0 });
 
 /** かまどを1ティック進める。焼けたら true */
-export function furnaceTick(f: Furnace): boolean {
+/** speed：進む速さ（食べ物は料理レベルで速くなる。46 章） */
+export function furnaceTick(f: Furnace, speed: (out: string) => number = () => 1): boolean {
   const r = f.input.count > 0 ? smeltOf(f.input.key) : undefined;
   const outOk = r && (f.output.count === 0 || (f.output.key === r.result.item && f.output.count + r.result.count <= 64));
   if (f.burn > 0) f.burn--;
@@ -87,7 +88,8 @@ export function furnaceTick(f: Furnace): boolean {
     if (f.fuel.count <= 0) f.fuel = { key: '', count: 0 };
     f.burn = f.burnMax = bt;
   }
-  if (++f.progress < (r.time ?? 200)) return false;
+  f.progress += speed(r.result.item);
+  if (f.progress < (r.time ?? 200)) return false;
   f.progress = 0;
   f.input.count--;
   if (f.input.count <= 0) f.input = { key: '', count: 0 };

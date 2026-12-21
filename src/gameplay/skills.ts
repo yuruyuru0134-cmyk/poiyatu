@@ -17,6 +17,9 @@ export const digMul = (lv: number) => 1 + Math.min(S.dig.max, lv * S.dig.perLeve
 /** 料理：焼いた物・料理の満腹度の上乗せ（最大 ＋3） */
 export const cookBonus = (lv: number) => Math.min(S.cook.max, Math.floor(lv / S.cook.everyLevels) * S.cook.bonus);
 /** 工作：道具が傷まない確率（最大 30%） */
+/** 料理レベルで、かまどで食べ物を焼く速さが上がる（46 章）。Lv1 ごとに 5% 速く、最大 3倍 */
+export const cookSpeed = (lv: number) => 1 + Math.min(S.cook.speedMax, lv * S.cook.speedPerLevel);
+
 export const craftSave = (lv: number) => Math.min(S.craft.max, lv * S.craft.perLevel);
 /** 暮らし：作物の育ちの速さの倍率・なつく確率の上乗せ */
 export const growMul = (lv: number) => 1 + Math.min(S.life.growMax, lv * S.life.growPerLevel);

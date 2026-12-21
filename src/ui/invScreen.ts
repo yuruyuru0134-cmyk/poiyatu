@@ -4,7 +4,7 @@ import { t } from '../core/i18n';
 import { CRAFT_RECIPES, canCraft, fitsSmall, levelOk, needs, type Recipe } from '../gameplay/crafting';
 import { ROMAN, applicable, cost, enchantLabel, rankOf } from '../gameplay/enchant';
 import { levelOf } from '../gameplay/level';
-import { SKILLS } from '../gameplay/skills';
+import { SKILLS, cookSpeed } from '../gameplay/skills';
 import { isEmpty, type Slot } from '../gameplay/inventory';
 import type { Game, NpcDef } from '../game';
 import { ANIMAL_DEFS } from '../entity/mobs';
@@ -221,7 +221,7 @@ export class InvScreen {
       box.appendChild(d);
     };
     row(t('skill.total'), g.xp);
-    for (const k of SKILLS) row(t('skill.' + k), g.skillXp[k]);
+    for (const k of SKILLS) row(t('skill.' + k) + (k === 'cook' ? ' ' + t('skill.cookSpeed', { v: cookSpeed(levelOf(g.skillXp.cook).level).toFixed(2) }) : ''), g.skillXp[k]);
     this.left.append(box);
   }
 

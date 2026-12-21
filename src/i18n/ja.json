@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.26.2（絵をくっきり・木に丸み）",
+  "app.subtitle": "試作版 v0.27（料理レベルで焼くのが速く）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -174,5 +174,6 @@
   "bgm.level.3": "大",
   "ladder.wall": "はしごは、かべにはりつけて置く",
   "potion.full": "体力はもう満タン",
-  "potion.drank": "{name}を飲んだ"
+  "potion.drank": "{name}を飲んだ",
+  "skill.cookSpeed": "（焼く速さ ×{v}）"
 }

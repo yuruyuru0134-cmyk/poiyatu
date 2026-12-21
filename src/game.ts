@@ -20,7 +20,7 @@ import { chunkKey } from './world/chunk';
 import { hutOrigins } from './world/structures';
 import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, storyNear, towerNear, type Site } from './world/sites';
 import NPCS from './data/npcs.json';
-import { attackBonus, cookBonus, craftSave, digMul, growMul, isCooked, migrateSkills, newSkills, skillLevel, tameBonus, type SkillKey, type SkillXp } from './gameplay/skills';
+import { attackBonus, cookBonus, cookSpeed, craftSave, digMul, growMul, isCooked, migrateSkills, newSkills, skillLevel, tameBonus, type SkillKey, type SkillXp } from './gameplay/skills';
 import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS } from './gameplay/learn';
 
 export interface NpcDef { key: string; quiz?: boolean; lines: string[]; trades: { give: { item: string; count: number }[]; get: { item: string; count: number } }[] }
@@ -1573,7 +1573,7 @@ export class Game {
     });
     // かまど（19 の 4章）：焼いている間、置いてある場所に関係なく進む
     for (const f of this.furnaces.values()) {
-      const done = furnaceTick(f);
+      const done = furnaceTick(f, (out) => (item(out)?.food ? cookSpeed(this.skillLv('cook')) : 1));
       if (done) { this.gainXp(B.xp.smelt); if (item(f.output.key)?.food) this.gainSkill('cook', B.skills.xp.cookSmelt); else this.gainSkill('craft', B.skills.xp.craftSmelt); }
       if (done || f.burn > 0) this.hud.inv.refreshFurnace();
     }
