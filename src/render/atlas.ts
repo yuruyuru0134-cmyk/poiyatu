@@ -73,33 +73,155 @@ class Painter {
   }
 }
 
+
+// ---- 絵を描く道具（44 の 1章）：かたまりのあるゆらぎ・石ころの形・色の段 ----
+/** なめらかなゆらぎ（0〜1）。cell ドットごとの点をつないだもの。タイルのはしで右と左・上と下がつながる */
+function tileNoise(r: Rand, cell: number): (x: number, y: number) => number {
+  const n = Math.max(1, Math.round(TILE / cell));
+  const g: number[] = [];
+  for (let i = 0; i < n * n; i++) g.push(r());
+  const v = (i: number, j: number) => g[(((j % n) + n) % n) * n + (((i % n) + n) % n)];
+  const sm = (t: number) => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const fx = x / cell, fy = y / cell, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = sm(fx - x0), ty = sm(fy - y0);
+    const a = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * tx;
+    const b = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * tx;
+    return a + (b - a) * ty;
+  };
+}
+/** 色の段から選ぶ（t は 0〜1） */
+function pal(colors: string[], t: number): RGBA {
+  return hex(colors[Math.max(0, Math.min(colors.length - 1, Math.floor(t * colors.length)))]);
+}
+const shade = (c: RGBA, k: number): RGBA => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k), c[3]];
+/** 石ころの形（ボロノイ）。タイルのはしでつながる。i＝どの石、d1・d2＝近い順の点までのきょり、dy＝石の中心からの上下 */
+function stones(r: Rand, count: number) {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < count; i++) pts.push([r() * TILE, r() * TILE]);
+  return (x: number, y: number) => {
+    let d1 = 1e9, d2 = 1e9, id = 0, dy = 0;
+    for (let i = 0; i < pts.length; i++) for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      const px = pts[i][0] + ox * TILE, py = pts[i][1] + oy * TILE;
+      const d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+      if (d < d1) { d2 = d1; d1 = d; id = i; dy = y + 0.5 - py; } else if (d < d2) d2 = d;
+    }
+    return { id, d1, d2, dy };
+  };
+}
+const GRASS = ['#3f7f27', '#4a8f2c', '#57a133', '#64b23c', '#74c148', '#8bd25a'];
+const DIRT = ['#563823', '#64432a', '#714d31', '#7e5837', '#8b6340'];
+const STONE = ['#73747a', '#7e7f84', '#88898e', '#929398', '#9c9da2'];
+
 function paint(name: string, p: Painter, r: Rand) {
   const noisy = (base: string, amt: number) => p.fill(() => vary(hex(base), r, amt));
   switch (name) {
-    case 'dirt': noisy('#7b5535', 0.18); p.fill((x, y) => (r() < 0.07 ? hex('#5a3c24') : null)); break;
-    case 'grass_top': noisy('#62ad3c', 0.16); p.fill(() => (r() < 0.08 ? hex('#4f9a2f') : null)); break;
-    case 'grass_side':
-      noisy('#7b5535', 0.18);
-      for (let x = 0; x < TILE; x++) {
-        const d = 3 + Math.floor(r() * 3);
-        for (let y = 0; y < d; y++) p.px(x, y, vary(hex('#62ad3c'), r, 0.15));
-      }
-      break;
-    case 'stone': noisy('#8c8d90', 0.1); p.fill(() => (r() < 0.12 ? hex('#76777b') : null)); break;
-    case 'cobblestone': {
-      noisy('#7d7e82', 0.12);
-      p.fill((x, y) => ((x + (y >> 2) * 3) % 5 === 0 || y % 4 === 0 ? hex('#5a5b5f') : null));
+    case 'dirt': {
+      // 土：かたまりのある色むら＋小石（上が明るく、下に影）
+      const a = tileNoise(r, 4), b = tileNoise(r, 2);
+      p.fill((x, y) => pal(DIRT, a(x, y) * 0.6 + b(x, y) * 0.4 + (r() - 0.5) * 0.18));
+      for (let i = 0; i < 6; i++) { const cx = Math.floor(r() * 15), cy = Math.floor(r() * 14); p.px(cx, cy, hex('#a07c58')); p.px(cx + 1, cy, hex('#8f6c4a')); p.px(cx, cy + 1, hex('#4a301d')); p.px(cx + 1, cy + 1, hex('#4a301d')); }
       break;
     }
-    case 'log_side': p.fill((x) => vary(hex(x % 4 === 0 ? '#4f3520' : '#6e4b2c'), r, 0.12)); break;
+    case 'grass_top': {
+      // 草の上：かたまりの色むら＋短い草の葉（上が明るく下が暗い2ドット）
+      const a = tileNoise(r, 4), b = tileNoise(r, 2);
+      p.fill((x, y) => pal(GRASS, 0.15 + (a(x, y) * 0.55 + b(x, y) * 0.45) * 0.7 + (r() - 0.5) * 0.14));
+      for (let i = 0; i < 22; i++) { const cx = Math.floor(r() * 16), cy = Math.floor(r() * 15); p.px(cx, cy, hex(r() < 0.5 ? '#9be06a' : '#86d058')); p.px(cx, cy + 1, hex('#3f7f27')); }
+      break;
+    }
+    case 'grass_side': {
+      // 草の横：土の上に、ふちが不ぞろいにたれた草。たれた先の下に うすい影
+      paint('dirt', p, r);
+      const e = tileNoise(r, 3);
+      for (let x = 0; x < TILE; x++) {
+        let d = 2 + Math.floor(e(x, 0) * 3);
+        if (r() < 0.25) d += 1 + Math.floor(r() * 2);
+        for (let y = 0; y < d; y++) p.px(x, y, y === 0 ? pal(GRASS, 0.75 + r() * 0.25) : pal(GRASS, 0.25 + r() * 0.45));
+        p.px(x, d, shade(pal(DIRT, 0.2), 0.85));
+      }
+      break;
+    }
+    case 'stone': {
+      // 石：大きなむら＋細かいむら＋ひび2本
+      const a = tileNoise(r, 8), b = tileNoise(r, 2);
+      p.fill((x, y) => pal(STONE, a(x, y) * 0.5 + b(x, y) * 0.5 + (r() - 0.5) * 0.12));
+      for (let k = 0; k < 2; k++) {
+        let x = Math.floor(r() * 16), y = Math.floor(r() * 16);
+        for (let i = 0; i < 5 + Math.floor(r() * 3); i++) { p.px(x, y, hex('#606166')); p.px(x, y - 1, hex('#a6a7ac')); x += r() < 0.6 ? 1 : 0; y += r() < 0.5 ? 1 : -1; x = (x + 16) % 16; y = Math.max(1, Math.min(15, y)); }
+      }
+      break;
+    }
+    case 'cobblestone': {
+      // 丸石：石ころの形。石の上側は明るく、下側は暗く、すき間は濃い灰色
+      const st = stones(r, 9);
+      const tone: number[] = [];
+      for (let i = 0; i < 9; i++) tone.push(0.2 + r() * 0.6);
+      p.fill((x, y) => {
+        const c = st(x, y);
+        if (c.d2 - c.d1 < 0.9) return hex('#4b4c50');
+        return shade(pal(STONE, tone[c.id] + (r() - 0.5) * 0.12), 1.12 - Math.max(-0.2, Math.min(0.3, c.dy * 0.06)));
+      });
+      break;
+    }
+    case 'log_side': {
+      // 木の皮：たてのみぞ（ゆれながら下へ）と、出っぱりの明るいすじ
+      const w = tileNoise(r, 4);
+      p.fill((x, y) => {
+        const k = (x + Math.round(w(0, y) * 2) + 16) % 4;
+        return vary(hex(k === 0 ? '#3f2a18' : k === 1 ? '#87603a' : k === 2 ? '#6e4b2c' : '#5f4026'), r, 0.06);
+      });
+      break;
+    }
     case 'log_top': p.fill((x, y) => {
       const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
       return vary(hex(d > 6.5 ? '#5a3c22' : Math.floor(d) % 2 ? '#b88d58' : '#a47a48'), r, 0.06);
     }); break;
-    case 'planks': p.fill((x, y) => vary(hex(y % 4 === 3 ? '#7a5631' : (x + (y >> 2) * 5) % 8 === 0 ? '#8d6639' : '#b58852'), r, 0.07)); break;
-    case 'leaves': p.fill(() => (r() < 0.18 ? [0, 0, 0, 0] : vary(hex('#3e8c2f'), r, 0.25))); break;
-    case 'sand': noisy('#e2d29b', 0.06); p.fill(() => (r() < 0.06 ? hex('#cdbb82') : null)); break;
-    case 'gravel': p.fill(() => vary(hex(['#8a8580', '#6f6a66', '#a19c96'][Math.floor(r() * 3)]), r, 0.08)); break;
+    case 'planks': {
+      // 板：4枚の板。板ごとに少し色を変え、木目のすじ、板のさかいに影、はしにくぎ
+      const g = tileNoise(r, 4);
+      const tone = [0, 1, 2, 3].map(() => 0.9 + r() * 0.2);
+      p.fill((x, y) => {
+        const b = y >> 2;
+        if (y % 4 === 3) return hex('#6a4a2a');
+        const grain = Math.sin((x + g(x, y) * 6 + b * 5) * 1.3) > 0.82;
+        return shade(vary(hex(grain ? '#9a7044' : y % 4 === 0 ? '#c49660' : '#b58852'), r, 0.05), tone[b]);
+      });
+      for (let b = 0; b < 4; b++) { const x = (b % 2 ? 1 : 14); p.px(x, b * 4 + 1, hex('#4a3420')); }
+      break;
+    }
+    case 'leaves': {
+      // 葉っぱ：葉のかたまり（左上が明るい）と、かたまりのすき間（向こうがすける）
+      const a = tileNoise(r, 3), b = tileNoise(r, 2);
+      p.fill((x, y) => {
+        const v = a(x, y) * 0.6 + b(x, y) * 0.4;
+        if (v < 0.3 && r() < 0.75) return [0, 0, 0, 0];
+        const lit = a(x - 1, y - 1) < a(x, y) ? 0.15 : -0.1;
+        return pal(['#2a6420', '#33752a', '#3e8c2f', '#4b9c38', '#5fb246'], Math.max(0, Math.min(0.99, v + lit + (r() - 0.5) * 0.2)));
+      });
+      break;
+    }
+    case 'sand': {
+      // 砂：風のもよう（ななめのゆるい波）＋細かい粒
+      const a = tileNoise(r, 4);
+      p.fill((x, y) => {
+        const wave = Math.sin((x * 0.6 + y) * 0.9 + a(x, y) * 4) * 0.5 + 0.5;
+        return pal(['#cfb980', '#d9c58d', '#e2d29b', '#eadca8', '#f1e4b4'], wave * 0.55 + a(x, y) * 0.25 + r() * 0.2);
+      });
+      break;
+    }
+    case 'gravel': {
+      // 砂利：小さな石ころ。石ごとに色をかえ、すき間は暗く、上側を明るく
+      const st = stones(r, 16);
+      const cols = ['#8a8580', '#6f6a66', '#a19c96', '#7d746c', '#968c84'];
+      const pick: string[] = [];
+      for (let i = 0; i < 16; i++) pick.push(cols[Math.floor(r() * cols.length)]);
+      p.fill((x, y) => {
+        const c = st(x, y);
+        if (c.d2 - c.d1 < 0.7) return hex('#4f4a46');
+        return shade(vary(hex(pick[c.id]), r, 0.05), c.dy < -0.8 ? 1.15 : c.dy > 1 ? 0.88 : 1);
+      });
+      break;
+    }
     case 'water': p.fill((x, y) => vary(hex((x + y * 2) % 7 === 0 ? '#5b8ff0' : '#3d6fd6', 190), r, 0.04)); break;
     case 'coal_ore':
       paint('stone', p, r);
@@ -257,7 +379,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
 const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
-const NO_SMOOTH = (name: string) => name.startsWith('crack');
+const NO_SMOOTH = (name: string) => name.startsWith('crack') || name === 'leaves';
 
 /** 1枚の絵（幅 w・高さ h、RGBA）を Scale2x で 2倍にする */
 export function scale2x(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {

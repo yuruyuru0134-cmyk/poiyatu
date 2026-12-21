@@ -150,7 +150,10 @@ export class Renderer {
           float sk = lvCurve(vLightLv.x) * pow(uDay, 1.0 / 2.2);
           float bk = lvCurve(vLightLv.y);
           vec3 tint = bk > sk ? mix(vec3(1.0), vec3(1.0, 0.8, 0.55), clamp((bk - sk) * 1.2, 0.0, 1.0)) : vec3(1.0);
-          diffuseColor.rgb *= pow(max(max(sk, bk), ${B.light.minBrightness.toFixed(3)}), 2.2) * tint;`,
+          diffuseColor.rgb *= pow(max(max(sk, bk), ${B.light.minBrightness.toFixed(3)}), 2.2) * tint;
+          // 色の味つけ（44 の 2章）：日なたは少しあたたかく、日かげは少し青く
+          float sunny = clamp(sk * 1.4 - 0.2, 0.0, 1.0) * step(bk, sk + 0.05);
+          diffuseColor.rgb *= mix(vec3(${B.look.shadeTint}), vec3(${B.look.sunTint}), sunny);`,
         );
     };
   }
