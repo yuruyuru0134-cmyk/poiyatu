@@ -103,6 +103,8 @@ export class Game {
   private last = performance.now();
   private raycaster = new THREE.Raycaster();
   private hold: { x: number; y: number; attackOnly?: boolean } | null = null;
+  /** 敵を押さえた長押しで、指の先に敵がいないティック数（45 の 3章） */
+  private holdNoMob = 0;
   private breaking: { x: number; y: number; z: number; progress: number } | null = null;
   private breakDelay = 0;
   private blasts: QueuedBlast[] = [];
@@ -220,7 +222,7 @@ export class Game {
         if (!down) { this.breaking = null; this.renderer.hideTarget(); }
       },
       placeButton: () => this.use(window.innerWidth / 2, window.innerHeight / 2),
-      holdStart: (x, y, attackOnly) => { this.hold = { x, y, attackOnly: !!attackOnly }; },
+      holdStart: (x, y, attackOnly) => { this.hold = { x, y, attackOnly: !!attackOnly }; this.holdNoMob = 0; },
       holdMove: (x, y) => { if (this.hold) { this.hold.x = x; this.hold.y = y; } },
       // 押した瞬間に指の下の敵を叩く（弓なら撃つ）。tap 方式のときだけ
       pressAttack: (x, y) => this.settings.control === 'tap' && !this.paused && !this.dead && (this.heldKey() === 'bow' || this.heldKey() === 'bone' ? false : this.tryAttack(x, y)),
@@ -1587,9 +1589,14 @@ export class Game {
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
     // 画面を開いている間は、長押しの操作をしない（NPC の画面が何度も開き直すのを防ぐ）
     if (aim && this.hud.anyScreenOpen()) { this.cancelHold(); return; }
-    if (aim && (this.tryShoot(aim.x, aim.y) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.renderer.hideTarget(); return; }
-    // 敵を押さえて始めた長押しは、敵がいなくなってもブロックは壊さない
-    if (this.hold?.attackOnly) { this.breaking = null; this.renderer.hideTarget(); return; }
+    if (aim && (this.tryShoot(aim.x, aim.y) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.holdNoMob = 0; this.renderer.hideTarget(); return; }
+    // 敵を押さえて始めた長押し：敵がいなくなってすぐはブロックを壊さない（うっかり掘らないように）。
+    // 指の先に敵がいない時間が 0.6秒 続いたら、そのまま掘れるようにする（本家も押し続ければ掘る。45 の 3章）
+    if (this.hold?.attackOnly) {
+      if (++this.holdNoMob < B.breaking.afterKillTicks) { this.breaking = null; this.renderer.hideTarget(); return; }
+      this.hold.attackOnly = false;
+    }
+    this.holdNoMob = 0;
     if (aim && this.breakDelay === 0) {
       const hit = this.pick(aim.x, aim.y);
       if (!hit) { this.breaking = null; this.renderer.hideTarget(); return; }

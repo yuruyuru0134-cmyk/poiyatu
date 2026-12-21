@@ -1,5 +1,6 @@
 // ブロックの絵柄（テクスチャ）をプログラムで描いて1枚の画像（アトラス）にまとめる。
 // すべてオリジナル。本家の画像は使わない・まねない（11 素材制作仕様書 1章）
+import { B } from '../core/balance';
 import { makeRng, type Rand } from '../core/rng';
 import { QUALITY } from './quality';
 
@@ -168,7 +169,9 @@ function paint(name: string, p: Painter, r: Rand) {
       const w = tileNoise(r, 4);
       p.fill((x, y) => {
         const k = (x + Math.round(w(0, y) * 2) + 16) % 4;
-        return vary(hex(k === 0 ? '#3f2a18' : k === 1 ? '#87603a' : k === 2 ? '#6e4b2c' : '#5f4026'), r, 0.06);
+        // 丸太の丸み（45 の 2章）：面のまん中を明るく、左右のはしを暗く
+        const round = 1.1 - Math.pow(Math.abs(x - 7.5) / 7.5, 2) * 0.3;
+        return shade(vary(hex(k === 0 ? '#4a321d' : k === 1 ? '#7d5935' : k === 2 ? '#6e4b2c' : '#644429'), r, 0.03), round);
       });
       break;
     }
@@ -195,8 +198,10 @@ function paint(name: string, p: Painter, r: Rand) {
       p.fill((x, y) => {
         const v = a(x, y) * 0.6 + b(x, y) * 0.4;
         if (v < 0.3 && r() < 0.75) return [0, 0, 0, 0];
-        const lit = a(x - 1, y - 1) < a(x, y) ? 0.15 : -0.1;
-        return pal(['#2a6420', '#33752a', '#3e8c2f', '#4b9c38', '#5fb246'], Math.max(0, Math.min(0.99, v + lit + (r() - 0.5) * 0.2)));
+        // 葉のかたまりを丸くふくらんで見せる（45 の 2章）：まん中が明るく、まわりが暗い
+        const lit = a(x - 1, y - 1) < a(x, y) ? 0.1 : -0.05;
+        const puff = 0.12 - (Math.hypot(x - 7.5, y - 7.5) / 10.6) * 0.24;
+        return pal(['#2f6b23', '#37792b', '#3f8a30', '#4a9737', '#57a840'], Math.max(0, Math.min(0.99, v * 0.7 + 0.15 + lit + puff + (r() - 0.5) * 0.06)));
       });
       break;
     }
@@ -379,7 +384,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
 const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
-const NO_SMOOTH = (name: string) => name.startsWith('crack') || name === 'leaves';
+const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name === 'leaves';
 
 /** 1枚の絵（幅 w・高さ h、RGBA）を Scale2x で 2倍にする */
 export function scale2x(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {

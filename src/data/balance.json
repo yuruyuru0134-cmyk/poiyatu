@@ -31,7 +31,8 @@
     "airMultiplier": 0.2,
     "waterMultiplier": 0.2,
     "delayTicks": 5,
-    "speedMultiplier": 2
+    "speedMultiplier": 2,
+    "afterKillTicks": 12
   },
   "touch": {
     "tapMs": 200,
@@ -875,7 +876,8 @@
     ],
     "roundRatio": 0.2,
     "roundMax": 0.06,
-    "roundMin": 0.05
+    "roundMin": 0.05,
+    "texSmooth": false
   },
   "warn": {
     "range": 8,
