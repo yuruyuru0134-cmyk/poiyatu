@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { B, CHUNK, HEIGHT, SEA, TPS } from './core/balance';
 import { WorldMap } from './gameplay/worldMap';
 import { ladderPlacement } from './gameplay/ladder';
+import { bridgeSpot } from './gameplay/bridge';
 import type { Bgm } from './audio/bgm';
 import { pickScene } from './audio/compose';
 import { buildMapPalette, type RGB } from './render/mapColors';
@@ -718,6 +719,10 @@ export class Game {
     const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BED || !!block(hit.id)?.door);
     if (held && item(held)?.food && !interactive) { this.eat(held); return; }
     if (held && item(held)?.potion && !interactive) { this.drink(held); return; }
+    // 足場を横にのばす（47 章）：空中をタップしたか、立っているブロックの上の面をタップしたら、
+    // 足の下のブロックと同じ高さの横（空中）にブロックを置く
+    const feetTop = !!hit && hit.ny === 1 && hit.y === Math.floor(this.player.y) - 1 && Math.abs(hit.x + 0.5 - this.player.x) < 0.8 && Math.abs(hit.z + 0.5 - this.player.z) < 0.8;
+    if ((!hit || feetTop) && this.tryBridge(sx, sy)) return;
     if (!hit) return;
     this.swing = 0.01;
     const key = this.heldKey();
@@ -812,6 +817,31 @@ export class Game {
       this.sfx.place();
       this.useOne(); // サバイバルでは置いた分だけ減る（19 の 1章）
     }
+  }
+
+  /** 足場を横にのばす（47 章）。置けたら true */
+  private tryBridge(sx: number, sy: number): boolean {
+    const def = this.heldKey() ? item(this.heldKey()!) : undefined;
+    if (!def?.placeBlock || !block(blockId(def.placeBlock))?.solid) return false;
+    const p = this.player;
+    if (!p.onGround) return false;
+    // 足の下のブロック：まん中の下。はしに立っていて空中なら、体の角の下にあるブロック
+    const fy = Math.floor(p.y) - 1;
+    const under = [[0, 0], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].map(([dx, dz]) => [Math.floor(p.x + dx), Math.floor(p.z + dz)]);
+    const f0 = under.find(([x, z]) => isSolid(this.world.get(x, fy, z)));
+    if (!f0) return false;
+    const feet: [number, number, number] = [f0[0], fy, f0[1]];
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const o = this.renderer.camera.position, d = this.raycaster.ray.direction;
+    const free = (x: number, y: number, z: number) => { const c = this.world.get(x, y, z); return c === AIR || isLiquid(c) || isPlant(c); };
+    const spot = bridgeSpot((x, y, z) => isSolid(this.world.get(x, y, z)), free, [o.x, o.y, o.z], [d.x, d.y, d.z], feet, B.bridge.reach);
+    if (!spot) return false;
+    this.world.set(spot.x, spot.y, spot.z, blockId(def.placeBlock));
+    this.swing = 0.01;
+    this.sfx.place();
+    this.useOne();
+    return true;
   }
 
   private wearTool(n: number) {
