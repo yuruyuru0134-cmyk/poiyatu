@@ -12,7 +12,7 @@ export interface ZukanEntry {
   key: string; cat: ZukanCat; name: string; rarity: number; items: string[];
   text: Record<LearnLevel, string>; formula?: string; mohs?: string; legend?: string; real?: string | null;
 }
-export interface QuizItem { id: string; level: LearnLevel; q: string; choices: string[]; answer: number; explain: string }
+export interface QuizItem { id: string; level: LearnLevel; q: string; choices: string[]; answer: number; explain: string; /** 同じ問題・同じ答えの、言いかえ（49 章） */ alts?: { q: string; choices: string[] }[] }
 
 export const ZUKAN_ENTRIES = ZUKAN as ZukanEntry[];
 export const QUIZ_ITEMS = QUIZ as QuizItem[];
@@ -67,4 +67,14 @@ export function pickPrize(table: { item: string; count: number; w: number }[], r
   for (const e of table) { x -= e.w; if (x < 0) return { item: e.item, count: e.count }; }
   const e = table[table.length - 1];
   return { item: e.item, count: e.count };
+}
+
+/** 言いかえた出し方（49 章）。n=0 はもとの文、1 から先は言いかえを順に使う（無ければもとの文）。
+ *  答えの並びは rand で入れかえる。answer は並べかえた後の正解の場所 */
+export function quizVariant(q: QuizItem, n: number, rand: () => number): { q: string; choices: string[]; answer: number; order: number[] } {
+  const alts = q.alts ?? [];
+  const v = n === 0 || !alts.length ? { q: q.q, choices: q.choices } : alts[(n - 1) % alts.length];
+  const order = v.choices.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return { q: v.q, choices: order.map((i) => v.choices[i]), answer: order.indexOf(q.answer), order };
 }

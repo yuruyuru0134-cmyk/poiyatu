@@ -1092,7 +1092,8 @@
           "w": 10
         }
       ]
-    }
+    },
+    "momentRetryMs": 1300
   },
   "gear": {
     "floatRise": 4.5,

@@ -1,7 +1,7 @@
 // 始めた時・続きから・復活した時に出すクイズ（48 章）
 import { B } from '../core/balance';
 import { t } from '../core/i18n';
-import { learnLevel, pickMomentQuiz, pickPrize, type QuizItem } from '../gameplay/learn';
+import { learnLevel, pickMomentQuiz, pickPrize, quizVariant, type QuizItem } from '../gameplay/learn';
 import { item } from '../core/registry';
 import type { Game } from '../game';
 import type { Hud } from './hud';
@@ -36,6 +36,8 @@ export class MomentQuiz {
     this.el.hidden = false;
     this.up = r.up;
     this.prizeText = '';
+    this.tries = 0;
+    this.cur = null;
     this.render(r.quiz, null);
   }
 
@@ -44,59 +46,83 @@ export class MomentQuiz {
     this.game.paused = this.wasPaused;
   }
 
+  /** 正解するまで続ける（49 章）。まちがえたら、同じ問題を言いかえて、答えの並びも変えて出し直す */
+  private tries = 0;
+  private cur: { q: string; choices: string[]; answer: number; order: number[] } | null = null;
+
   private render(q: QuizItem, picked: number | null) {
+    if (picked === null || !this.cur) this.cur = quizVariant(q, this.tries, Math.random);
+    const v = this.cur;
     const b = this.body;
     b.innerHTML = '';
+    if (this.tries > 0 && picked === null) {
+      const again = document.createElement('p');
+      again.className = 'mq-again';
+      again.textContent = t('mq.again', { n: this.tries + 1 });
+      b.appendChild(again);
+    }
     const p = document.createElement('p');
     p.className = 'qtext';
-    p.textContent = q.q;
+    p.textContent = v.q;
     b.appendChild(p);
-    q.choices.forEach((c, i) => {
+    const solved = picked !== null && picked === v.answer;
+    v.choices.forEach((c, i) => {
       const btn = document.createElement('button');
-      btn.className = 'btn small qchoice' + (picked !== null && i === q.answer ? ' right' : picked === i ? ' wrong' : '');
+      btn.className = 'btn small qchoice' + (solved && i === v.answer ? ' right' : picked === i && !solved ? ' wrong' : '');
       btn.textContent = c;
       btn.disabled = picked !== null;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const first = !this.game.quizSolved.has(q.id);
-        const ok = this.game.answerQuiz(q.id, i);
-        this.render(q, i);
-        if (ok) {
-          // お得なごほうび（48 の 5章）：むずかしい問題ほど良い物
-          const P = B.learn.momentPrize;
-          const prize = pickPrize(this.up ? P.up : P.normal, Math.random);
-          let extra = '';
-          if (prize) {
-            const left = this.game.give(prize.item, prize.count);
-            if (left > 0) this.game.dropNearPlayer(prize.item, left);
-            extra = t('mq.prize', { name: item(prize.item)?.name ?? prize.item, n: prize.count });
-            this.prizeText = extra;
-            this.render(q, i);
-          }
-          this.hud.toast((first ? t('quiz.reward', { c: B.learn.quizCoin, x: B.learn.quizXp }) : t('quiz.repeat', { x: B.learn.quizRepeatXp })) + (extra ? '　' + extra : ''), 2800);
+        if (i !== v.answer) {
+          // まちがい：答えは見せずに、少し待って言いかえた問題を出す
+          this.render(q, i);
+          window.setTimeout(() => { if (this.isOpen) { this.tries++; this.render(q, null); } }, B.learn.momentRetryMs);
+          return;
         }
+        const first = !this.game.quizSolved.has(q.id);
+        this.game.answerQuiz(q.id, q.answer);
+        // お得なごほうび（48 の 5章）：むずかしい問題ほど良い物
+        const P = B.learn.momentPrize;
+        const prize = pickPrize(this.up ? P.up : P.normal, Math.random);
+        let extra = '';
+        if (prize) {
+          const left = this.game.give(prize.item, prize.count);
+          if (left > 0) this.game.dropNearPlayer(prize.item, left);
+          extra = t('mq.prize', { name: item(prize.item)?.name ?? prize.item, n: prize.count });
+        }
+        this.prizeText = extra;
+        this.render(q, i);
+        this.hud.toast((first ? t('quiz.reward', { c: B.learn.quizCoin, x: B.learn.quizXp }) : t('quiz.repeat', { x: B.learn.quizRepeatXp })) + (extra ? '　' + extra : ''), 2800);
       });
       b.appendChild(btn);
     });
-    const row = document.createElement('div');
-    row.className = 'mq-row';
-    if (picked !== null) {
+    if (picked !== null && !solved) {
       const r = document.createElement('p');
       r.className = 'qresult';
-      r.textContent = `${picked === q.answer ? t('quiz.ok') : t('quiz.ng')}　${q.explain}`;
+      r.textContent = t('mq.wrong');
       b.appendChild(r);
-      if (picked === q.answer && this.prizeText) {
+      return;
+    }
+    if (solved) {
+      const r = document.createElement('p');
+      r.className = 'qresult';
+      r.textContent = `${t('quiz.ok')}　${q.explain}`;
+      b.appendChild(r);
+      if (this.prizeText) {
         const pz = document.createElement('p');
         pz.className = 'mq-prize';
         pz.textContent = '🎁 ' + this.prizeText;
         b.appendChild(pz);
       }
+      const row = document.createElement('div');
+      row.className = 'mq-row';
+      const go = document.createElement('button');
+      go.className = 'btn small';
+      go.textContent = t('mq.close');
+      go.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
+      row.appendChild(go);
+      b.appendChild(row);
     }
-    const go = document.createElement('button');
-    go.className = 'btn small';
-    go.textContent = picked !== null ? t('mq.close') : t('mq.skip');
-    go.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
-    row.appendChild(go);
-    b.appendChild(row);
   }
 }
+

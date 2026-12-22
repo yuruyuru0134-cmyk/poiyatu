@@ -49,3 +49,34 @@ describe('T-101 クイズのごほうび', () => {
     expect(n.diamond / 10000).toBeLessThan(0.12);
   });
 });
+
+import { QUIZ_ITEMS, quizVariant } from '../src/gameplay/learn';
+describe('T-102 正解するまで・言いかえ', () => {
+  it('子ども向け（おとな以外）の問題には、言いかえが2つずつある。答えの数は同じ', () => {
+    for (const q of QUIZ_ITEMS.filter((x) => x.level !== 'adult')) {
+      expect(q.alts?.length, q.id).toBe(2);
+      for (const a of q.alts!) {
+        expect(a.choices.length, q.id).toBe(q.choices.length);
+        expect(a.q, q.id).not.toBe(q.q);
+      }
+    }
+  });
+  it('何回目でも、正解の場所は並べかえた後の正しい答えをさす', () => {
+    let s = 3;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (const q of QUIZ_ITEMS) for (let n = 0; n < 5; n++) {
+      const v = quizVariant(q, n, rnd);
+      expect(v.order[v.answer], q.id).toBe(q.answer);
+      const src = n === 0 || !q.alts ? q.choices : q.alts[(n - 1) % q.alts.length].choices;
+      expect(v.choices[v.answer]).toBe(src[q.answer]);
+    }
+  });
+  it('2回目からは言いかえた文で出る', () => {
+    const q = QUIZ_ITEMS.find((x) => x.id === 'q1')!;
+    const r = () => 0.5;
+    expect(quizVariant(q, 0, r).q).toBe(q.q);
+    expect(quizVariant(q, 1, r).q).toBe(q.alts![0].q);
+    expect(quizVariant(q, 2, r).q).toBe(q.alts![1].q);
+    expect(quizVariant(q, 3, r).q).toBe(q.alts![0].q);
+  });
+});
