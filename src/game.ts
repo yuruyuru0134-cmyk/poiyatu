@@ -1111,6 +1111,7 @@ export class Game {
     this.dead = false;
     this.hud.hideDeath();
     this.hud.renderStatus();
+    this.hud.mquiz.show('respawn'); // 復活のクイズ（48 章）
   }
 
   /** 図鑑に見つけた物を足す（32 の 5〜6章）。初めてなら豆知識を出す。full＝説明を全部出す（実験） */

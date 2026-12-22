@@ -55,6 +55,7 @@ async function play(info: WorldInfo, saved: { player: PlayerSave | null; chunks:
   document.getElementById('hud')!.hidden = false;
   game.hud.toast(`${character.name} で${saved ? '続きから' : '開始'}。${t('notice.prototype')}`, 3500);
   game.start();
+  game.hud.mquiz.show(saved ? 'resume' : 'start'); // 始める時のクイズ（48 章）
   if (!saved) void game.saveNow(); // 作った世界をすぐ一覧に出す
 }
 

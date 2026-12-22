@@ -1034,7 +1034,8 @@
     "quizCoin": 2,
     "quizXp": 10,
     "quizRepeatXp": 2,
-    "hakaseDist": 24
+    "hakaseDist": 24,
+    "momentUpChance": 0.2
   },
   "gear": {
     "floatRise": 4.5,

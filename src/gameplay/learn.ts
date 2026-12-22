@@ -48,3 +48,12 @@ export function pickQuiz(level: LearnLevel, solved: Set<string>, rand: () => num
   const from = fresh.length ? fresh : pool;
   return from.length ? from[Math.floor(rand() * from.length)] : null;
 }
+
+/** 始めた時・続きから・復活した時のクイズ（48 章）。ふだんは学びの設定の難しさ。
+ *  ときどき（upChance）一段上の難しさの問題を出す。「おとな」の時は一段上が無いので、いつも「おとな」 */
+export function pickMomentQuiz(level: LearnLevel, solved: Set<string>, rand: () => number, upChance: number): { quiz: QuizItem | null; level: LearnLevel; up: boolean } {
+  const i = LEVELS.indexOf(level);
+  const up = level !== 'adult' && i >= 0 && i < LEVELS.length - 1 && rand() < upChance;
+  const lv = up ? LEVELS[i + 1] : level;
+  return { quiz: pickQuiz(lv, solved, rand), level: lv, up };
+}

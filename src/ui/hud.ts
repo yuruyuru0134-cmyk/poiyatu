@@ -9,6 +9,7 @@ import type { Game } from '../game';
 import { InvScreen } from './invScreen';
 import { ZukanScreen } from './zukanScreen';
 import { MapScreen } from './mapScreen';
+import { MomentQuiz } from './momentQuiz';
 import { LEVELS, learnLevel, setLearnLevel } from '../gameplay/learn';
 import { levelOf } from '../gameplay/level';
 
@@ -58,11 +59,12 @@ export class Hud {
   inv: InvScreen;
   zukan: ZukanScreen;
   map: MapScreen;
+  mquiz: MomentQuiz;
   private bgmLabel: () => void = () => {};
 
   /** 持ち物・話す・図鑑・地図・ポーズのどれかが開いているか */
   anyScreenOpen(): boolean {
-    return this.inv.isOpen || this.map.isOpen || !document.getElementById('zukan')!.hidden || !this.pauseEl.hidden;
+    return this.inv.isOpen || this.map.isOpen || this.mquiz.isOpen || !document.getElementById('zukan')!.hidden || !this.pauseEl.hidden;
   }
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;
@@ -73,6 +75,7 @@ export class Hud {
     this.inv = new InvScreen(this, game);
     this.zukan = new ZukanScreen(this, game);
     this.map = new MapScreen(game);
+    this.mquiz = new MomentQuiz(this, game);
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
     document.getElementById('btn-inv')!.addEventListener('click', () => this.toggleInventory());
     document.getElementById('btn-view')!.addEventListener('click', () => this.game.toggleView());
