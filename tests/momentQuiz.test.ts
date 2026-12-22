@@ -7,7 +7,7 @@ const seq = (vals: number[]) => { let i = 0; return () => vals[i++ % vals.length
 
 describe('T-101 始める時のクイズの難しさ', () => {
   it('ふだんは学びの設定と同じ難しさ', () => {
-    for (const lv of LEVELS) {
+    for (const lv of LEVELS.filter((l) => l !== 'adult')) {
       const r = pickMomentQuiz(lv, new Set(), seq([0.99, 0.5]), 0.2);
       expect(r.up).toBe(false);
       expect(r.level).toBe(lv);
@@ -19,10 +19,9 @@ describe('T-101 始める時のクイズの難しさ', () => {
     expect(pickMomentQuiz('normal', new Set(), seq([0.1, 0.5]), 0.2).quiz!.level).toBe('detail');
     expect(pickMomentQuiz('detail', new Set(), seq([0.1, 0.5]), 0.2).quiz!.level).toBe('adult');
   });
-  it('おとなの時は一段上にしない', () => {
-    const r = pickMomentQuiz('adult', new Set(), seq([0.0, 0.5]), 1);
-    expect(r.up).toBe(false);
-    expect(r.quiz!.level).toBe('adult');
+  it('おとなの時はクイズを出さない（子どもの学びのため）', () => {
+    expect(pickMomentQuiz('adult', new Set(), seq([0.0, 0.5]), 1).quiz).toBeNull();
+    expect(pickMomentQuiz('adult', new Set(), seq([0.99, 0.5]), 0.2).quiz).toBeNull();
   });
   it('一段上が出る割合は約2割', () => {
     expect(B.learn.momentUpChance).toBe(0.2);
