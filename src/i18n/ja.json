@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.29.1（おとなはクイズ無し）",
+  "app.subtitle": "試作版 v0.29.2（クイズのごほうび）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -182,5 +182,6 @@
   "mq.up": "★ ちょっとむずかしい問題（{lv}）",
   "mq.lv": "むずかしさ：{lv}",
   "mq.skip": "とばす",
-  "mq.close": "ぼうけんへ"
+  "mq.close": "ぼうけんへ",
+  "mq.prize": "ごほうび：{name}×{n}"
 }

@@ -33,3 +33,19 @@ describe('T-101 始める時のクイズの難しさ', () => {
     expect(up / 4000).toBeLessThan(0.23);
   });
 });
+
+import { pickPrize } from '../src/gameplay/learn';
+import { item } from '../src/core/registry';
+describe('T-101 クイズのごほうび', () => {
+  it('表の中の物だけ、重みどおりに当たる', () => {
+    const P = B.learn.momentPrize;
+    for (const tb of [P.normal, P.up]) for (const e of tb) expect(item(e.item), e.item).toBeTruthy();
+    let s = 7;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const n: Record<string, number> = {};
+    for (let i = 0; i < 10000; i++) { const p = pickPrize(P.up, rnd)!; n[p.item] = (n[p.item] ?? 0) + 1; }
+    expect(Object.keys(n).sort()).toEqual(P.up.map((e) => e.item).sort());
+    expect(n.diamond / 10000).toBeGreaterThan(0.08);
+    expect(n.diamond / 10000).toBeLessThan(0.12);
+  });
+});

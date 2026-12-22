@@ -1035,7 +1035,64 @@
     "quizXp": 10,
     "quizRepeatXp": 2,
     "hakaseDist": 24,
-    "momentUpChance": 0.2
+    "momentUpChance": 0.2,
+    "momentPrize": {
+      "_note": "48 の 5章。正解したら1つもらえる（重みで抽選）。up＝一段上の問題",
+      "normal": [
+        {
+          "item": "bread",
+          "count": 2,
+          "w": 30
+        },
+        {
+          "item": "torch",
+          "count": 8,
+          "w": 25
+        },
+        {
+          "item": "apple",
+          "count": 3,
+          "w": 20
+        },
+        {
+          "item": "coal",
+          "count": 6,
+          "w": 15
+        },
+        {
+          "item": "iron_ingot",
+          "count": 3,
+          "w": 10
+        }
+      ],
+      "up": [
+        {
+          "item": "golden_apple",
+          "count": 1,
+          "w": 25
+        },
+        {
+          "item": "healing_potion",
+          "count": 1,
+          "w": 25
+        },
+        {
+          "item": "iron_ingot",
+          "count": 6,
+          "w": 20
+        },
+        {
+          "item": "gold_ingot",
+          "count": 4,
+          "w": 20
+        },
+        {
+          "item": "diamond",
+          "count": 1,
+          "w": 10
+        }
+      ]
+    }
   },
   "gear": {
     "floatRise": 4.5,

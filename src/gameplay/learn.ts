@@ -58,3 +58,13 @@ export function pickMomentQuiz(level: LearnLevel, solved: Set<string>, rand: () 
   const lv = up ? LEVELS[i + 1] : level;
   return { quiz: pickQuiz(lv, solved, rand), level: lv, up };
 }
+
+/** クイズのごほうびの抽選（48 の 5章）。重み w の大きい物ほど当たりやすい */
+export function pickPrize(table: { item: string; count: number; w: number }[], rand: () => number): { item: string; count: number } | null {
+  const total = table.reduce((a, e) => a + e.w, 0);
+  if (total <= 0) return null;
+  let x = rand() * total;
+  for (const e of table) { x -= e.w; if (x < 0) return { item: e.item, count: e.count }; }
+  const e = table[table.length - 1];
+  return { item: e.item, count: e.count };
+}

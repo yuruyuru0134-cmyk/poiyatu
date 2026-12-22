@@ -431,6 +431,12 @@ export class Game {
     this.hud.renderStatus();
   }
 
+  /** 持ちきれない物を足元に落とす */
+  dropNearPlayer(key: string, count: number) {
+    const p = this.player;
+    this.entities.dropItem(key, count, p.x, p.y + 1, p.z, 0.3);
+  }
+
   /** 回復薬を飲む（43 の 3章）。すぐ体力が 4 もどり、ガラスびんが残る */
   drink(key: string) {
     const pt = item(key)?.potion;
