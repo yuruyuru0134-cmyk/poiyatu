@@ -1,0 +1,12 @@
+{
+ "planks": [
+  "planks",
+  "birch_planks",
+  "spruce_planks"
+ ],
+ "log": [
+  "log",
+  "birch_log",
+  "spruce_log"
+ ]
+}

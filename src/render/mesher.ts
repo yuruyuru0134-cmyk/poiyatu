@@ -188,7 +188,9 @@ const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: 
   stairs_e: [[0, 0, 0, 16, 8, 16], [8, 8, 0, 16, 16, 16]], stairs_w: [[0, 0, 0, 16, 8, 16], [0, 8, 0, 8, 16, 16]],
   // 看板（61 章）：棒の上に板。文字は板の向いている側
   sign_n: [[7, 0, 7, 9, 8, 9], [0, 8, 7, 16, 16, 9]], sign_s: [[7, 0, 7, 9, 8, 9], [0, 8, 7, 16, 16, 9]],
-  sign_e: [[7, 0, 7, 9, 8, 9], [7, 8, 0, 9, 16, 16]], sign_w: [[7, 0, 7, 9, 8, 9], [7, 8, 0, 9, 16, 16]] } as const;
+  sign_e: [[7, 0, 7, 9, 8, 9], [7, 8, 0, 9, 16, 16]], sign_w: [[7, 0, 7, 9, 8, 9], [7, 8, 0, 9, 16, 16]],
+  // サボテン（62 章）：少し細い
+  cactus: [1, 0, 1, 15, 16, 15] } as const;
 
 /** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
 function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof SHAPES }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {

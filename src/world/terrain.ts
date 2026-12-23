@@ -14,6 +14,14 @@ const ID = {
   magma: blockId('magma_block'),
   lava: blockId('lava'),
   clay: blockId('clay'),
+  birchLog: blockId('birch_log'),
+  birchLeaves: blockId('birch_leaves'),
+  spruceLog: blockId('spruce_log'),
+  spruceLeaves: blockId('spruce_leaves'),
+  snowyGrass: blockId('snowy_grass'),
+  ice: blockId('ice'),
+  cactus: blockId('cactus'),
+  sandstone: blockId('sandstone'),
   tallGrass: blockId('tall_grass'),
   copper: blockId('copper_ore'),
   gold: blockId('gold_ore'),
@@ -40,7 +48,7 @@ const ID = {
   hihiirokane: blockId('hihiirokane_ore'),
 };
 
-export type Biome = 'plains' | 'forest' | 'beach' | 'ocean' | 'mountain';
+export type Biome = 'plains' | 'forest' | 'beach' | 'ocean' | 'mountain' | 'birch_forest' | 'taiga' | 'snowy' | 'desert';
 
 /** 小数を決まった桁で丸めて、端末による計算の差を消す（09 の 1章） */
 function q(v: number): number {
@@ -118,8 +126,12 @@ export class TerrainGenerator {
     if (h > SEA + 26) return 'mountain';
     const temp = q(this.tNoise(x / 400, z / 400));
     const wet = q(this.wNoise(x / 350, z / 350));
-    if (temp < -0.45) return 'mountain';
-    return wet > 0.1 ? 'forest' : 'plains';
+    // 寒い所から：雪原 → トウヒの森、暑くて かわいた所は砂漠（62 章。本家の気温と しめり気の考え方）
+    if (temp < -0.45) return 'snowy';
+    if (temp < -0.2) return 'taiga';
+    if (temp > 0.4 && wet < 0) return 'desert';
+    if (wet > 0.1) return temp > 0.2 ? 'birch_forest' : 'forest';
+    return 'plains';
   }
 
   private spawn: [number, number] | null = null;
@@ -164,14 +176,15 @@ export class TerrainGenerator {
           let id = AIR;
           if (y === 0) id = ID.bedrock;
           else if (y <= h - 4) id = ID.stone;
-          else if (y < h) id = biome === 'beach' || biome === 'ocean' ? ID.sand : ID.dirt;
+          else if (y < h) id = biome === 'beach' || biome === 'ocean' ? ID.sand : biome === 'desert' ? (y >= h - 3 ? ID.sand : ID.sandstone) : ID.dirt;
           else if (y === h) {
             // 海の底：ところどころ砂利、まとまった所に粘土（57 章。本家も水の底に粘土の かたまり）
             if (biome === 'ocean') id = q(this.cave2(wx / 9 + 700, 3, wz / 9)) > 0.62 ? ID.clay : (wx * 7 + wz * 13) % 5 === 0 ? ID.gravel : ID.sand;
-            else if (biome === 'beach') id = ID.sand;
-            else if (biome === 'mountain' && h > SEA + 34) id = ID.stone;
+            else if (biome === 'beach' || biome === 'desert') id = ID.sand;
+            else if (biome === 'mountain' && h > SEA + 34) id = h > SEA + 44 ? ID.snowyGrass : ID.stone; // 高い山の上は雪
+            else if (biome === 'snowy') id = ID.snowyGrass;
             else id = ID.grass;
-          } else if (y <= SEA) id = ID.water;
+          } else if (y <= SEA) id = y === SEA && biome === 'snowy' ? ID.ice : ID.water; // 雪原の水面は こおる
           c.set(lx, y, lz, id);
         }
       }
@@ -273,10 +286,17 @@ export class TerrainGenerator {
       const lz = randInt(tr, 2, CHUNK - 3);
       const roll = tr();
       const biome = biomes[lz * CHUNK + lx];
-      const chance = biome === 'forest' ? 0.55 : biome === 'plains' ? 0.06 : biome === 'mountain' ? 0.08 : 0;
+      const chance = biome === 'forest' || biome === 'birch_forest' ? 0.55 : biome === 'taiga' ? 0.5 : biome === 'plains' ? 0.06 : biome === 'mountain' ? 0.08 : biome === 'snowy' ? 0.05 : biome === 'desert' ? 0.12 : 0;
       if (roll < chance) {
         const h = heights[lz * CHUNK + lx];
-        if (c.get(lx, h, lz) === ID.grass) this.tree(c, lx, h + 1, lz, tr);
+        const ground = c.get(lx, h, lz);
+        // 木の種類（62 章）：シラカバの森はシラカバ、森はオークとシラカバ、寒い所はトウヒ。砂漠はサボテン
+        if (biome === 'desert') { if (ground === ID.sand) this.cactus(c, lx, h + 1, lz, tr); }
+        else if (ground === ID.grass || ground === ID.snowyGrass) {
+          if (biome === 'taiga' || biome === 'snowy') this.spruce(c, lx, h + 1, lz, tr);
+          else if (biome === 'birch_forest' || (biome === 'forest' && tr() < 0.2)) this.tree(c, lx, h + 1, lz, tr, ID.birchLog, ID.birchLeaves, 5);
+          else this.tree(c, lx, h + 1, lz, tr);
+        }
       }
     }
 
@@ -347,17 +367,41 @@ export class TerrainGenerator {
     }
   }
 
-  private tree(c: Chunk, x: number, y: number, z: number, r: Rand) {
-    const trunk = randInt(r, 4, 6);
+  /** トウヒ（62 章）：細長い とんがり形 */
+  private spruce(c: Chunk, x: number, y: number, z: number, r: Rand) {
+    const trunk = randInt(r, 6, 8);
+    for (let i = 0; i < trunk; i++) c.set(x, y + i, z, ID.spruceLog);
+    for (let dy = 2; dy <= trunk; dy++) {
+      const ly = y + dy;
+      const rad = dy === trunk ? 0 : (trunk - dy) % 2 === 0 ? 1 : dy < trunk - 3 ? 2 : 1;
+      for (let dx = -rad; dx <= rad; dx++)
+        for (let dz = -rad; dz <= rad; dz++) {
+          if (rad === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+          if (c.get(x + dx, ly, z + dz) === AIR) c.set(x + dx, ly, z + dz, ID.spruceLeaves);
+        }
+    }
+    if (c.get(x, y + trunk, z) === AIR || c.get(x, y + trunk, z) === ID.spruceLeaves) c.set(x, y + trunk, z, ID.spruceLeaves);
+    c.set(x, y + trunk + 1, z, ID.spruceLeaves);
+  }
+
+  /** サボテン（62 章）：1〜3マス。となりにブロックがあると置かない（本家と同じ） */
+  private cactus(c: Chunk, x: number, y: number, z: number, r: Rand) {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (c.get(x + dx, y, z + dz) !== AIR) return;
+    const hgt = randInt(r, 1, 3);
+    for (let i = 0; i < hgt; i++) c.set(x, y + i, z, ID.cactus);
+  }
+
+  private tree(c: Chunk, x: number, y: number, z: number, r: Rand, log = ID.log, leaves = ID.leaves, minTrunk = 4) {
+    const trunk = randInt(r, minTrunk, minTrunk + 2);
     for (let dy = -2; dy <= 1; dy++) {
       const ly = y + trunk + dy;
       const rad = dy >= 0 ? 1 : 2;
       for (let dx = -rad; dx <= rad; dx++)
         for (let dz = -rad; dz <= rad; dz++) {
           if (Math.abs(dx) === rad && Math.abs(dz) === rad && (dy === 1 || r() < 0.4)) continue;
-          if (c.get(x + dx, ly, z + dz) === AIR) c.set(x + dx, ly, z + dz, ID.leaves);
+          if (c.get(x + dx, ly, z + dz) === AIR) c.set(x + dx, ly, z + dz, leaves);
         }
     }
-    for (let i = 0; i < trunk; i++) c.set(x, y + i, z, ID.log);
+    for (let i = 0; i < trunk; i++) c.set(x, y + i, z, log);
   }
 }

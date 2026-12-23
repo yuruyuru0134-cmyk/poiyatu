@@ -2733,15 +2733,6 @@
     "level": 1
   },
   {
-    "type": "smelt",
-    "input": "tall_grass",
-    "result": {
-      "item": "dye_green",
-      "count": 1
-    },
-    "time": 200
-  },
-  {
     "type": "shapeless",
     "ingredients": [
       "wata_block",
@@ -2986,5 +2977,49 @@
       "count": 3
     },
     "level": 2
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "birch_log"
+    ],
+    "result": {
+      "item": "birch_planks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "spruce_log"
+    ],
+    "result": {
+      "item": "spruce_planks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SS",
+      "SS"
+    ],
+    "keys": {
+      "S": "snowball"
+    },
+    "result": {
+      "item": "snow_block",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "smelt",
+    "input": "cactus",
+    "result": {
+      "item": "dye_green",
+      "count": 1
+    },
+    "time": 200
   }
 ]

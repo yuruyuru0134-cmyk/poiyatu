@@ -8,9 +8,14 @@ import ANIMALS from '../data/animals.json';
 const GRASS_ID = blockId('grass');
 const SAND_ID = blockId('sand');
 const STONE_ID = blockId('stone');
+const SNOWY_GRASS_ID = blockId('snowy_grass');
 
 /** 地形に合う動物を重みで1つ選ぶ。モコブタ・コケドリは草原と森の草の上 */
+/** 新しい地形（62 章）は、動物の決まりでは近い地形として扱う：シラカバの森→森、トウヒの森・雪原→山、砂漠→浜 */
+export const animalBiome = (b: string) => (b === 'birch_forest' ? 'forest' : b === 'taiga' || b === 'snowy' ? 'mountain' : b === 'desert' ? 'beach' : b);
+
 function pickAnimal(biome: string, onGrass: boolean, rand: () => number): string | null {
+  biome = animalBiome(biome);
   const cands: [string, number][] = [];
   if (onGrass && (biome === 'plains' || biome === 'forest')) cands.push(['pig', B.animals.pigWeight], ['chicken', B.animals.chickenWeight]);
   for (const a of ANIMALS as AnimalDef[]) if (a.biomes.includes(biome)) cands.push([a.key, a.weight]);
@@ -507,10 +512,10 @@ export class Mobs {
       const y = world.surfaceY(x, z);
       if (y <= 0 || isSolid(world.get(x, y + 1, z)) || isLiquid(world.get(x, y + 1, z))) continue;
       const top = world.get(x, y, z);
-      if (top !== GRASS_ID && top !== SAND_ID && top !== STONE_ID) continue;
+      if (top !== GRASS_ID && top !== SAND_ID && top !== STONE_ID && top !== SNOWY_GRASS_ID) continue;
       // その場所の地形（草原・森・浜・山）に合う動物を、重みで選ぶ（29 の 2章）
       const biome = world.gen.biomeAt(x, z, y);
-      const kind = pickAnimal(biome, top === GRASS_ID, rand);
+      const kind = pickAnimal(biome, top === GRASS_ID || top === SNOWY_GRASS_ID, rand);
       if (!kind) continue;
       const def = ANIMAL_DEFS[kind];
       const [g0, g1] = def ? def.group : [1, 2];
@@ -831,7 +836,7 @@ export class Mobs {
       let y: number, biome: string;
       if (medium === 'water') {
         if (!isLiquid(world.get(x, SEA, z)) || SEA - g < 2) continue;
-        biome = world.gen.biomeAt(x, z, g);
+        biome = animalBiome(world.gen.biomeAt(x, z, g));
         y = g + 1 + rand() * Math.max(0.5, SEA - g - 2);
       } else {
         // 夜はコウモリ（洞窟の中か外）、昼は森・草原の鳥や虫
@@ -844,7 +849,7 @@ export class Mobs {
           biome = 'cave';
         } else {
           if (isLiquid(world.get(x, g + 1, z))) continue;
-          biome = world.gen.biomeAt(x, z, g);
+          biome = animalBiome(world.gen.biomeAt(x, z, g));
           y = g + 2 + rand() * 3;
         }
       }

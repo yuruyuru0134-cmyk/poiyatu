@@ -60,7 +60,7 @@ export function placeStructure(c: Chunk, seed: string, heights: Int16Array, biom
     for (let z = 0; z < 7; z++) {
       const h = heights[(oz + z) * CHUNK + ox + x];
       const b = biomes[(oz + z) * CHUNK + ox + x];
-      if (isSpawnArea ? b === 'ocean' || b === 'beach' : b !== 'plains' && b !== 'forest') return false;
+      if (isSpawnArea ? b === 'ocean' || b === 'beach' : b !== 'plains' && b !== 'forest' && b !== 'birch_forest') return false;
       min = Math.min(min, h);
       max = Math.max(max, h);
     }

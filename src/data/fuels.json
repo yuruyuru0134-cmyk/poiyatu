@@ -27,5 +27,21 @@
   "item": "lava_bucket",
   "burnTime": 20000,
   "leaves": "bucket"
+ },
+ {
+  "item": "birch_log",
+  "burnTime": 300
+ },
+ {
+  "item": "birch_planks",
+  "burnTime": 300
+ },
+ {
+  "item": "spruce_log",
+  "burnTime": 300
+ },
+ {
+  "item": "spruce_planks",
+  "burnTime": 300
  }
 ]

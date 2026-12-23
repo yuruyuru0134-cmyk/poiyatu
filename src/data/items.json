@@ -1775,5 +1775,10 @@
     "key": "dye_black",
     "name": "黒の染料",
     "maxStack": 64
+  },
+  {
+    "key": "snowball",
+    "name": "雪玉",
+    "maxStack": 16
   }
 ]

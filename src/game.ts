@@ -1159,7 +1159,8 @@ export class Game {
       const d = block(id);
       if (!d || id === AIR) continue;
       const partner = d.door ? this.doorPartner(bx, by, bz) : null;
-      this.world.set(bx, by, bz, AIR);
+      // 氷は こわすと水になる（下が空でなければ。本家と同じ。62 章）
+      this.world.set(bx, by, bz, d.ice && !this.creative && this.world.get(bx, by - 1, bz) !== AIR ? blockId('water') : AIR);
       if (partner !== null) this.world.set(bx, partner, bz, AIR); // ドアは上下いっしょに壊れる（落ちるのは1つ）
       this.effects.blockBreak(id, bx, by, bz);
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
@@ -1971,6 +1972,19 @@ export class Game {
       const hot = block(this.world.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z)))?.hot;
       // ヒヒイロカネの道具を持っていると、やけどしない（32 の 3章）
       if (hot && !this.heldKey()?.startsWith('hihiirokane_')) this.hurtPlayer(hot, 'マグマブロックでやけど');
+    }
+    // サボテンにさわると 0.5秒ごとに 1（本家と同じ。62 章）。少しでも体がふれていれば
+    {
+      const hw = 0.3 + 0.07;
+      for (let yy = Math.floor(p.y); yy <= Math.floor(p.y + 1.7) && true; yy++) {
+        let hit = 0;
+        for (let xx = Math.floor(p.x - hw); xx <= Math.floor(p.x + hw); xx++)
+          for (let zz = Math.floor(p.z - hw); zz <= Math.floor(p.z + hw); zz++) {
+            const th = block(this.world.get(xx, yy, zz))?.thorny;
+            if (th && p.x + hw > xx + 1 / 16 && p.x - hw < xx + 15 / 16 && p.z + hw > zz + 1 / 16 && p.z - hw < zz + 15 / 16) hit = th;
+          }
+        if (hit) { this.hurtPlayer(hit, t('cactus.hurt')); break; }
+      }
     }
     this.lavaTick();
     // 読みこんだばかりの場所の看板に、文字を出す（61 章）

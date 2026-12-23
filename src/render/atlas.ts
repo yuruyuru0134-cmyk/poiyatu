@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 7;
+export const ROWS = 8;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -27,6 +27,8 @@ export const TILE_NAMES = [
   'dandelion', 'poppy', 'cornflower', 'allium', 'oxeye_daisy', 'orange_tulip',
   'wata_red', 'wata_orange', 'wata_yellow', 'wata_green', 'wata_blue', 'wata_purple', 'wata_black',
   'terracotta', 'terracotta_white', 'terracotta_red', 'terracotta_orange', 'terracotta_yellow', 'terracotta_green', 'terracotta_blue', 'terracotta_purple', 'terracotta_black',
+  'birch_log_side', 'birch_log_top', 'birch_planks', 'birch_leaves', 'spruce_log_side', 'spruce_log_top', 'spruce_planks', 'spruce_leaves',
+  'snow', 'snowy_grass_side', 'ice', 'cactus_side', 'cactus_top',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -52,6 +54,12 @@ export function tileUV(i: number): [number, number, number, number] {
 
 type RGBA = [number, number, number, number];
 
+/** 色を target に t の割合で近づける（明るさのもようは残す） */
+function tint(c: RGBA, target: [number, number, number], t: number): RGBA {
+  const l = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 128;
+  return [Math.min(255, Math.round(c[0] * (1 - t) + target[0] * l * t)), Math.min(255, Math.round(c[1] * (1 - t) + target[1] * l * t)), Math.min(255, Math.round(c[2] * (1 - t) + target[2] * l * t)), c[3]];
+}
+
 function hex(h: string, a = 255): RGBA {
   const n = parseInt(h.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, a];
@@ -70,6 +78,15 @@ class Painter {
     this.img.data[i + 1] = c[1];
     this.img.data[i + 2] = c[2];
     this.img.data[i + 3] = c[3];
+  }
+  /** 描いた絵の色を変える（62 章：木の種類の色ちがい） */
+  map(f: (c: RGBA, x: number, y: number) => RGBA) {
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const i = ((this.oy + y) * this.img.width + this.ox + x) * 4;
+      const d = this.img.data;
+      const c = f([d[i], d[i + 1], d[i + 2], d[i + 3]], x, y);
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+    }
   }
   fill(f: (x: number, y: number) => RGBA | null) {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
@@ -392,6 +409,21 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'allium': flower(p, '#a858d8', '#d8a0f0', 'ball'); break;
     case 'oxeye_daisy': flower(p, '#f4f4f0', '#f0c828', 'star'); break;
     case 'orange_tulip': flower(p, '#e87a1e', '#f8a858', 'cup'); break;
+    // 木の種類（62 章）：オークの絵を色がえ。シラカバは白い皮に黒いもよう
+    case 'birch_log_side': p.fill((x, y) => { const mark = ((y * 5 + (x >> 2) * 3) % 7 === 0 && x % 4 !== 3) || (y % 6 === 2 && x > 5 && x < 9); return vary(hex(mark ? '#2a2a26' : (x + y) % 5 === 0 ? '#c8c4b4' : '#e4e0d2'), r, 0.03); }); break;
+    case 'birch_log_top': paint('log_top', p, r); p.map((c) => tint(c, [216, 200, 150], 0.55)); break;
+    case 'birch_planks': paint('planks', p, r); p.map((c) => tint(c, [222, 206, 150], 0.55)); break;
+    case 'birch_leaves': paint('leaves', p, r); p.map((c) => (c[3] ? tint(c, [120, 168, 70], 0.45) : c)); break;
+    case 'spruce_log_side': paint('log_side', p, r); p.map((c) => tint(c, [58, 38, 22], 0.5)); break;
+    case 'spruce_log_top': paint('log_top', p, r); p.map((c) => tint(c, [120, 86, 50], 0.5)); break;
+    case 'spruce_planks': paint('planks', p, r); p.map((c) => tint(c, [118, 82, 46], 0.55)); break;
+    case 'spruce_leaves': paint('leaves', p, r); p.map((c) => (c[3] ? tint(c, [40, 82, 60], 0.5) : c)); break;
+    // 雪・氷・サボテン（62 章）
+    case 'snow': p.fill(() => vary(hex(r() < 0.12 ? '#e4ecf4' : '#f8fbff'), r, 0.02)); break;
+    case 'snowy_grass_side': { paint('dirt', p, r); for (let x = 0; x < TILE; x++) { const d = 3 + ((x * 7) % 3); for (let y = 0; y < d; y++) p.px(x, y, vary(hex(y === d - 1 ? '#dfe8f0' : '#f6faff'), r, 0.02)); } break; }
+    case 'ice': p.fill((x, y) => vary(hex(((x + y * 2) % 11 === 0) ? '#e8f6ff' : (x * 3 - y) % 13 === 0 ? '#8ab8e0' : '#a8d0f0'), r, 0.03)); break;
+    case 'cactus_side': p.fill((x, y) => (x === 0 || x === 15 ? null : ((x % 4 === 1) && (y % 4 === 2)) ? hex('#e8e8c0') : vary(hex(x % 4 === 0 ? '#2e6a24' : '#3e8a30'), r, 0.04))); break;
+    case 'cactus_top': p.fill((x, y) => (x === 0 || x === 15 || y === 0 || y === 15 ? null : vary(hex(Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 5 ? '#2e6a24' : '#4e9a3a'), r, 0.04))); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));
@@ -439,9 +471,9 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // 細かい絵（28 の 2章、42 の 1章）：16×16 の絵を「Scale2x」で 2倍ずつ広げる（k＝2 なら 32、4 なら 64）。
 // Scale2x はドットの形を見て、ななめのふちをなめらかにする広げ方（ぼかさないのでドットの感じは残る）。
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
-const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
-const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name === 'leaves';
+const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name.endsWith('leaves');
 
 /** 1枚の絵（幅 w・高さ h、RGBA）を Scale2x で 2倍にする */
 export function scale2x(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {

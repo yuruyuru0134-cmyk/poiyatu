@@ -1,3 +1,4 @@
+import tagsData from '../data/tags.json';
 // 持ち物の出し入れ（19 の 1章）。数に限りがあり、同じ物は重ねられる（道具は1つずつ）
 import { item } from '../core/registry';
 
@@ -21,9 +22,13 @@ export function newStack(key: string, count: number): Slot {
 }
 
 /** 持ち物全体で key をいくつ持っているか */
+/** 仲間の名前（62 章）：「板材」はどの木の板材でもよい、など。レシピの材料で使う */
+const TAGS = tagsData as Record<string, string[]>;
+export const matchesKey = (have: string, want: string) => have === want || (TAGS[want]?.includes(have) ?? false);
+
 export function countOf(slots: Slot[], key: string): number {
   let n = 0;
-  for (const s of slots) if (s.key === key && !isEmpty(s) && !s.broken) n += s.count;
+  for (const s of slots) if (matchesKey(s.key, key) && !isEmpty(s) && !s.broken) n += s.count;
   return n;
 }
 
@@ -65,7 +70,7 @@ export function removeItem(slots: Slot[], key: string, n: number): boolean {
   // ホットバー以外（後ろ）から先に使う
   for (let i = slots.length - 1; i >= 0 && left > 0; i--) {
     const s = slots[i];
-    if (s.key !== key || isEmpty(s) || s.broken) continue;
+    if (!matchesKey(s.key, key) || isEmpty(s) || s.broken) continue;
     const k = Math.min(s.count, left);
     s.count -= k;
     left -= k;

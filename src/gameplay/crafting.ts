@@ -1,5 +1,6 @@
 // 物作り（19 の 2〜4章）。レシピはデータ（src/data/recipes.json）。
 // スマホ版の本家と同じく「レシピ一覧から選んで作る」形にした（材料を並べる操作はしない）
+import { matchesKey } from './inventory';
 import recipesData from '../data/recipes.json';
 import fuelsData from '../data/fuels.json';
 import { addItem, countOf, removeItem, type Slot } from './inventory';
@@ -32,7 +33,7 @@ const FUELS = new Map((fuelsData as { item: string; burnTime: number }[]).map((f
 export const burnTime = (key: string) => FUELS.get(key) ?? 0;
 const FUEL_LEAVES = new Map((fuelsData as { item: string; leaves?: string }[]).filter((f) => f.leaves).map((f) => [f.item, f.leaves!]));
 /** かまどで焼けるなら、そのレシピ */
-export const smeltOf = (key: string) => SMELT_RECIPES.find((r) => r.input === key);
+export const smeltOf = (key: string) => SMELT_RECIPES.find((r) => r.input === key) ?? SMELT_RECIPES.find((r) => !!r.input && matchesKey(key, r.input));
 
 /** レシピに要る材料（物 → 数） */
 export function needs(r: Recipe): Map<string, number> {

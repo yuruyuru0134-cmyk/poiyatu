@@ -4528,5 +4528,231 @@
     "shape": "sign_w",
     "sign": true,
     "variantOf": "sign"
+  },
+  {
+    "id": 174,
+    "key": "birch_log",
+    "name": "シラカバの原木",
+    "textures": {
+      "top": "birch_log_top",
+      "bottom": "birch_log_top",
+      "side": "birch_log_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "birch_log",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2
+  },
+  {
+    "id": 175,
+    "key": "birch_planks",
+    "name": "シラカバの板材",
+    "textures": {
+      "all": "birch_planks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "birch_planks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 176,
+    "key": "birch_leaves",
+    "name": "シラカバの葉",
+    "textures": {
+      "all": "birch_leaves"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.2,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.2
+  },
+  {
+    "id": 177,
+    "key": "spruce_log",
+    "name": "トウヒの原木",
+    "textures": {
+      "top": "spruce_log_top",
+      "bottom": "spruce_log_top",
+      "side": "spruce_log_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "spruce_log",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2
+  },
+  {
+    "id": 178,
+    "key": "spruce_planks",
+    "name": "トウヒの板材",
+    "textures": {
+      "all": "spruce_planks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "spruce_planks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 179,
+    "key": "spruce_leaves",
+    "name": "トウヒの葉",
+    "textures": {
+      "all": "spruce_leaves"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.2,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.2
+  },
+  {
+    "id": 180,
+    "key": "snowy_grass",
+    "name": "雪の草ブロック",
+    "textures": {
+      "top": "snow",
+      "bottom": "dirt",
+      "side": "snowy_grass_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.6,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dirt",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.6
+  },
+  {
+    "id": 181,
+    "key": "snow_block",
+    "name": "雪ブロック",
+    "textures": {
+      "all": "snow"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.2,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "snowball",
+        "count": 4
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.1
+  },
+  {
+    "id": 182,
+    "key": "ice",
+    "name": "氷",
+    "textures": {
+      "all": "ice"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "ice": true
+  },
+  {
+    "id": 183,
+    "key": "cactus",
+    "name": "サボテン",
+    "textures": {
+      "top": "cactus_top",
+      "bottom": "cactus_top",
+      "side": "cactus_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.4,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "cactus",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "shape": "cactus",
+    "boxes": [
+      [
+        1,
+        0,
+        1,
+        15,
+        16,
+        15
+      ]
+    ],
+    "thorny": 1
   }
 ]
