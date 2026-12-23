@@ -425,3 +425,11 @@ ICONS.lead = (px) => { for (let i = 0; i < 9; i++) { px(4 + i, 11 - i, '#8a6436'
 ICONS.item_frame = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) px(x, y, x === 3 || y === 3 || x === 12 || y === 12 ? '#8a6436' : '#b08a5a'); };
 ICONS.painting = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) px(x, y, x === 3 || y === 3 || x === 12 || y === 12 ? '#6a4626' : y > 8 ? '#5aa04a' : y < 6 ? '#9ad8ff' : '#6a7a8a'); px(9, 4, '#ffe680'); };
 ICONS.emerald = (px) => { for (let y = 3; y <= 12; y++) for (let x = 4; x <= 11; x++) if (Math.abs(x - 7.5) + Math.abs(y - 7.5) * 0.7 < 5) px(x, y, x < 7 && y < 7 ? '#a8ffd0' : (x + y) % 3 ? '#2ad07a' : '#16944e'); };
+
+// 73 章：ボート・トロッコ・レール・エリトラ・ロケット花火
+ICONS.boat = (px) => { for (let x = 2; x <= 13; x++) { px(x, 10, '#6a4626'); if (x > 2 && x < 13) px(x, 11, '#6a4626'); } for (let x = 2; x <= 13; x++) px(x, 8, '#9a6a38'); px(2, 9, '#9a6a38'); px(13, 9, '#9a6a38'); for (let x = 3; x <= 12; x++) px(x, 9, '#b8844a'); };
+ICONS.minecart = (px) => { for (let x = 3; x <= 12; x++) for (let y = 6; y <= 10; y++) px(x, y, y === 6 || x === 3 || x === 12 ? '#a8aab2' : '#5a5c64'); for (const x of [5, 10]) { px(x, 11, '#2a2a30'); px(x, 12, '#2a2a30'); } };
+ICONS.rail = (px) => { for (let y = 2; y <= 13; y++) { px(4, y, '#a8aab2'); px(11, y, '#a8aab2'); if (y % 3 === 0) for (let x = 3; x <= 12; x++) if (x !== 4 && x !== 11) px(x, y, '#7a5633'); } };
+ICONS.gold_rail = (px) => { for (let y = 2; y <= 13; y++) { px(4, y, '#f2c83a'); px(11, y, '#f2c83a'); if (y % 3 === 0) for (let x = 3; x <= 12; x++) if (x !== 4 && x !== 11) px(x, y, y % 6 === 0 ? '#d8303a' : '#7a5633'); } };
+ICONS.elytra = (px) => { for (let y = 3; y <= 12; y++) for (let x = 2; x <= 13; x++) { const w = Math.abs(x - 7.5); if (w > 1 && w < 6 - (y - 3) * 0.35 && y > 2) px(x, y, (x + y) % 4 === 0 ? '#8a9ad8' : '#5a6ab0'); } };
+ICONS.rocket = (px) => { for (let y = 5; y <= 12; y++) for (let x = 6; x <= 9; x++) px(x, y, y % 3 === 0 ? '#d8303a' : '#f4f2ea'); px(7, 4, '#2a2a2a'); px(8, 3, '#2a2a2a'); };

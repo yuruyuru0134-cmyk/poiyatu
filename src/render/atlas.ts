@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 10;
+export const ROWS = 12;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -33,6 +33,7 @@ export const TILE_NAMES = [
   'sugar_cane', 'cake_top', 'cake_side', 'cake_bottom',
   'barrel_top', 'barrel_side', 'anvil', 'grindstone', 'lantern', 'glowstone', 'iron_block',
   'bookshelf', 'painting_back', 'emerald_ore',
+  'rail_ns', 'rail_ew', 'rail_ne', 'rail_nw', 'rail_se', 'rail_sw', 'gold_rail_ns', 'gold_rail_ew',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -456,6 +457,25 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'grindstone': p.fill((x, y) => (x < 3 || x > 12 ? vary(hex('#8a6436'), r, 0.05) : vary(hex(y % 3 === 0 ? '#a8a8ac' : '#8e8e94'), r, 0.06))); break;
     case 'lantern': p.fill((x, y) => (y < 2 || y > 13 || x < 2 || x > 13 ? hex('#3a3c44') : (x === 7 || x === 8) && y > 3 && y < 12 ? hex('#fff2a8') : vary(hex('#ffc860'), r, 0.08))); break;
     case 'glowstone': p.fill((x, y) => { const v = Math.sin(x * 1.7 + y * 0.9) + Math.cos(y * 1.3 - x * 0.6); return vary(hex(v > 1 ? '#fff4b0' : v > 0 ? '#f0c860' : '#b07a30'), r, 0.06); }); break;
+    case 'rail_ns': case 'rail_ew': case 'gold_rail_ns': case 'gold_rail_ew': case 'rail_ne': case 'rail_nw': case 'rail_se': case 'rail_sw': {
+      const gold = name.startsWith('gold'), ew = name.endsWith('_ew'), curve = /_(ne|nw|se|sw)$/.test(name);
+      const iron = gold ? '#f2c83a' : '#a8aab2', wood = '#7a5633';
+      const cn = name.slice(-2);
+      p.fill((x, y) => {
+        let u = ew ? y : x, v = ew ? x : y;
+        if (curve) {
+          // 曲がり：角を中心にした4分の1の円
+          const ox = cn.includes('e') ? 15 : 0, oy = cn.includes('n') ? 0 : 15;
+          const d = Math.hypot(x - ox, y - oy);
+          if (Math.abs(d - 4) < 1 || Math.abs(d - 11) < 1) return hex(iron);
+          return Math.round(Math.atan2(y - oy, x - ox) * 6) % 3 === 0 && d > 3 && d < 12 ? hex(wood) : null;
+        }
+        if (u === 3 || u === 12) return hex(iron);
+        if (v % 4 === 1 && u > 1 && u < 14) return hex(gold && v % 8 === 1 ? '#d8303a' : wood);
+        return null;
+      });
+      break;
+    }
     case 'emerald_ore': paint('stone', p, r); p.fill((x, y) => ((x * 7 + y * 3) % 11 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#3ae08a' : '#1a9a5a') : null)); break;
     case 'bookshelf': p.fill((x, y) => { if (y < 2 || y > 13 || y === 7 || y === 8) return vary(hex('#a3733d'), r, 0.05); const cols = ['#a83a3a', '#3a6aa8', '#3a8a4a', '#c8a03a', '#7a4aa0']; return x % 3 === 2 ? hex('#3a2714') : hex(cols[((x / 3) | 0) % 5 + (y > 8 ? 1 : 0) - (y > 8 && ((x / 3) | 0) % 5 === 4 ? 5 : 0)]); }); break;
     case 'painting_back': p.fill((x, y) => vary(hex('#8a6436'), r, 0.06)); break;

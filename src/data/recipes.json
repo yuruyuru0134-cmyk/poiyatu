@@ -3469,5 +3469,80 @@
       "item": "painting",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "ISI",
+      "I I"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "rail",
+      "count": 16
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "G G",
+      "GSG",
+      "GDG"
+    ],
+    "keys": {
+      "G": "gold_ingot",
+      "S": "stick",
+      "D": "glowstone_dust"
+    },
+    "result": {
+      "item": "gold_rail",
+      "count": 6
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "minecart",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "P P",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "boat",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "paper",
+      "gunpowder"
+    ],
+    "result": {
+      "item": "rocket",
+      "count": 3
+    }
   }
 ]

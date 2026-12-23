@@ -47,6 +47,14 @@ export class Player {
   speedMul = 1;
   /** のろさの効き目（69 章）：1 か 0.85 */
   effectMul = 1;
+  /** エリトラで飛んだ秒数（丈夫さを減らすのに使う） */
+  takeGlideSeconds(): number { const n = Math.floor(this.glideT); this.glideT -= n; return n; }
+  /** エリトラ（73 章）：着ている・飛んでいる・ロケットの残りティック */
+  elytra = false;
+  gliding = false;
+  boost = 0;
+  private prevJump = false;
+  private glideT = 0;
   jumpMul = 1;
   seat = 0;
   /** 今いるマスの水流の向き（無ければ null） */
@@ -107,7 +115,7 @@ export class Player {
     // 地上はすぐ止まる、空中は少し流れる
     // 氷の上は すべる（本家と同じ。63 章）：止まるのも曲がるのも ゆっくり
     const onIce = this.onGround && !!block(world.get(Math.floor(this.x), Math.floor(this.y - 0.05), Math.floor(this.z)))?.ice;
-    const k = onIce ? B.ice.grip : this.onGround || this.inWater ? 1 : 0.15;
+    const k = this.gliding ? 0 : onIce ? B.ice.grip : this.onGround || this.inWater ? 1 : 0.15;
     const cs = B.water.currentSpeed;
     const cx = this.current ? this.current[0] * cs : 0, cz = this.current ? this.current[2] * cs : 0;
     this.vx += (mx * s + cx - this.vx) * Math.min(1, k * dt * 20);
@@ -143,6 +151,28 @@ export class Player {
       if (this.collides(world, ax, this.y + 0.01, az) && !this.collides(world, ax, this.y + 1.01, az) && !this.collides(world, this.x, this.y + 1.01, this.z)) this.vy = P.jumpVelocity * 0.92;
     }
 
+    // エリトラ（73 章）：空中でジャンプを押し直すと開いて すべる。本家の式（マス/ティック）を 1こまの時間に合わせて使う
+    const jumpEdge = input.jump && !this.prevJump;
+    this.prevJump = input.jump;
+    if (this.elytra && jumpEdge && !this.onGround && !this.inWater && !this.onLadder && this.vy < 0) this.gliding = !this.gliding;
+    if (this.gliding && (!this.elytra || this.onGround || this.inWater || this.onLadder)) this.gliding = false;
+    if (this.gliding) {
+      this.vy += P.gravity * dt; // ふつうの重さは使わない（下の式に入っている）
+      const f = dt * 20; // 1こまが何ティックぶんか
+      let vx = this.vx / 20, vy = this.vy / 20, vz = this.vz / 20;
+      const mp = -this.pitch; // 本家は下向きが +
+      const lx = -Math.sin(this.yaw) * Math.cos(mp), ly = -Math.sin(mp), lz = -Math.cos(this.yaw) * Math.cos(mp);
+      const hl = Math.hypot(lx, lz), hv = Math.hypot(vx, vz), c2 = Math.cos(mp) ** 2;
+      vy += (-0.08 + c2 * 0.06) * f;
+      if (vy < 0 && hl > 0) { const a = vy * -0.1 * c2 * f; vy += a; vx += (lx * a) / hl; vz += (lz * a) / hl; }
+      if (mp < 0 && hl > 0) { const a = hv * -Math.sin(mp) * 0.04 * f; vy += a * 3.2; vx -= (lx * a) / hl; vz -= (lz * a) / hl; }
+      if (hl > 0) { vx += ((lx / hl) * hv - vx) * 0.1 * f; vz += ((lz / hl) * hv - vz) * 0.1 * f; }
+      if (this.boost > 0) { vx += (lx * 0.1 + (lx * 1.5 - vx) * 0.5) * f; vy += (ly * 0.1 + (ly * 1.5 - vy) * 0.5) * f; vz += (lz * 0.1 + (lz * 1.5 - vz) * 0.5) * f; this.boost -= f; }
+      vx *= Math.pow(0.99, f); vy *= Math.pow(0.98, f); vz *= Math.pow(0.99, f);
+      this.vx = vx * 20; this.vy = vy * 20; this.vz = vz * 20;
+      if (this.vy > -10) this.fallDistance = 0; // ゆるく下りていれば 落ちたダメージは無い
+      this.glideT += dt;
+    }
     // 激流（55 の 2章）：決まった速さで飛ぶ。落下ダメージは数えない
     if (this.dash && this.dash.t > 0) {
       this.vx = this.dash.vx; this.vy = this.dash.vy; this.vz = this.dash.vz;

@@ -39,6 +39,8 @@ import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repa
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
 import { Decor } from './render/decor';
+import { Vehicles, type Vehicle } from './entity/vehicles';
+import { DIRV, exits, shapeFrom, type Dir, type RailShape } from './gameplay/rails';
 import { planOf, structChestTable, structsNear } from './world/villages';
 import { Achievements, type AchDef } from './gameplay/achievements';
 import { EnemyShots, pickPotion, type Shot } from './entity/enemyShots';
@@ -109,6 +111,9 @@ export class Game {
   /** 額縁の中身（71 章）。"x,y,z" → アイテム */
   frames = new Map<string, string>();
   decor!: Decor;
+  /** ボートとトロッコ（73 章） */
+  vehicles!: Vehicles;
+  vehicle: Vehicle | null = null;
   /** 実績と記録（71 章） */
   ach = new Achievements();
   /** 植えたサトウキビ（いちばん下の場所 → 前に伸びた時間。65 章） */
@@ -277,6 +282,8 @@ export class Game {
     for (const [k, v] of this.signs) { const [x, y, z] = k.split(',').map(Number); this.signTexts.set(x, y, z, this.world.get(x, y, z), v); }
     this.arrows = new Arrows(this.renderer.scene);
     this.decor = new Decor(this.renderer.scene, (k) => this.hud?.icon(k) ?? null);
+    this.vehicles = new Vehicles(this.renderer.scene);
+    for (const v of info.vehicles ?? []) this.vehicles.add(v.kind, v.x, v.y, v.z, v.yaw);
     this.avatar = buildCharacter(character);
     this.renderer.scene.add(this.avatar.root);
     this.viewModel = new ViewModel(this.renderer, character);
@@ -885,6 +892,7 @@ export class Game {
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
     this.info.frames = Object.fromEntries(this.frames);
+    this.info.vehicles = this.vehicles.list.map((v) => ({ kind: v.kind, x: v.x, y: v.y, z: v.z, yaw: v.yaw }));
     this.info.canes = Object.fromEntries(this.canes);
     this.info.furnaces = Object.fromEntries(this.furnaces);
     this.info.crops = Object.fromEntries(this.crops);
@@ -972,6 +980,7 @@ export class Game {
     if (this.paused || this.dead || this.spectator) return;
     this.sfx.resume();
     if (this.tryShoot(sx, sy)) return; // 弓を持っていたら矢を撃つ（ブロックは置かない）
+    if (this.tapVehicle(sx, sy)) return; // ボート・トロッコに乗る（73 章）
     if (this.tryAttack(sx, sy)) return; // 敵をタップしたらブロックは置かない
     // 防具を持ってタップ → 身に着ける（23 の 3章）
     const held = this.heldKey();
@@ -1108,6 +1117,9 @@ export class Game {
     }
     // 食べ物：おなかが空いていれば食べる（21 の 1章）
     if (def?.food) { this.eat(def.key); return; }
+    // ボート・トロッコ・レール（73 章）
+    if (def?.key === 'boat' || def?.key === 'minecart') { this.placeVehicle(def.key, hit, sx, sy); return; }
+    if (def?.key === 'rail' || def?.key === 'gold_rail') { this.placeRail(def.key, hit); return; }
     if (def?.placeBlock) {
       const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
       const cur = this.world.get(px, py, pz);
@@ -1691,6 +1703,7 @@ export class Game {
   /** 画面の点の先に敵がいれば攻撃する（16 の 5章）。攻撃したら true */
   private tryAttack(sx: number, sy: number): boolean {
     if (this.paused || this.dead || this.spectator) return false;
+    if (this.breakVehicle(sx, sy)) return true; // ボート・トロッコをこわす（73 章）
     const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction, o = this.renderer.camera.position;
@@ -1798,6 +1811,15 @@ export class Game {
     const w = key ? item(key)?.weapon : undefined;
     if (key === 'trident' && w?.thrown) return this.throwTrident(sx, sy, w);
     if (key === 'fishing_rod') return this.useRod(sx, sy);
+    if (key === 'rocket') {
+      // ロケット花火（73 章）：エリトラで飛んでいる間だけ、1秒 前へおされる
+      if (!this.player.gliding) { this.hud.toast(t('veh.rocketGlide'), 1600); return true; }
+      this.player.boost = B.elytra.rocketTicks;
+      if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
+      this.effects.poof(this.player.x, this.player.y, this.player.z, 0xffa040);
+      this.sfx.fuse();
+      return true;
+    }
     if (key === 'warp_dama') {
       // ワープだま（69 章）：投げて、落ちた所へワープする
       if (this.bowCooldown > 0) return true;
@@ -2083,6 +2105,89 @@ export class Game {
     this.leashLine.visible = true;
   }
 
+  /** 画面の点の先のボート・トロッコ */
+  private vehicleAt(sx: number, sy: number): Vehicle | null {
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const v = this.vehicles.pick(this.renderer.camera.position, this.raycaster.ray.direction, 6);
+    if (!v || Math.hypot(v.x - this.player.x, v.z - this.player.z) > 4) return null;
+    return v;
+  }
+  /** タップでボート・トロッコに乗る（73 章） */
+  private tapVehicle(sx: number, sy: number): boolean {
+    if (this.vehicle || this.riding) return false;
+    const v = this.vehicleAt(sx, sy);
+    if (!v) return false;
+    this.vehicle = v; v.ridden = true;
+    this.hud.toast(t(v.kind === 'boat' ? 'veh.boat' : 'veh.cart'), 2200);
+    this.achieve(this.ach.event('ride'));
+    return true;
+  }
+  /** 長押し（攻撃）でボート・トロッコをこわす。落とし物になる */
+  private breakVehicle(sx: number, sy: number): boolean {
+    const v = this.vehicleAt(sx, sy);
+    if (!v || v === this.vehicle) return false;
+    if (++v.hits! < 2) { this.sfx.hit(); return true; }
+    this.vehicles.remove(v);
+    this.entities.dropItem(v.kind, 1, v.x, v.y + 0.5, v.z, 0.3);
+    this.sfx.breakBlock();
+    return true;
+  }
+  /** 降りる（しゃがむ） */
+  leaveVehicle() {
+    const v = this.vehicle, p = this.player;
+    if (!v) return;
+    v.ridden = false; this.vehicle = null;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) {
+      const x = v.x + dx * 1.2, z = v.z + dz * 1.2;
+      if (!isSolid(this.world.get(Math.floor(x), Math.floor(v.y + 0.6), Math.floor(z))) && !isSolid(this.world.get(Math.floor(x), Math.floor(v.y + 1.6), Math.floor(z)))) { p.x = x; p.y = v.y + 0.6; p.z = z; break; }
+    }
+  }
+  /** ボートは水の上、トロッコはレールの上に置く（73 章） */
+  private placeVehicle(kind: 'boat' | 'minecart', hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number; id: number }, sx = window.innerWidth / 2, sy = window.innerHeight / 2) {
+    if (kind === 'minecart') {
+      if (!block(hit.id)?.rail) { this.hud.toast(t('veh.needRail'), 1600); return; }
+      this.vehicles.add('minecart', hit.x + 0.5, hit.y + 0.0625, hit.z + 0.5, this.player.yaw);
+    } else {
+      const w = this.pickFluid(sx, sy);
+      const x = hit.x + hit.nx + 0.5, z = hit.z + hit.nz + 0.5;
+      const y = w ? w.y + 0.9 : hit.y + hit.ny;
+      this.vehicles.add('boat', w ? w.x + 0.5 : x, y, w ? w.z + 0.5 : z, this.player.yaw);
+    }
+    this.useOne(); this.sfx.place(); this.hud.renderHotbar();
+  }
+  /** レールを置く：となりのレールとつながる向きにする。となりも こちらへ向け直す（73 章） */
+  private placeRail(base: string, hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }) {
+    const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
+    if (this.world.get(x, y, z) !== AIR || !isSolid(this.world.get(x, y - 1, z))) { this.hud.toast(t('veh.railFloor'), 1600); return; }
+    const railAt = (a: number, b: number, c: number) => !!block(this.world.get(a, b, c))?.rail;
+    const conns = (a: number, b: number, c: number) => (['n', 's', 'e', 'w'] as Dir[]).filter((d) => { const [dx, dz] = DIRV[d]; return railAt(a + dx, b, c + dz) || railAt(a + dx, b + 1, c + dz) || railAt(a + dx, b - 1, c + dz); });
+    const setRail = (a: number, b: number, c: number, kind: string) => {
+      const ds = conns(a, b, c).slice(0, kind === 'gold_rail' ? 2 : 2);
+      const up: Partial<Record<Dir, boolean>> = {};
+      for (const d of ds) { const [dx, dz] = DIRV[d]; if (railAt(a + dx, b + 1, c + dz)) up[d] = true; }
+      let sh = shapeFrom(ds, up);
+      if (kind === 'gold_rail' && sh.length === 2 && sh !== 'ns' && sh !== 'ew') sh = 'ns'; // 金のレールは曲がらない（本家と同じ）
+      const key = sh === 'ns' ? kind : `${kind}_${sh}`;
+      this.world.set(a, b, c, blockId(key));
+    };
+    this.world.set(x, y, z, blockId(base));
+    setRail(x, y, z, base);
+    // となりのレール：つながりが2つ未満なら、こちらへ向ける
+    for (const d of ['n', 's', 'e', 'w'] as Dir[]) {
+      const [dx, dz] = DIRV[d];
+      for (const yy of [y, y - 1, y + 1]) {
+        const id = this.world.get(x + dx, yy, z + dz), bd = block(id);
+        if (!bd?.rail) continue;
+        const mine = exits(bd.rail as RailShape);
+        const linked = mine.filter((e) => { const [ex, ez] = DIRV[e]; return railAt(x + dx + ex, yy, z + dz + ez) || railAt(x + dx + ex, yy + 1, z + dz + ez) || railAt(x + dx + ex, yy - 1, z + dz + ez); }).length;
+        if (linked <= 2) setRail(x + dx, yy, z + dz, bd.powered ? 'gold_rail' : 'rail');
+      }
+    }
+    setRail(x, y, z, base);
+    this.useOne(); this.sfx.place(); this.hud.renderHotbar();
+  }
+
   /** 名札で名前を付ける（71 章） */
   private nameMob(m: Mob) {
     this.cancelHold();
@@ -2300,6 +2405,8 @@ export class Game {
   private tick() {
     this.tickCount++;
     this.ach.stats.playTicks = (this.ach.stats.playTicks ?? 0) + 1;
+    // エリトラ（73 章）：着ていて、丈夫さが残っていれば飛べる。飛んだ1秒ごとに1へる
+    { const el = this.armor[1]; this.player.elytra = el?.key === 'elytra' && (el.dur ?? 432) > 1; if (el?.key === 'elytra' && !this.creative) { const n = this.player.takeGlideSeconds(); if (n) { el.dur = Math.max(1, (el.dur ?? 432) - n); if (el.dur <= 1) this.hud.toast(t('veh.elytraBroke'), 2000); } } }
     { const p0 = this.player, dw = Math.hypot(p0.x - this.lastWalk.x, p0.z - this.lastWalk.z); if (dw < 2 && p0.onGround && !this.riding) this.walkAcc += dw; this.lastWalk = { x: p0.x, z: p0.z }; if (this.walkAcc >= 1) { const n = Math.floor(this.walkAcc); this.walkAcc -= n; this.achieve(this.ach.add('walked', n)); } }
     this.time++;
     this.weather.tick(Math.random);
@@ -2671,8 +2778,11 @@ export class Game {
       const ox = this.player.x, oz = this.player.z;
       // 乗っている間：しゃがむと降りる（35 の 1章）
       if (this.riding && (inp.sneak || this.riding.hp <= 0 || !this.mobs.list.includes(this.riding))) this.dismount();
+      if (this.vehicle && inp.sneak) this.leaveVehicle();
+      this.vehicles.update(this.world, dt, { forward: inp.forward, yaw: this.player.yaw });
       const riding = this.riding;
-      this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: riding ? false : inp.sneak, sprint: riding ? false : sprint }, dt);
+      if (this.vehicle) { const p = this.player, v = this.vehicle; p.x = v.x; p.y = v.y + (v.kind === 'boat' ? 0.15 : 0.3); p.z = v.z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.onGround = true; }
+      else this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: riding ? false : inp.sneak, sprint: riding ? false : sprint }, dt);
       if (riding) {
         const p = this.player;
         riding.walk += Math.hypot(p.x - riding.x, p.z - riding.z);

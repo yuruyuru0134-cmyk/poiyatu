@@ -10,6 +10,7 @@ type Ench = Partial<Record<string, number>>;
 export function repairMaterial(key: string): string | null {
   const it = item(key);
   if (!it?.tool && !it?.armor) return null;
+  if (key === 'elytra') return 'yozora_maku'; // 本家と同じく ファントムの膜で直す
   const pre = key.split('_')[0];
   const map: Record<string, string> = { wooden: 'planks', stone: 'cobblestone', iron: 'iron_ingot', gold: 'gold_ingot', diamond: 'diamond', leather: 'leather', chain: 'iron_ingot', mithril: 'mithril_ingot', orichalcum: 'orichalcum_ingot', hihiirokane: 'hihiirokane_ingot', kureria: 'kureria', bronze: 'bronze_ingot', plate: 'iron_ingot' };
   return map[pre] ?? null;

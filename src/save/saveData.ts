@@ -35,6 +35,8 @@ export interface WorldInfo {
   signs?: Record<string, string>;
   /** 額縁の中身（71 章） */
   frames?: Record<string, string>;
+  /** 置いたボート・トロッコ（73 章） */
+  vehicles?: { kind: 'boat' | 'minecart'; x: number; y: number; z: number; yaw: number }[];
   /** 植えたサトウキビ（65 章） */
   canes?: Record<string, number>;
   /** 植えた作物（21 の 3章） */

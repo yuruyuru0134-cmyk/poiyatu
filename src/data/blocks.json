@@ -6111,5 +6111,409 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 3
+  },
+  {
+    "id": 233,
+    "key": "rail",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ns"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ns"
+  },
+  {
+    "id": 234,
+    "key": "rail_ew",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ew"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ew",
+    "variantOf": "rail"
+  },
+  {
+    "id": 235,
+    "key": "rail_ne",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ne"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ne",
+    "variantOf": "rail"
+  },
+  {
+    "id": 236,
+    "key": "rail_nw",
+    "name": "レール",
+    "textures": {
+      "all": "rail_nw"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "nw",
+    "variantOf": "rail"
+  },
+  {
+    "id": 237,
+    "key": "rail_se",
+    "name": "レール",
+    "textures": {
+      "all": "rail_se"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "se",
+    "variantOf": "rail"
+  },
+  {
+    "id": 238,
+    "key": "rail_sw",
+    "name": "レール",
+    "textures": {
+      "all": "rail_sw"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "sw",
+    "variantOf": "rail"
+  },
+  {
+    "id": 239,
+    "key": "rail_an",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ns"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "an",
+    "variantOf": "rail"
+  },
+  {
+    "id": 240,
+    "key": "rail_as",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ns"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "as",
+    "variantOf": "rail"
+  },
+  {
+    "id": 241,
+    "key": "rail_ae",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ew"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ae",
+    "variantOf": "rail"
+  },
+  {
+    "id": 242,
+    "key": "rail_aw",
+    "name": "レール",
+    "textures": {
+      "all": "rail_ew"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "aw",
+    "variantOf": "rail"
+  },
+  {
+    "id": 243,
+    "key": "gold_rail",
+    "name": "金のレール",
+    "textures": {
+      "all": "gold_rail_ns"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gold_rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ns",
+    "powered": true
+  },
+  {
+    "id": 244,
+    "key": "gold_rail_ew",
+    "name": "金のレール",
+    "textures": {
+      "all": "gold_rail_ew"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gold_rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ew",
+    "powered": true,
+    "variantOf": "gold_rail"
+  },
+  {
+    "id": 245,
+    "key": "gold_rail_an",
+    "name": "金のレール",
+    "textures": {
+      "all": "gold_rail_ns"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gold_rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "an",
+    "powered": true,
+    "variantOf": "gold_rail"
+  },
+  {
+    "id": 246,
+    "key": "gold_rail_as",
+    "name": "金のレール",
+    "textures": {
+      "all": "gold_rail_ns"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gold_rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "as",
+    "powered": true,
+    "variantOf": "gold_rail"
+  },
+  {
+    "id": 247,
+    "key": "gold_rail_ae",
+    "name": "金のレール",
+    "textures": {
+      "all": "gold_rail_ew"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gold_rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "ae",
+    "powered": true,
+    "variantOf": "gold_rail"
+  },
+  {
+    "id": 248,
+    "key": "gold_rail_aw",
+    "name": "金のレール",
+    "textures": {
+      "all": "gold_rail_ew"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.7,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "gold_rail",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.7,
+    "shape": "rail",
+    "rail": "aw",
+    "powered": true,
+    "variantOf": "gold_rail"
   }
 ]

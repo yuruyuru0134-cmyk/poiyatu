@@ -2045,5 +2045,31 @@
     "key": "emerald",
     "name": "エメラルド",
     "maxStack": 64
+  },
+  {
+    "key": "boat",
+    "name": "ボート",
+    "maxStack": 1
+  },
+  {
+    "key": "minecart",
+    "name": "トロッコ",
+    "maxStack": 1
+  },
+  {
+    "key": "elytra",
+    "name": "エリトラ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 0,
+      "durability": 432,
+      "glide": true
+    }
+  },
+  {
+    "key": "rocket",
+    "name": "ロケット花火",
+    "maxStack": 64
   }
 ]

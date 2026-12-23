@@ -1824,5 +1824,21 @@
     },
     "spawnEveryTicks": 100,
     "villagerDist": 72
+  },
+  "vehicles": {
+    "_note": "73 章。本家と同じくらい：ボートは水の上 8マス/秒・氷の上 40・地面の上 ほとんど進まない。トロッコは最高 8マス/秒、金のレールで速くなる（R-170）",
+    "boatWater": 8,
+    "boatIce": 40,
+    "boatLand": 0.6,
+    "cartMax": 8,
+    "cartBoost": 12,
+    "cartPush": 1.5,
+    "cartSlope": 4,
+    "cartFriction": 0.99
+  },
+  "elytra": {
+    "_note": "73 章。本家の式（1ティックごと、マス/ティック）。丈夫さ432、1秒ごとに1へる。ロケットで1秒おされる（R-171）",
+    "durability": 432,
+    "rocketTicks": 20
   }
 }
