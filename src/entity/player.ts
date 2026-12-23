@@ -45,6 +45,8 @@ export class Player {
   floatBoots = false;
   /** 乗っている動物・くつによる速さ・跳ぶ力・目線の高さ（35 章） */
   speedMul = 1;
+  /** のろさの効き目（69 章）：1 か 0.85 */
+  effectMul = 1;
   jumpMul = 1;
   seat = 0;
   /** 今いるマスの水流の向き（無ければ null） */
@@ -101,7 +103,7 @@ export class Player {
     let mz = -cos * input.forward - sin * input.strafe;
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul;
+    const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul * this.effectMul;
     // 地上はすぐ止まる、空中は少し流れる
     // 氷の上は すべる（本家と同じ。63 章）：止まるのも曲がるのも ゆっくり
     const onIce = this.onGround && !!block(world.get(Math.floor(this.x), Math.floor(this.y - 0.05), Math.floor(this.z)))?.ice;

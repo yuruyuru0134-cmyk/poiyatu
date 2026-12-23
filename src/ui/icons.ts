@@ -400,3 +400,10 @@ export function toolIconCanvas(key: string, size = 48): HTMLCanvasElement | null
   d((x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x * s, y * s, s, s); });
   return cv;
 }
+
+// 69 章：本家の敵が落とす物（オリジナルの絵）
+const ballIcon = (c: string, hi: string, dark: string): Draw => (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d < 5 && x < 8 && y < 8 ? hi : d > 15 ? dark : c); } };
+ICONS.warp_dama = ballIcon('#2f9a84', '#9af0dc', '#155a4c');
+ICONS.purupuru_dama = ballIcon('#6fd06a', '#c8f7b8', '#3f9a40');
+ICONS.yatsume = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 13) px(x, y, d < 3 ? '#1a0a0a' : d < 7 ? '#e0303a' : '#9a1a24'); } };
+ICONS.yozora_maku = (px) => { for (let y = 3; y <= 12; y++) for (let x = 2; x <= 13; x++) if (Math.abs(x - 7.5) + Math.abs(y - 7.5) * 1.4 < 7.5) px(x, y, (x + y) % 4 === 0 ? '#8a9ad8' : '#5a6ab0'); };

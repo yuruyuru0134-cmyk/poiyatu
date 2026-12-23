@@ -62,6 +62,8 @@ export interface PlayerSave {
   /** 満腹度・隠し満腹度（21 の 1章） */
   /** 今までに届いた一番高いレベル（27 の 1章） */
   bestLevel?: number;
+  /** 最後にねむってからのティック（69 章） */
+  rest?: number;
   /** 身に着けている防具（23 の 3章） */
   armor?: SavedSlot[];
   food?: number;

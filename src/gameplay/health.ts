@@ -43,6 +43,9 @@ export class Health {
   regenLeft = 0;
   private regenEff = 0;
   absorb = 0;
+  /** 毒（69 章）：残りティック。1.25秒ごとに 1 減る。体力 1 では止まる（本家と同じ） */
+  poisonLeft = 0;
+  private poisonT = 0;
   absorbLeft = 0;
 
   /** 再生の効き目をつける（強い方・長い方を残す） */
@@ -119,6 +122,10 @@ export class Health {
       if (this.regenLeft === 0) this.regenLevel = 0;
     }
     if (this.absorbLeft > 0 && --this.absorbLeft === 0) this.absorb = 0;
+    if (this.poisonLeft > 0) {
+      this.poisonLeft--;
+      if (++this.poisonT >= B.potionFx.poisonEvery) { this.poisonT = 0; if (this.hp > 1) { this.invuln = 0; this.damage(1, '毒'); this.invuln = 0; } }
+    } else this.poisonT = 0;
     if (this.hunger && this.food <= 0 && this.hp > this.starveFloor && ++this.starve >= H.regenTicks) { this.starve = 0; this.invuln = 0; this.damage(1, 'おなかがすきすぎた'); }
     if (!headInWater) { this.air = Math.min(H.airTicks, this.air + H.airRefillPerTick); this.drown = 0; return 0; }
     if (this.air > 0) { this.air--; return 0; }
@@ -132,7 +139,7 @@ export class Health {
 
   reset() {
     this.hp = this.maxHp; this.air = H.airTicks; this.invuln = 0; this.regen = 0; this.drown = 0; this.cause = '';
-    this.food = H.max; this.saturation = B.food.startSaturation; this.exhaustion = 0; this.starve = 0;
+    this.food = H.max; this.saturation = B.food.startSaturation; this.exhaustion = 0; this.starve = 0; this.poisonLeft = 0;
     this.regenLevel = 0; this.regenLeft = 0; this.regenEff = 0; this.absorb = 0; this.absorbLeft = 0;
   }
 }

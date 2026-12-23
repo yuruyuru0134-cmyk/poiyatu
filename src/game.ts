@@ -37,6 +37,7 @@ import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
+import { EnemyShots, pickPotion, type Shot } from './entity/enemyShots';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
@@ -111,6 +112,12 @@ export class Game {
   /** ハードコアで倒れたあと：見て回るだけ（何もさわれない・ダメージを受けない・敵に見つからない） */
   spectator = false;
   xpOrbs!: XpOrbs;
+  /** 敵が撃つ物（69 章） */
+  enemyShots!: EnemyShots;
+  /** のろさの残りティック（69 章） */
+  slowLeft = 0;
+  /** 最後にねむってからのティック（ヨゾラエイ。69 章） */
+  restTicks = 0;
   /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
   crops = new Map<string, number>();
   /** 天気（23 の 4章） */
@@ -259,6 +266,7 @@ export class Game {
     this.viewModel = new ViewModel(this.renderer, character);
     this.hud = new Hud(this);
     this.xpOrbs = new XpOrbs(this.renderer.scene);
+    this.enemyShots = new EnemyShots(this.renderer.scene);
     this.applyRules(); // 難しさ（67 章）
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
@@ -563,6 +571,7 @@ export class Game {
     const near = this.mobs.list.some((m) => !isAnimal(m.kind) && Math.hypot(m.x - x, m.y - y, m.z - z) < B.light.bedMonsterRange);
     if (near) { this.hud.toast(t('bed.monsters'), 2200); return; }
     this.time = Math.ceil(this.time / D) * D; // 次の朝
+    this.restTicks = 0; // ねむった（ヨゾラエイが来なくなる。69 章）
     this.weather.clear(Math.random);
     this.hud.toast(t('bed.morning'), 2200);
   }
@@ -585,6 +594,7 @@ export class Game {
     // 金のリンゴの効き目（43 の 2章）
     if (f.regen) this.health.addRegen(f.regen[0], f.regen[1]);
     if (f.absorb) this.health.addAbsorb(f.absorb[0], f.absorb[1]);
+    if (f.poison) { this.health.poisonLeft = Math.max(this.health.poisonLeft, f.poison[1]); this.hud.toast(t('fx.poison'), 1600); }
     this.useOne();
     this.sfx.place();
     this.hud.toast(`${item(key)!.name}を食べた`, 1000);
@@ -752,6 +762,7 @@ export class Game {
     if (sp.armor) this.armor = decodeSlots(sp.armor);
     this.xp = sp.xp ?? 0;
     this.bestLevel = Math.max(sp.bestLevel ?? 0, levelOf(this.xp).level);
+    this.restTicks = sp.rest ?? 0;
     // 古い保存は、今までの経験値を工作へ引き継ぐ（36 の 3章）。工作が今まで解放していたレベルより下がらないように
     this.skillXp = migrateSkills(sp.skills, sp.xp ?? 0);
     if (skillLevel(this.skillXp.craft) < this.bestLevel) this.skillXp.craft = xpForLevel(this.bestLevel);
@@ -765,7 +776,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -1384,6 +1395,7 @@ export class Game {
     p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = -0.15;
     p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.landedFall = 0;
     this.health.reset();
+    this.restTicks = 0; this.slowLeft = 0; p.effectMul = 1;
     // 戻った場所のすぐ近くの敵は消す（戻った瞬間にまたやられないように）
     for (const m of [...this.mobs.list]) if (Math.hypot(m.x - s.x, m.z - s.z) < 16) this.mobs.remove(m);
     this.dead = false;
@@ -1649,6 +1661,18 @@ export class Game {
     const w = key ? item(key)?.weapon : undefined;
     if (key === 'trident' && w?.thrown) return this.throwTrident(sx, sy, w);
     if (key === 'fishing_rod') return this.useRod(sx, sy);
+    if (key === 'warp_dama') {
+      // ワープだま（69 章）：投げて、落ちた所へワープする
+      if (this.bowCooldown > 0) return true;
+      this.bowCooldown = B.snowball.cooldownTicks;
+      const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+      this.raycaster.setFromCamera(ndc, this.renderer.camera);
+      const d = this.raycaster.ray.direction, p = this.player;
+      this.arrows.throwSnowball(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, B.warpDama.speed, true);
+      if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
+      this.swing = 0.01;
+      return true;
+    }
     if (key === 'snowball') {
       // 雪玉を投げる（63 章）：1つ使う
       if (this.bowCooldown > 0) return true;
@@ -1733,6 +1757,7 @@ export class Game {
     const r = this.diff;
     this.player.noKnockback = kidRules(r);
     this.mobs.easy = kidRules(r);
+    this.mobs.hard = r === 'hard';
     this.health.starveFloor = starveFloor(r);
     this.health.peaceful = r === 'peaceful';
     if (r === 'peaceful') for (const m of [...this.mobs.list]) if (isMonster(m) && !ANIMAL_DEFS[m.kind]?.npc) this.mobs.remove(m);
@@ -1869,6 +1894,75 @@ export class Game {
     }
   }
 
+
+  /** 敵が撃つ（69 章）。むずかしさで ねらいのぶれが変わる */
+  private enemyShoot(m: Mob, kind: 'arrow' | 'potion' | 'trident', dmg: number, speed: number) {
+    if (this.spectator) return;
+    const p = this.player;
+    const err = (B.potionFx.aimError as Record<string, number>)[this.diff] ?? 6;
+    const potion = kind === 'potion' ? pickPotion(Math.hypot(p.x - m.x, p.z - m.z), this.health.hp, this.slowLeft > 0, this.health.poisonLeft > 0) : undefined;
+    this.enemyShots.fire(m, kind, dmg, speed, p.x, p.y + 1.1, p.z, err, potion);
+    this.sfx.hit();
+  }
+
+  /** 敵の撃った物が当たった */
+  private shotHit(s: Shot) {
+    const p = this.player, name = MOB_NAMES[s.from.kind] ?? '';
+    if (s.kind === 'potion') {
+      if (s.potion === 'slow') { this.slowLeft = B.potionFx.witchSlowTicks; p.effectMul = B.potionFx.slowMul; this.hud.toast(t('fx.slow'), 1600); }
+      else if (s.potion === 'poison') { this.health.poisonLeft = Math.max(this.health.poisonLeft, B.potionFx.witchPoisonTicks); this.hud.toast(t('fx.poison'), 1600); }
+      else this.hurtPlayer(B.potionFx.harmDamage, t('fx.harm', { name }), true);
+      return;
+    }
+    if (this.tryBlock(s.x - s.vx, s.z - s.vz, s.damage, s.from)) return; // 盾で防げる
+    this.hurtPlayer(this.enemyDmg(s.damage), t('fx.shot', { name }));
+    if (s.kind === 'trident') this.sfx.hit();
+  }
+
+  /** ワープだまが落ちた所へ（69 章）。ダメージ 5（防具で減らない） */
+  private warpTo(x: number, y: number, z: number) {
+    const p = this.player;
+    let ty = Math.floor(y);
+    while (ty < 127 && (isSolid(this.world.get(Math.floor(x), ty, Math.floor(z))) || isSolid(this.world.get(Math.floor(x), ty + 1, Math.floor(z))))) ty++;
+    p.x = x; p.y = ty; p.z = z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0;
+    this.effects.poof(x, ty, z, 0x3aa890);
+    this.hurtPlayer(B.warpDama.damage, t('fx.warp'), true);
+  }
+
+  /** ノッポカゲの頭を見つめると怒る（69 章。本家と同じく 64マスまで、間にブロックがあれば怒らない） */
+  private checkStare() {
+    const cam = this.renderer.camera;
+    const f = new THREE.Vector3(); cam.getWorldDirection(f);
+    const o = cam.position;
+    for (const m of this.mobs.list) {
+      const d = ANIMAL_DEFS[m.kind];
+      if (!d?.blink || m.angry > 0) continue;
+      const hx = m.x - o.x, hy = m.y + d.height - 0.3 - o.y, hz = m.z - o.z, dist = Math.hypot(hx, hy, hz);
+      if (dist > 64 || dist < 0.5) continue;
+      if ((hx * f.x + hy * f.y + hz * f.z) / dist < 1 - 0.025 / Math.max(1, dist / 4)) continue;
+      const b = this.world.raycast(o.x, o.y, o.z, hx / dist, hy / dist, hz / dist, dist);
+      if (b) continue;
+      m.angry = B.animals.angryTicks * 2;
+      this.hud.toast(t('fx.stare'), 1800);
+    }
+  }
+
+  /** ヨゾラエイ（69 章）：3日ねむらないと、夜に空から 1〜3匹来る。60秒ごとに (x−72000)/x の確率（本家と同じ） */
+  private trySpawnPhantom() {
+    const P = B.phantom;
+    if (this.peaceful || this.creative || this.restTicks < P.restTicks || this.tickCount % P.everyTicks !== 0 || !isNight(this.time)) return;
+    if (Math.random() >= (this.restTicks - P.restTicks) / this.restTicks) return;
+    const p = this.player;
+    if (this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) > p.y + 1) return; // 空が見えない所には来ない
+    const n = P.group[0] + Math.floor(Math.random() * (P.group[1] - P.group[0] + 1));
+    for (let i = 0; i < n; i++) {
+      const h = P.height[0] + Math.random() * (P.height[1] - P.height[0]);
+      const m = this.mobs.add('yozoraei', p.x + (Math.random() - 0.5) * 10, p.y + h, p.z + (Math.random() - 0.5) * 10);
+      m.angry = 100;
+    }
+    this.hud.toast(t('fx.phantom'), 2600);
+  }
+
   /** 経験値をもらう（20 の 2章） */
   gainXp(n: number) {
     if (!n || this.creative) return;
@@ -1918,6 +2012,9 @@ export class Game {
     this.gainSkill('attack', kxp);
     const table = def ? def.drops : (B.loot as unknown as Record<string, LootEntry[]>)[m.kind] ?? [];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
+    if (m.armed && Math.random() < B.mobs.vanilla.tridentDrop) this.entities.dropItem('trident', 1, m.x, m.y + 0.6, m.z, 0.5); // シズミゾンビのトライデント（69 章）
+    // プルプルは 2〜4匹の小さいのに分かれる（本家と同じ。69 章）
+    if (def?.split) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { const c = this.mobs.add(def.split, m.x + (Math.random() - 0.5) * def.width * 0.5, m.y + 0.2, m.z + (Math.random() - 0.5) * def.width * 0.5); c.angry = 40; } }
     const col = def ? parseInt(def.parts[0].c.slice(1), 16) : ({ zombie: 0x8a7a9c, bomb_mushroom: 0xd8402e, shadow: 0x2a1838, giant: 0x75777a, pig: 0xf3e6c8, chicken: 0x6f9e48, tomaragon: 0xa8242a, leviathan: 0x1f6f7a } as Record<string, number>)[m.kind] ?? 0xffffff;
     this.effects.poof(m.x, m.y, m.z, col);
     if (m.kind === 'tomaragon') this.hud.toast(t('dragon.beat'), 4000);
@@ -2051,6 +2148,7 @@ export class Game {
     }
     this.tickFireballs();
     this.mobs.tick(this.world, p.x, this.spectator ? p.y + 10000 : p.y, p.z, Math.random, { // 見て回る人は敵に見つからない（68 章）
+      shoot: (m, kind, dmg, speed) => this.enemyShoot(m, kind, dmg, speed),
       layEgg: (m) => { this.entities.dropItem('egg', 1, m.x, m.y + 0.3, m.z, 0.1); }, // コケドリの卵（65 章）
       hitPlayer: (m, dmg) => {
         if (this.tryBlock(m.x, m.z, dmg, m)) {
@@ -2115,6 +2213,8 @@ export class Game {
     this.arrows.tick(this.world, this.mobs, (m, a) => {
       // 投げたトライデントは、当たった敵の足もとに落ちる（拾えばもどる。54 章）
       if (a.kind === 'trident' && !a.loyal) this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });
+      if (ANIMAL_DEFS[m.kind]?.blink) { this.mobs.teleport(m, this.world, Math.random); return; } // ノッポカゲは飛んでくる物をよけてワープ（69 章）
+      if (a.kind === 'warp') { this.warpTo(m.x, m.y + 0.5, m.z); return; }
       if (a.kind === 'snowball') { // ダメージ 0、ふっ飛ばすだけ（本家と同じ。63 章）
         const l = Math.hypot(a.vx, a.vz) || 1;
         m.vx += (a.vx / l) * B.snowball.knock; m.vz += (a.vz / l) * B.snowball.knock;
@@ -2137,6 +2237,7 @@ export class Game {
     }, (a) => {
       // 外れた骨は地面に落ちて、拾える物になる
       if (a.kind === 'snowball') { this.effects.blockBreak(blockId('snow_block'), a.x - 0.5, a.y - 0.5, a.z - 0.5); return; }
+      if (a.kind === 'warp') { this.warpTo(a.x, a.y, a.z); return; }
       if (a.kind === 'bone') this.entities.dropItem('bone', 1, a.x, a.y, a.z, 0.2);
       else if (a.kind === 'trident') this.entities.dropItem('trident', 1, a.x, a.y, a.z, 0.1, { extra: a.extra });
       else if (a.pickup) this.entities.dropItem('arrow', 1, a.x, a.y, a.z, 0.1);
@@ -2146,6 +2247,13 @@ export class Game {
       if (left) this.entities.dropItem('trident', 1, p.x, p.y + 1, p.z, 0.2, { extra: a.extra });
       this.sfx.place();
     });
+    this.enemyShots.tick(this.world, p.x, p.y, p.z, (s) => this.shotHit(s));
+    // のろさ（69 章）
+    if (this.slowLeft > 0 && --this.slowLeft === 0) p.effectMul = 1;
+    // ねむらない日がつづくと ヨゾラエイが来る（69 章）
+    if (!this.spectator) { this.restTicks++; this.trySpawnPhantom(); }
+    // ノッポカゲの目を見ると怒る（69 章）
+    if (this.tickCount % 5 === 0 && !this.spectator && !this.creative) this.checkStare();
     if (!this.spectator) this.xpOrbs.tick(p.x, p.y, p.z, (x, y, z) => isSolid(this.world.get(x, y, z)), (v) => { this.gainXp(v); this.sfx.xp(); });
     this.arrows.home = { x: p.x, y: p.eyeY() - 0.4, z: p.z };
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1

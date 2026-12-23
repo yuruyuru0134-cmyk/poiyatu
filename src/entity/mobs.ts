@@ -32,6 +32,29 @@ import { isLava } from '../gameplay/lava';
 import type { World } from '../world/world';
 
 const M = B.mobs;
+
+/** 夜に出る敵を重みで選ぶ（69 章）。ゾンビ・ボムキノコ と、animals.json の dark を持つ敵 */
+export function pickMonster(rand: () => number): string {
+  const V = B.mobs.vanilla;
+  const c: [string, number][] = [['zombie', V.zombie], ['bomb_mushroom', V.bomb_mushroom]];
+  for (const a of ANIMALS as AnimalDef[]) if (a.dark) c.push([a.key, a.dark.weight]);
+  const total = c.reduce((n, [, w]) => n + w, 0);
+  let r = rand() * total;
+  for (const [k, w] of c) if ((r -= w) < 0) return k;
+  return c[c.length - 1][0];
+}
+/** プルプルの大きさ：大・中・小 が 1/3ずつ（本家のふつうの時） */
+export function slimeSize(rand: () => number): string {
+  const r = rand();
+  return r < 1 / 3 ? 'purupuru_l' : r < 2 / 3 ? 'purupuru_m' : 'purupuru_s';
+}
+/** プルプルの出る区画：10区画に1つ（世界の形と同じく、決まった計算で選ぶ） */
+export function slimeChunk(cx: number, cz: number): boolean {
+  let h = Math.imul(cx, 0x1f1f1f1f) ^ Math.imul(cz, 0x5bd1e995);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h ^= h >>> 12;
+  return ((h >>> 0) % 1000) / 1000 < B.mobs.vanilla.slimeChunkShare;
+}
 // 敵と動物の種類。動物は data/animals.json で足せる（29 の 2章）
 export type MobKind = string;
 export interface AnimalPart { r: 'body' | 'leg' | 'head' | 'tail' | 'deco' | 'wing'; s: [number, number, number]; o: [number, number, number]; c: string }
@@ -51,6 +74,20 @@ export interface AnimalDef {
   npc?: boolean;
   /** 遺跡の生き物：その遺跡だけに出る */
   site?: 'ruin' | 'city' | 'mine' | 'sea' | 'sky' | 'spawn';
+  /** 本家の敵（69 章）：暗い所に出る重み。slime＝沼か深い所だけ、water＝夜の海の底 */
+  dark?: { weight: number; slime?: boolean; water?: boolean };
+  /** 離れて撃つ：矢・薬・トライデント。every＝何ティックごと、keep＝この距離までは近づく、chance＝この道具を持って出る確率 */
+  ranged?: { kind: 'arrow' | 'potion' | 'trident'; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
+  /** 昼の空の下で燃える */
+  sunBurn?: boolean;
+  /** 壁をのぼる（ヤツアシ） */
+  climb?: boolean;
+  /** 昼は おとなしい（ヤツアシ）。叩くと怒る */
+  dayCalm?: boolean;
+  /** ワープする（ノッポカゲ）：叩かれる・水に入ると消えて別の所に出る。目を見ると怒る */
+  blink?: boolean;
+  /** 倒すと小さいのに分かれる（プルプル） */
+  split?: string;
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
@@ -118,12 +155,18 @@ export interface Mob {
   egg?: number;
   freeze?: number;
   slow?: number;
+  /** トライデントを持っている（シズミゾンビ。69 章） */
+  armed?: boolean;
+  /** 次のティックでワープする（ノッポカゲ） */
+  blinkNext?: boolean;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
 }
 
 export interface MobEvents {
+  /** 離れて撃つ敵（69 章）：矢・薬・トライデントを投げた */
+  shoot?(m: Mob, kind: 'arrow' | 'potion' | 'trident', damage: number, speed: number): void;
   /** プレイヤーを殴った */
   hitPlayer(m: Mob, damage: number): void;
   /** ボムキノコが爆発した */
@@ -459,13 +502,13 @@ export class Mobs {
     if (++this.spawnTimer < M.spawnIntervalTicks) return false;
     this.spawnTimer = 0;
     const cap = night ? M.nightMaxHostile : M.maxHostile;
-    const count = this.list.filter((m) => m.kind !== 'giant' && !isAnimal(m.kind)).length;
+    const count = this.list.filter((m) => m.kind !== 'giant' && isMonster(m) && !ANIMAL_DEFS[m.kind]?.site).length;
     if (count >= cap || rand() >= (night ? M.nightSpawnChance : M.spawnChance)) return false;
     let kind: MobKind;
     if (night && !this.list.some((m) => m.kind === 'giant') && rand() < M.giantChance) kind = 'giant';
     else if (night && rand() < M.shadowShare) kind = 'shadow';
     else if (night && rand() < M.masakari.share) kind = 'masakari'; // 夜の森のマサカリ兵（55 章）
-    else kind = rand() < M.zombieShare ? 'zombie' : 'bomb_mushroom';
+    else kind = pickMonster(rand); // ゾンビ・ボムキノコ と 本家の敵（69 章）
     const minD = kind === 'giant' ? M.giant.minDist : M.minDist;
     for (let attempt = 0; attempt < 8; attempt++) {
       const a = rand() * Math.PI * 2;
@@ -475,7 +518,34 @@ export class Mobs {
       if (y <= 0) continue; // まだ読み込んでいない所
       // 半分は地下（洞窟）の暗い空き地を探す（22 の 3章）。巨人とカゲノコは地上だけ
       if (kind === 'masakari' && world.gen.biomeAt(x, z, y) !== M.masakari.biome) continue;
-      if (kind !== 'giant' && kind !== 'shadow' && kind !== 'masakari' && rand() < M.caveShare) {
+      const dk = ANIMAL_DEFS[kind]?.dark;
+      // シズミゾンビ：夜の海の底（水が2マス以上ある所）
+      if (dk?.water) {
+        if (!night) return false;
+        let yy = SEA, found = -1;
+        for (; yy > 1; yy--) { if (isSolid(world.get(x, yy, z))) { found = yy; break; } }
+        if (found < 0 || !isLiquid(world.get(x, found + 1, z)) || !isLiquid(world.get(x, found + 2, z))) continue;
+        this.add(kind, x + 0.5, found + 1, z + 0.5).armed = rand() < (ANIMAL_DEFS[kind].ranged?.chance ?? 0);
+        return true;
+      }
+      // プルプル：沼の地上か、高さ40より下の「プルプルの場所」（10区画に1つ）だけ
+      if (dk?.slime) {
+        const swamp = world.gen.biomeAt(x, z, y) === 'swamp';
+        if (!swamp) {
+          if (!slimeChunk(x >> 4, z >> 4)) continue;
+          let yy = Math.min(y - 3, M.vanilla.slimeMaxY), found = -1;
+          for (let k = 0; k < 30 && yy > 1; k++, yy--) if (isSolid(world.get(x, yy, z)) && world.get(x, yy + 1, z) === 0 && world.get(x, yy + 2, z) === 0 && world.get(x, yy + 3, z) === 0) { found = yy; break; }
+          if (found < 0) continue;
+          y = found;
+          if (lightAt(x, y + 1, z) > M.maxSpawnLight) continue;
+          this.add(slimeSize(rand), x + 0.5, y + 1, z + 0.5);
+          return true;
+        }
+        if (!night) continue;
+        if (!isSolid(world.get(x, y + 1, z)) && !isLiquid(world.get(x, y + 1, z))) { this.add(slimeSize(rand), x + 0.5, y + 1, z + 0.5); return true; }
+        continue;
+      }
+      if (kind !== 'giant' && kind !== 'shadow' && kind !== 'masakari' && kind !== 'yozoraei' && rand() < M.caveShare) {
         let yy = 5 + Math.floor(rand() * Math.max(1, y - 8)), found = -1;
         for (let k = 0; k < 24 && yy > 1; k++, yy--) if (isSolid(world.get(x, yy, z)) && world.get(x, yy + 1, z) === 0 && world.get(x, yy + 2, z) === 0) { found = yy; break; }
         if (found < 0) continue;
@@ -610,6 +680,7 @@ export class Mobs {
       m.onGround = false;
     }
     if (m.kind === 'bomb_mushroom') m.swell = Math.max(0, m.swell - 10);
+    if (ANIMAL_DEFS[m.kind]?.blink && m.hp > 0 && Math.random() < 0.5) m.blinkNext = true; // ノッポカゲ：叩かれると ときどきワープ（69 章）
     const nd = m.tamed ? undefined : ANIMAL_DEFS[m.kind]?.neutral;
     if (m.tamed) { /* なついた動物は怒らない・逃げない */ }
     else if (nd) {
@@ -621,8 +692,26 @@ export class Mobs {
   }
 
   /** 1ティック分の動き（16 の 4章） */
+  /** むずかしい（67 章）：ホネユミが速く撃つ */
+  hard = false;
+  private tickN = 0;
+  /** ノッポカゲのワープ（69 章）：32マス以内の、上が3マスあいている地面へ。水と溶岩の上には出ない */
+  teleport(m: Mob, world: World, rand: Rand): boolean {
+    for (let i = 0; i < 16; i++) {
+      const x = Math.floor(m.x + (rand() - 0.5) * 64), z = Math.floor(m.z + (rand() - 0.5) * 64);
+      let y = Math.floor(m.y + (rand() - 0.5) * 32);
+      for (let k = 0; k < 24 && y > 1 && !isSolid(world.get(x, y, z)); k++) y--;
+      if (!isSolid(world.get(x, y, z))) continue;
+      if ([1, 2, 3].some((d) => world.get(x, y + d, z) !== 0)) continue;
+      m.x = m.px = x + 0.5; m.y = m.py = y + 1; m.z = m.pz = z + 0.5; m.vx = m.vy = m.vz = 0;
+      return true;
+    }
+    return false;
+  }
+
   tick(world: World, px: number, py: number, pz: number, rand: Rand, ev: MobEvents, night = false) {
     const dt = 1 / B.ticksPerSecond;
+    this.tickN++;
     for (const m of [...this.list]) {
       m.px = m.x; m.py = m.y; m.pz = m.z;
       const S = stat(m.kind) as { speed: number; sight?: number };
@@ -655,7 +744,18 @@ export class Mobs {
       if (m.angry > 0) m.angry--;
       const nd = ANIMAL_DEFS[m.kind]?.neutral;
       const hd = ANIMAL_DEFS[m.kind]?.hostile;
-      if (hd && dist < hd.sight && Math.abs(py - m.y) < 6) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
+      const vd = ANIMAL_DEFS[m.kind];
+      // ヤツアシは昼はおとなしい（叩くと怒る。69 章）
+      const calm = vd?.dayCalm && !night && m.angry <= 0;
+      if (hd && !calm && dist < hd.sight && Math.abs(py - m.y) < (vd?.move === 'fly' ? 64 : 6)) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
+      // 昼の空の下で燃える（ホネユミ・シズミゾンビ・ヨゾラエイ。69 章）
+      if (vd?.sunBurn && !night && world.surfaceY(Math.floor(m.x), Math.floor(m.z)) < m.y && !isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.5), Math.floor(m.z)))) m.burn = Math.max(m.burn ?? 0, 40);
+      if (m.blinkNext) { m.blinkNext = false; this.teleport(m, world, rand); }
+      // ノッポカゲは水に入ると いたがってワープする（69 章）
+      if (vd?.blink && m.invuln === 0 && isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.5), Math.floor(m.z)))) {
+        if (this.hurt(m, 1, m.x, m.z, 0)) { ev.killed(m); continue; }
+        this.teleport(m, world, rand);
+      }
       let chasing = (!animal && dist < (S.sight ?? 0)) || (m.angry > 0 && dist < 24);
       // なついた動物：ヤマイヌは近くの敵へ向かって攻撃、ほかはプレイヤーについてくる（35 の 2章）
       let petTarget: Mob | null = null;
@@ -715,7 +815,15 @@ export class Mobs {
         }
       } else if (animal) {
         // 怒った中立の動物は、近づいて叩く（29 の 2章）
-        if (nd && !m.tamed && m.angry > 0 && dist < nd.reach && Math.abs(py - m.y) < 1.8) {
+        // 離れて撃つ敵（69 章）：見える所まで近づき、keep より近ければ止まって撃つ
+        const rg = vd?.ranged;
+        if (rg && m.angry > 0 && (rg.kind !== 'trident' || m.armed) && dist3 < rg.range) {
+          if (dist < rg.keep) mx = mz = 0;
+          if (m.cooldown === 0) { m.cooldown = this.hard && rg.everyHard ? rg.everyHard : rg.every; m.attackAnim = 8; ev.shoot?.(m, rg.kind, rg.damage, rg.speed); }
+        }
+        // クスリマジョは体力が減ると回復の薬を飲む
+        if (rg?.kind === 'potion' && m.hp < vd!.hp && this.tickN % B.potionFx.witchHealEvery === 0 && rand() < 0.5) m.hp = Math.min(vd!.hp, m.hp + B.potionFx.witchHeal);
+        if (nd && !m.tamed && m.angry > 0 && dist < nd.reach && Math.abs(py - m.y) < 1.8 && !(rg && (rg.kind !== 'trident' || m.armed))) {
           mx = mz = 0;
           if (m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.hitPlayer(m, this.easy && ANIMAL_DEFS[m.kind]?.easy?.attack ? ANIMAL_DEFS[m.kind]!.easy!.attack! : nd.attack); }
         }
@@ -758,6 +866,8 @@ export class Mobs {
         const cells = this.frontCells(world, m, mx, mz);
         if (cells.length) ev.smash(m, cells);
       }
+      // ヤツアシは壁をのぼる（69 章）
+      if (blocked && ANIMAL_DEFS[m.kind]?.climb && (mx || mz)) m.vy = Math.max(m.vy, 2.5);
       if (!this.collides(world, m.kind, nx, m.y, m.z)) m.x = nx; else m.vx = 0;
       const nz = m.z + m.vz * dt;
       if (!this.collides(world, m.kind, m.x, m.y, nz)) m.z = nz; else m.vz = 0;

@@ -1875,5 +1875,36 @@
       "hunger": 1,
       "saturation": 0.2
     }
+  },
+  {
+    "key": "yatsume",
+    "name": "ヤツアシの目",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 3.2,
+      "poison": [
+        1,
+        100
+      ]
+    }
+  },
+  {
+    "key": "warp_dama",
+    "name": "ワープだま",
+    "maxStack": 16,
+    "weapon": {
+      "thrown": 0
+    }
+  },
+  {
+    "key": "purupuru_dama",
+    "name": "プルプルだま",
+    "maxStack": 64
+  },
+  {
+    "key": "yozora_maku",
+    "name": "ヨゾラエイの膜",
+    "maxStack": 64
   }
 ]

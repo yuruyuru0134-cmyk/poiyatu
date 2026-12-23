@@ -553,6 +553,15 @@
       "_note": "55 章。夜の森にまれに出る。本家のヴィンディケーター（体力24、ふつうの難しさで斧13）と同じ強さ",
       "share": 0.12,
       "biome": "forest"
+    },
+    "vanilla": {
+      "_note": "69 章。本家の重み：ゾンビ95・クモ100・スケルトン100・クリーパー100・スライム100・エンダーマン10・ウィッチ5（R-162）。ここではゾンビ・ボムキノコも同じ表で選ぶ",
+      "zombie": 95,
+      "bomb_mushroom": 100,
+      "slimeMaxY": 40,
+      "slimeChunkShare": 0.1,
+      "drownedTries": 6,
+      "tridentDrop": 0.085
     }
   },
   "save": {
@@ -1573,5 +1582,41 @@
     "pickupEvery": 2,
     "despawnTicks": 6000,
     "gravity": 6
+  },
+  "phantom": {
+    "_note": "69 章。3日（72000ティック）ねむらないと、夜に空から来る。60秒ごとに (x-72000)/x の確率（R-164）",
+    "restTicks": 72000,
+    "everyTicks": 1200,
+    "group": [
+      1,
+      3
+    ],
+    "height": [
+      20,
+      34
+    ]
+  },
+  "warpDama": {
+    "_note": "69 章。投げた所へワープ。落ちたダメージ5（本家のエンダーパールと同じ）",
+    "speed": 22,
+    "damage": 5,
+    "gravity": 12
+  },
+  "potionFx": {
+    "_note": "69 章。毒I：1.25秒ごとに1（体力1で止まる）。クスリマジョの毒は45秒、のろさは90秒で15%おそく（R-163）。薬は当たった所から 2マス以内にかかる。ダメージの薬は 6（防具で減らない）",
+    "poisonEvery": 25,
+    "witchPoisonTicks": 900,
+    "witchSlowTicks": 1800,
+    "slowMul": 0.85,
+    "witchHeal": 4,
+    "witchHealEvery": 60,
+    "splashRadius": 2.0,
+    "harmDamage": 6,
+    "aimError": {
+      "peaceful": 10,
+      "easy": 10,
+      "normal": 6,
+      "hard": 2
+    }
   }
 }
