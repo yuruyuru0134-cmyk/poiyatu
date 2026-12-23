@@ -23,7 +23,7 @@ export const TILE_NAMES = [
   'sea_brick', 'sky_brick', 'cloud_stone', 'kureria_block',
   'tower_brick', 'kinoko_stem', 'kinoko_cap', 'ladder',
   'lava', 'obsidian',
-  'clay', 'bricks', 'stone_bricks', 'smooth_stone', 'sandstone_top', 'sandstone_side', 'wata_block',
+  'clay', 'bricks', 'stone_bricks', 'smooth_stone', 'sandstone_top', 'sandstone_side', 'wata_block', 'trapdoor',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -352,6 +352,8 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'sandstone_top': p.fill((x, y) => vary(hex((x === 0 || y === 0 || x === 15 || y === 15) ? '#cfc08a' : '#e0d3a0'), r, 0.04)); break;
     case 'sandstone_side': p.fill((x, y) => vary(hex(y < 3 ? '#e2d6a4' : y === 3 || y === 12 ? '#c4b47c' : y > 12 ? '#d2c48e' : (y % 3 === 0 ? '#d6c892' : '#dccf9a')), r, 0.04)); break;
     case 'wata_block': p.fill((x, y) => { const d = ((x * 7 + y * 11) % 9); return vary(hex(d === 0 ? '#e4e0d8' : d < 3 ? '#fbfaf6' : '#f2efe8'), r, 0.03); }); break;
+    // トラップドア（59 章）：板に 四角い穴2つと 鉄の ちょうつがい
+    case 'trapdoor': paint('planks', p, r); p.fill((x, y) => ((x >= 3 && x <= 6 || x >= 9 && x <= 12) && (y >= 3 && y <= 6 || y >= 9 && y <= 12) ? hex('#3a2a18', 0) : (y === 0 || y === 15) && (x < 3 || x > 12) ? hex('#6e6e78') : null)); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));

@@ -2536,5 +2536,112 @@
       "count": 4
     },
     "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PSP",
+      "PSP"
+    ],
+    "keys": {
+      "P": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "fence",
+      "count": 3
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SPS",
+      "SPS"
+    ],
+    "keys": {
+      "P": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "fence_gate",
+      "count": 1
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "MMM"
+    ],
+    "keys": {
+      "M": "cobblestone"
+    },
+    "result": {
+      "item": "cobblestone_wall",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "MMM"
+    ],
+    "keys": {
+      "M": "stone_bricks"
+    },
+    "result": {
+      "item": "stone_bricks_wall",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "MMM"
+    ],
+    "keys": {
+      "M": "bricks"
+    },
+    "result": {
+      "item": "bricks_wall",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "GGG",
+      "GGG"
+    ],
+    "keys": {
+      "G": "glass"
+    },
+    "result": {
+      "item": "glass_pane",
+      "count": 16
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "trapdoor",
+      "count": 2
+    },
+    "level": 2
   }
 ]

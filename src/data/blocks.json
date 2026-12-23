@@ -3483,5 +3483,461 @@
     ],
     "half": "sandstone",
     "variantOf": "sandstone_stairs"
+  },
+  {
+    "id": 131,
+    "key": "fence",
+    "name": "木のフェンス",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "fence",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "fence"
+  },
+  {
+    "id": 132,
+    "key": "cobblestone_wall",
+    "name": "丸石の塀",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_wall",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "connect": "wall"
+  },
+  {
+    "id": 133,
+    "key": "stone_bricks_wall",
+    "name": "石レンガの塀",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_wall",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "connect": "wall"
+  },
+  {
+    "id": 134,
+    "key": "bricks_wall",
+    "name": "レンガの塀",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_wall",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "connect": "wall"
+  },
+  {
+    "id": 135,
+    "key": "glass_pane",
+    "name": "ガラス板",
+    "textures": {
+      "all": "glass"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "connect": "pane"
+  },
+  {
+    "id": 136,
+    "key": "fence_gate",
+    "name": "柵の門",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "fence_gate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "gate",
+    "gateAxis": "x",
+    "door": {
+      "open": false,
+      "toggle": "fence_gate_open"
+    }
+  },
+  {
+    "id": 137,
+    "key": "fence_gate_open",
+    "name": "柵の門",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "fence_gate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "gate",
+    "gateAxis": "x",
+    "door": {
+      "open": true,
+      "toggle": "fence_gate"
+    },
+    "variantOf": "fence_gate"
+  },
+  {
+    "id": 138,
+    "key": "fence_gate_z",
+    "name": "柵の門",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "fence_gate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "gate",
+    "gateAxis": "z",
+    "door": {
+      "open": false,
+      "toggle": "fence_gate_z_open"
+    },
+    "variantOf": "fence_gate"
+  },
+  {
+    "id": 139,
+    "key": "fence_gate_z_open",
+    "name": "柵の門",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "fence_gate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "gate",
+    "gateAxis": "z",
+    "door": {
+      "open": true,
+      "toggle": "fence_gate_z"
+    },
+    "variantOf": "fence_gate"
+  },
+  {
+    "id": 140,
+    "key": "trapdoor",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "n",
+    "door": {
+      "open": false,
+      "toggle": "trapdoor_open_n"
+    }
+  },
+  {
+    "id": 141,
+    "key": "trapdoor_open_n",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "n",
+    "door": {
+      "open": true,
+      "toggle": "trapdoor"
+    },
+    "variantOf": "trapdoor"
+  },
+  {
+    "id": 142,
+    "key": "trapdoor_s",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "s",
+    "door": {
+      "open": false,
+      "toggle": "trapdoor_open_s"
+    },
+    "variantOf": "trapdoor"
+  },
+  {
+    "id": 143,
+    "key": "trapdoor_open_s",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "s",
+    "door": {
+      "open": true,
+      "toggle": "trapdoor_s"
+    },
+    "variantOf": "trapdoor"
+  },
+  {
+    "id": 144,
+    "key": "trapdoor_e",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "e",
+    "door": {
+      "open": false,
+      "toggle": "trapdoor_open_e"
+    },
+    "variantOf": "trapdoor"
+  },
+  {
+    "id": 145,
+    "key": "trapdoor_open_e",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "e",
+    "door": {
+      "open": true,
+      "toggle": "trapdoor_e"
+    },
+    "variantOf": "trapdoor"
+  },
+  {
+    "id": 146,
+    "key": "trapdoor_w",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "w",
+    "door": {
+      "open": false,
+      "toggle": "trapdoor_open_w"
+    },
+    "variantOf": "trapdoor"
+  },
+  {
+    "id": 147,
+    "key": "trapdoor_open_w",
+    "name": "トラップドア",
+    "textures": {
+      "all": "trapdoor"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "trapdoor",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "connect": "trapdoor",
+    "trapSide": "w",
+    "door": {
+      "open": true,
+      "toggle": "trapdoor_w"
+    },
+    "variantOf": "trapdoor"
   }
 ]

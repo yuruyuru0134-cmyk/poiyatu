@@ -1,5 +1,6 @@
 // メッシュ作成：ブロックの並び → 3D の形（04 技術設計書 3.2）
 // ・隣にブロックがある面は描かない ・角に影（アンビエントオクルージョン）をつける
+import { visualBoxes } from '../world/connect';
 import { B, CHUNK, HEIGHT } from '../core/balance';
 import { AIR, allBlocks, block, isLiquid, liquidHeight } from '../core/registry';
 import { tileIndex, tileUV } from './atlas';
@@ -84,6 +85,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         // 光るブロック（マグマなど）は別にして、夜でも暗くしない（17 の 1章）
         const buf = isWater ? out.water : def.light > 0 ? out.glow : out.opaque;
         if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
+        // となりとつながる形（59 章）
+        if (def.connect) { for (const bx of visualBoxes(at, x, y, z, id)) shapedOne(buf, bx.map((v) => v / 16), id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
         // 水面の高さ（15 の 2章）。上も水なら上までつなげる
         const lv = def.lava;
         // 溶岩の面の高さ（51 の 7章）：上も溶岩ならつなげる。源 0.9、流れは段階ごとに低く

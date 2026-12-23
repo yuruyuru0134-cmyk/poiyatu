@@ -22,6 +22,7 @@ function pickAnimal(biome: string, onGrass: boolean, rand: () => number): string
 }
 import type { Rand } from '../core/rng';
 import { flowAt } from '../gameplay/fluid';
+import { collisionBoxesAt } from '../world/connect';
 import { isLava } from '../gameplay/lava';
 import type { World } from '../world/world';
 
@@ -410,6 +411,15 @@ export class Mobs {
     for (let by = Math.floor(y); by <= Math.floor(y + h - 1e-6); by++)
       for (let bz = Math.floor(z - hw); bz <= Math.floor(z + hw - 1e-6); bz++)
         for (let bx = Math.floor(x - hw); bx <= Math.floor(x + hw - 1e-6); bx++) if (isSolid(world.get(bx, by, bz))) return true;
+    // フェンス・塀・閉じた門は 1.5マスの高さ（59 章）。下のマスから はみ出した分も調べる。動物を囲いに入れておける
+    const by = Math.floor(y) - 1;
+    for (let bz = Math.floor(z - hw); bz <= Math.floor(z + hw - 1e-6); bz++)
+      for (let bx = Math.floor(x - hw); bx <= Math.floor(x + hw - 1e-6); bx++) {
+        const id = world.get(bx, by, bz);
+        if (!block(id)?.connect) continue;
+        const bs = collisionBoxesAt((a, b2, c) => world.get(a, b2, c), bx, by, bz, id);
+        if (bs?.some((b) => by + b[4] > y + 1e-6 && x + hw > bx + b[0] && x - hw < bx + b[3] && z + hw > bz + b[2] && z - hw < bz + b[5])) return true;
+      }
     return false;
   }
 

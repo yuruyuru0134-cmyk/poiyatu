@@ -39,6 +39,12 @@ export interface BlockDef {
   variantOf?: string;
   /** ハーフ・階段の元のブロック（ハーフ2枚で元のブロックになる。58 章） */
   half?: string;
+  /** となりとつながる形（59 章） */
+  connect?: 'fence' | 'wall' | 'pane' | 'gate' | 'trapdoor';
+  /** 柵の門の向き（x＝東西にのびる） */
+  gateAxis?: 'x' | 'z';
+  /** トラップドアを開けた時に板が来る側 */
+  trapSide?: 'n' | 's' | 'e' | 'w';
   /** はしご：上り下りできる（39 の 3章） */
   climb?: boolean;
   /** ドア（23 の 2章）。open＝開いている、toggle＝タップで変わる先 */

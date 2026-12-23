@@ -62,3 +62,42 @@ describe('ハーフブロックと階段（58 章）', () => {
     expect(p.y).toBeCloseTo(70.5, 1);
   });
 });
+
+import { connections, collisionBoxesAt, visualBoxes } from '../src/world/connect';
+describe('フェンス・塀・ガラス板・門・トラップドア（59 章）', () => {
+  const F = blockId('fence'), S = blockId('stone'), P = blockId('glass_pane');
+  const map = new Map<string, number>([['0,0,0', F], ['1,0,0', F], ['0,0,-1', S], ['5,0,0', P]]);
+  const get = (x: number, y: number, z: number) => map.get(`${x},${y},${z}`) ?? 0;
+  it('T-59-1：フェンスは となりのフェンスと 固いブロックに つながる', () => {
+    expect([...connections(get, 0, 0, 0, 'fence')].sort()).toEqual(['e', 'n']);
+  });
+  it('T-59-2：フェンスは 1.5マスの高さでぶつかる（本家と同じ）。開いた門は通れる', () => {
+    const bx = collisionBoxesAt(get, 0, 0, 0, F)!;
+    expect(Math.max(...bx.map((b) => b[4]))).toBe(1.5);
+    expect(collisionBoxesAt(get, 9, 0, 9, blockId('fence_gate_open'))).toBeNull();
+    expect(collisionBoxesAt(get, 9, 0, 9, blockId('fence_gate'))![0][4]).toBe(1.5);
+  });
+  it('T-59-3：どこともつながらないガラス板は十字になる', () => {
+    expect(visualBoxes(get, 5, 0, 0, P).length).toBe(5);
+  });
+  it('T-59-4：作り方は本家と同じ（フェンス3、門1、塀6、ガラス板16、トラップドア2）', () => {
+    expect(find('fence')?.result.count).toBe(3);
+    expect(find('fence_gate')?.result.count).toBe(1);
+    expect(find('cobblestone_wall')?.result.count).toBe(6);
+    expect(find('glass_pane')?.result.count).toBe(16);
+    expect(find('trapdoor')?.result.count).toBe(2);
+    expect(item('fence_gate_open')).toBeUndefined();
+    expect(block(blockId('trapdoor_open_e'))!.door!.toggle).toBe('trapdoor_e');
+  });
+});
+
+describe('フェンスは飛びこえられない（59 章）', () => {
+  it('T-59-5：フェンスの列に向かってジャンプし続けても、通りぬけない', () => {
+    const F = blockId('fence'), S = blockId('stone');
+    const world = { get: (x: number, y: number, _z: number) => (y < 70 ? S : y === 70 && x === 3 ? F : 0) } as unknown as World;
+    const p = new Player();
+    p.x = 0.5; p.z = 0.5; p.y = 70; p.onGround = true;
+    for (let i = 0; i < 60; i++) p.update(world, { forward: 0, strafe: 1, jump: true, sneak: false, sprint: false }, 0.05);
+    expect(p.x).toBeLessThan(3.4);
+  });
+});

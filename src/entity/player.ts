@@ -1,6 +1,7 @@
 // プレイヤーの体と動き（当たり判定は 幅0.6×高さ1.8 の箱）
 import { B } from '../core/balance';
-import { collisionBoxes, isClimbable, isLiquid } from '../core/registry';
+import { isClimbable, isLiquid } from '../core/registry';
+import { collisionBoxesAt } from '../world/connect';
 import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
@@ -70,7 +71,7 @@ export class Player {
     for (let by = y0 - 1; by <= y1; by++)
       for (let bz = z0; bz <= z1; bz++)
         for (let bx = x0; bx <= x1; bx++) {
-          const boxes = collisionBoxes(world.get(bx, by, bz));
+          const boxes = collisionBoxesAt((a, b2, c) => world.get(a, b2, c), bx, by, bz, world.get(bx, by, bz));
           if (!boxes) continue;
           for (const b of boxes) {
             if (x + hw > bx + b[0] + 1e-6 && x - hw < bx + b[3] - 1e-6 && y + P.height > by + b[1] + 1e-6 && y < by + b[4] - 1e-6 && z + hw > bz + b[2] + 1e-6 && z - hw < bz + b[5] - 1e-6) return true;

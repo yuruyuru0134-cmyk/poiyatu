@@ -382,14 +382,16 @@ export class Game {
 
   /** ドアの上下の相方（同じドアの、上か下のマス） */
   private doorPartner(x: number, y: number, z: number): number | null {
-    if (block(this.world.get(x, y + 1, z))?.door) return y + 1;
-    if (block(this.world.get(x, y - 1, z))?.door) return y - 1;
+    const isDoor = (id: number) => !!block(id)?.door && !block(id)?.connect;
+    if (isDoor(this.world.get(x, y + 1, z))) return y + 1;
+    if (isDoor(this.world.get(x, y - 1, z))) return y - 1;
     return null;
   }
   private toggleDoor(x: number, y: number, z: number) {
     const d = block(this.world.get(x, y, z))!.door!;
     const to = blockId(d.toggle);
-    const py = this.doorPartner(x, y, z);
+    // 柵の門・トラップドアは1マスだけ（59 章）。2マスのドアは上下いっしょに
+    const py = block(this.world.get(x, y, z))!.connect ? null : this.doorPartner(x, y, z);
     if (!d.open && this.player.overlapsBlock(x, y, z)) return;
     this.world.set(x, y, z, to);
     if (py !== null) this.world.set(x, py, z, to);
@@ -819,6 +821,19 @@ export class Game {
     if (def?.key === 'wooden_door') { this.placeDoor(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz); return; }
     // はしごを置く（39 の 2章）：かべにはりつける
     if (def?.key === 'ladder') { this.placeLadder(hit); return; }
+    // 柵の門・トラップドア（59 章）：プレイヤーの向きで置く向きが決まる
+    if (def?.placeBlock === 'fence_gate' || def?.placeBlock === 'trapdoor') {
+      const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
+      const cur = this.world.get(px, py, pz);
+      if ((cur !== AIR && !isLiquid(cur) && !isPlant(cur)) || this.player.overlapsBlock(px, py, pz)) return;
+      const fx = -Math.sin(this.player.yaw), fz = -Math.cos(this.player.yaw);
+      const alongZ = Math.abs(fz) >= Math.abs(fx);
+      let key: string;
+      if (def.placeBlock === 'fence_gate') key = alongZ ? 'fence_gate' : 'fence_gate_z'; // 見ている向きを ふさぐ向き
+      else { const sd = alongZ ? (fz < 0 ? 'n' : 's') : (fx > 0 ? 'e' : 'w'); key = sd === 'n' ? 'trapdoor' : `trapdoor_${sd}`; }
+      this.world.set(px, py, pz, blockId(key)); this.sfx.place(); this.useOne();
+      return;
+    }
     // ハーフブロック・階段（58 章）
     if (def?.placeBlock && (def.placeBlock.endsWith('_slab') || def.placeBlock.endsWith('_stairs'))) { this.placeShaped(def.placeBlock, hit); return; }
     // わらのベッド（22 の 4章）：復活地点にする。夜なら眠って朝にする
