@@ -41,11 +41,14 @@ export function takeAmmo(slots: { key: string; count: number }[], key = 'arrow')
   return false;
 }
 
-/** 盾で防げるか（54 章）：構えて 5ティックたち、攻撃が前の半分（180度）から来た時。
+/** 盾で防げるか（54・55 章）：構えて raiseTicks たち、攻撃が前の arc 度の中から来た時（ふつうの盾は 180度）。
  *  lookX/lookZ はプレイヤーの向き、fromX/fromZ はプレイヤーから見た攻撃の元の向き */
-export function shieldBlocks(raisedTicks: number, raiseTicks: number, lookX: number, lookZ: number, fromX: number, fromZ: number): boolean {
+export function shieldBlocks(raisedTicks: number, raiseTicks: number, lookX: number, lookZ: number, fromX: number, fromZ: number, arc = 180): boolean {
   if (raisedTicks < raiseTicks) return false;
-  return lookX * fromX + lookZ * fromZ > 0;
+  if (arc >= 360) return true;
+  const ll = Math.hypot(lookX, lookZ) || 1, fl = Math.hypot(fromX, fromZ) || 1;
+  const cos = (lookX * fromX + lookZ * fromZ) / (ll * fl);
+  return cos > Math.cos(((arc / 2) * Math.PI) / 180) + 1e-9;
 }
 
 /** 盾が減る量（54 章）：3 以上の攻撃なら「切り捨て＋1」、それより弱ければ減らない */

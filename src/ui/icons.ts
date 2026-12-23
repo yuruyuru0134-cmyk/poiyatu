@@ -334,6 +334,25 @@ ICONS.reflect_mail = (px) => { ICONS.iron_chestplate((x, y, c) => px(x, y, c ===
 ICONS.kusari = (px) => { for (let i = 0; i < 4; i++) { const cx = 4 + i * 2.5, cy = 4 + i * 2.5; for (let a = 0; a < 8; a++) px(Math.round(cx + Math.cos(a * Math.PI / 4) * 2), Math.round(cy + Math.sin(a * Math.PI / 4) * 1.5), i % 2 ? '#8f8f99' : '#d6d6dc'); } };
 ICONS.kozane = (px) => { for (let y = 3; y <= 12; y++) for (let x = 5; x <= 10; x++) px(x, y, y % 3 === 0 ? '#b8202a' : (x + y) % 4 ? '#2a2a30' : '#4a4a52'); for (const y of [5, 8, 11]) { px(6, y, '#e8c04a'); px(9, y, '#e8c04a'); } };
 
+// 盾のいろいろ（55 の 5章）
+const shieldShape = (inside: (x: number, y: number) => boolean, fill: (x: number, y: number) => string, edge: string): Draw => (px) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (!inside(x, y)) continue;
+    const e = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+    px(x, y, e ? edge : fill(x, y));
+  }
+};
+const round = (r: number) => (x: number, y: number) => (x - 7.5) ** 2 + (y - 7.5) ** 2 <= r * r;
+const kite = (x: number, y: number) => y >= 1 && y <= 14 && Math.abs(x - 7.5) <= (y < 6 ? 5.5 : 5.5 - (y - 6) * 0.65);
+const rect = (x: number, y: number) => x >= 2 && x <= 13 && y >= 0 && y <= 15;
+ICONS.buckler = shieldShape(round(4.6), (x, y) => (x - 7.5) ** 2 + (y - 7.5) ** 2 < 2 ? '#e8e8ee' : (x + y) % 3 ? '#9a7044' : '#7a5633', '#8f8f99');
+ICONS.kite_shield = shieldShape(kite, (x, y) => (x === 7 || x === 8 || y === 5) ? '#e8c04a' : y < 5 ? '#2a4a9a' : '#c8ccd4', '#6e727a');
+ICONS.pavise = shieldShape(rect, (x, y) => (y === 4 || y === 11) ? '#5a5a62' : (x + y) % 4 ? '#8a6238' : '#6b4a2a', '#4a3020');
+ICONS.battle_shield = (px) => { shieldShape(kite, (x, y) => (x + y) % 3 ? '#7a1a1a' : '#4a1010', '#2a1a1a')(px); for (const [x, y] of [[1, 2], [14, 2], [7, 0], [8, 0], [7, 15]]) px(x, y, '#d8d8e0'); px(7, 6, '#ff6a3a'); px(8, 6, '#ff6a3a'); };
+ICONS.reflect_shield = (px) => { shieldShape(round(6.8), () => '#bff0ff', '#6fd0e8')(px); for (const [x, y] of [[5, 4], [6, 5], [7, 6], [9, 8], [10, 9]]) px(x, y, '#ffffff'); };
+ICONS.eiyu_shield = (px) => { shieldShape(kite, (x, y) => (Math.abs(x - 7.5) < 1 && y > 2 && y < 12) || (y === 6 && x > 3 && x < 12) ? '#e8c04a' : '#3a6ad0', '#e8c04a')(px); px(7, 6, '#fff3b0'); px(8, 6, '#fff3b0'); };
+ICONS.kureria_shield = (px) => { shieldShape(round(6.8), (x, y) => (x + y) % 5 === 0 ? '#ffffff' : '#d8e6fa', '#9fc8f0')(px); px(7, 7, '#9fc8f0'); px(8, 8, '#9fc8f0'); };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

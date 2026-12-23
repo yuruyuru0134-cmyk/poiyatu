@@ -60,7 +60,8 @@ export interface ItemDef {
   /** 武器（52 章）：reach＝届く距離の足し引き、crit＝会心、knockMul＝ふっ飛ばしの倍率 */
   weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number; reach?: number; crit?: { chance: number; mul: number }; knockMul?: number; element?: 'flame' | 'ice' | 'wind'; holyBonus?: number; thrown?: number; throwCooldownTicks?: number; throwSpeed?: number };
   /** 盾（54 章） */
-  shield?: { raiseTicks: number };
+  /** arc＝前の何度まで防ぐか、counter＝防いだ時に敵へ、reflect＝防いだ攻撃の何割を敵へ、noWear＝減らない（55 の 5章） */
+  shield?: { raiseTicks: number; arc?: number; counter?: number; reflect?: number; noWear?: boolean };
   /** 強化の種類を道具の種類と別にする（トライデント。55 の 2章） */
   enchKind?: string;
 }

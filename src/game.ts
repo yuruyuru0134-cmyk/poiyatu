@@ -1549,27 +1549,39 @@ export class Game {
     if (dead) this.killMob(m);
   }
 
-  /** 盾（54 章）：ホットバーにある最初の盾の枠。壊れていれば null */
+  /** 盾（54・55 章）：ホットバーにある最初の盾の枠。壊れていれば null */
   private shieldSlot(): Slot | null {
-    for (let i = 0; i < this.slots.length; i++) { const s = this.slots[i]; if (s.key === 'shield' && s.count > 0 && !s.broken) return s; }
+    for (let i = 0; i < this.slots.length; i++) { const s = this.slots[i]; if (s.count > 0 && !s.broken && item(s.key)?.shield) return s; }
     return null;
   }
 
-  /** 盾で防げたら true。防いだら盾が減り、敵ははね返される */
+  /** 盾で防げたら true。防いだら盾が減り、敵ははね返される。盾ごとの力（55 の 5章）も出す */
   private tryBlock(fromX: number, fromZ: number, dmg: number, attacker?: Mob): boolean {
     const sh = this.shieldSlot();
     if (!sh) return false;
+    const def = item(sh.key)!.shield!;
     const e = this.renderer.camera.matrixWorld.elements;
     const lx = -e[8], lz = -e[10];
     const p = this.player;
-    if (!shieldBlocks(this.guardTicks, B.shield.raiseTicks, lx, lz, fromX - p.x, fromZ - p.z)) return false;
-    const wear = shieldWear(dmg, B.shield.minWearDamage);
+    const raise = def.raiseTicks ?? B.shield.raiseTicks;
+    if (!shieldBlocks(this.guardTicks, raise, lx, lz, fromX - p.x, fromZ - p.z, def.arc ?? 180)) return false;
+    const wear = def.noWear ? 0 : shieldWear(dmg, B.shield.minWearDamage);
     if (wear && !this.creative && sh.dur !== undefined) {
       sh.dur = Math.max(0, sh.dur - wear);
       if (sh.dur <= 0) { sh.broken = true; this.hud.toast(t('shield.broken'), 2200); }
       this.hud.renderHotbar();
     }
-    if (attacker) { const l = Math.hypot(attacker.x - p.x, attacker.z - p.z) || 1; attacker.vx += ((attacker.x - p.x) / l) * B.shield.knockback; attacker.vz += ((attacker.z - p.z) / l) * B.shield.knockback; }
+    if (attacker) {
+      const l = Math.hypot(attacker.x - p.x, attacker.z - p.z) || 1;
+      attacker.vx += ((attacker.x - p.x) / l) * B.shield.knockback; attacker.vz += ((attacker.z - p.z) / l) * B.shield.knockback;
+      // バトルシールド：とげで反撃、リフレクトシールド：防いだ攻撃をそのまま返す
+      const back = (def.counter ?? 0) + (def.reflect ? Math.min(B.armorExtra.reflectMax, dmg * def.reflect) : 0);
+      if (back > 0 && attacker.hp > 0) {
+        attacker.invuln = 0;
+        if (this.mobs.hurt(attacker, back, p.x, p.z, 0)) this.killMob(attacker);
+        this.effects.blockBreak(blockId(def.reflect ? 'glass' : 'magma_block'), attacker.x - 0.5, attacker.y + 0.8, attacker.z - 0.5);
+      }
+    }
     this.sfx.place();
     this.hud.toast(t('shield.block'), 600);
     return true;
@@ -1834,7 +1846,7 @@ export class Game {
     this.hud.setGuardOff(this.shieldOff > 0);
     this.guardTicks = guarding ? this.guardTicks + 1 : 0;
     this.player.guarding = guarding;
-    if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.slots.some((s) => s.key === "shield" && s.count > 0));
+    if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.slots.some((s) => s.count > 0 && !!item(s.key)?.shield));
     this.arrows.tick(this.world, this.mobs, (m, a) => {
       // 投げたトライデントは、当たった敵の足もとに落ちる（拾えばもどる。54 章）
       if (a.kind === 'trident' && !a.loyal) this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });

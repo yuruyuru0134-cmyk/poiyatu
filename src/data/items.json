@@ -1350,10 +1350,11 @@
   },
   {
     "key": "shield",
-    "name": "盾",
+    "name": "丸い木の盾",
     "maxStack": 1,
     "shield": {
-      "raiseTicks": 5
+      "raiseTicks": 5,
+      "arc": 180
     },
     "tool": {
       "type": "none",
@@ -1615,6 +1616,114 @@
       "points": 7,
       "durability": 600,
       "reflect": 0.5
+    }
+  },
+  {
+    "key": "buckler",
+    "name": "バックラー",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 2,
+      "arc": 90
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 200
+    }
+  },
+  {
+    "key": "kite_shield",
+    "name": "カイトシールド",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 5,
+      "arc": 180
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 500
+    }
+  },
+  {
+    "key": "pavise",
+    "name": "大盾（パヴィース）",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 8,
+      "arc": 240
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 700
+    }
+  },
+  {
+    "key": "battle_shield",
+    "name": "バトルシールド",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 5,
+      "arc": 180,
+      "counter": 3
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 650
+    }
+  },
+  {
+    "key": "reflect_shield",
+    "name": "リフレクトシールド",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 5,
+      "arc": 180,
+      "reflect": 1
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 600
+    }
+  },
+  {
+    "key": "eiyu_shield",
+    "name": "英雄の盾",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 4,
+      "arc": 360
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 1000
+    }
+  },
+  {
+    "key": "kureria_shield",
+    "name": "クレリアの盾",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 3,
+      "arc": 180,
+      "noWear": true
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 2000
     }
   }
 ]

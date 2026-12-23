@@ -2145,5 +2145,123 @@
       "count": 1
     },
     "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PIP",
+      " P "
+    ],
+    "keys": {
+      "P": "planks",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "buckler",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SIS",
+      "SSS",
+      " S "
+    ],
+    "keys": {
+      "S": "steel_ingot",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "kite_shield",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PIP",
+      "PIP",
+      "PIP"
+    ],
+    "keys": {
+      "P": "planks",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "pavise",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "HIH",
+      "HHH",
+      " H "
+    ],
+    "keys": {
+      "H": "hihiirokane_ingot",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "battle_shield",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MQM",
+      "MMM",
+      " M "
+    ],
+    "keys": {
+      "M": "mithril_ingot",
+      "Q": "quartz"
+    },
+    "result": {
+      "item": "reflect_shield",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "OGO",
+      "OOO",
+      " O "
+    ],
+    "keys": {
+      "O": "orichalcum_ingot",
+      "G": "gold_ingot"
+    },
+    "result": {
+      "item": "eiyu_shield",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "KSK",
+      "KKK",
+      " K "
+    ],
+    "keys": {
+      "K": "kureria",
+      "S": "steel_ingot"
+    },
+    "result": {
+      "item": "kureria_shield",
+      "count": 1
+    },
+    "level": 10
   }
 ]

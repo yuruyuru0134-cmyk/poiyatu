@@ -61,3 +61,24 @@ describe('マサカリ兵（55 の 1章）', () => {
     expect(B.shield.axeDisableTicks).toBe(100);
   });
 });
+
+describe('盾のいろいろ（55 の 5章）', () => {
+  it('T-55-9：バックラーは前90度だけ、大盾は 240度、英雄の盾は ぜんぶ防ぐ', () => {
+    // 前 (0,-1) を向いて、斜め前 60度・真横・後ろから
+    const side60 = [Math.sin(Math.PI / 3), -Math.cos(Math.PI / 3)];
+    expect(shieldBlocks(9, 2, 0, -1, side60[0], side60[1], item('buckler')!.shield!.arc)).toBe(false);
+    expect(shieldBlocks(9, 2, 0, -1, 0.2, -1, item('buckler')!.shield!.arc)).toBe(true);
+    expect(shieldBlocks(9, 8, 0, -1, 1, 0.3, item('pavise')!.shield!.arc)).toBe(true); // 少し後ろの横
+    expect(shieldBlocks(9, 8, 0, -1, 0, 1, item('pavise')!.shield!.arc)).toBe(false); // 真後ろ
+    expect(shieldBlocks(9, 4, 0, -1, 0, 1, item('eiyu_shield')!.shield!.arc)).toBe(true);
+  });
+  it('T-55-10：どの盾も作れる。物語の盾には力がある', () => {
+    for (const k of ['buckler', 'kite_shield', 'pavise', 'battle_shield', 'reflect_shield', 'eiyu_shield', 'kureria_shield']) {
+      expect(item(k)?.shield, k).toBeTruthy();
+      expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === k), k).toBe(true);
+    }
+    expect(item('battle_shield')!.shield!.counter).toBe(3);
+    expect(item('reflect_shield')!.shield!.reflect).toBe(1);
+    expect(item('kureria_shield')!.shield!.noWear).toBe(true);
+  });
+});
