@@ -380,6 +380,11 @@ ICONS.beetroot_seeds = (px) => { for (const [x, y] of [[5, 6], [9, 5], [7, 9], [
 ICONS.sugar = (px) => { for (let y = 6; y <= 12; y++) for (let x = 3; x <= 12; x++) if (y >= 12 - Math.min(x - 2, 13 - x) * 0.7) px(x, y, (x + y) % 3 ? '#ffffff' : '#e4e8f0'); };
 ICONS.egg = (px) => { for (let y = 2; y <= 14; y++) for (let x = 3; x <= 12; x++) { const d = ((x - 7.5) / 4.5) ** 2 + ((y - (y < 8 ? 8 : 8)) / (y < 8 ? 6 : 5.5)) ** 2; if (d <= 1) px(x, y, d > 0.65 ? '#d8c4a0' : x < 7 && y < 7 ? '#fffaf0' : '#f2e6cc'); } };
 
+// 釣り竿と魚（66 章）
+ICONS.fishing_rod = (px) => { for (let i = 1; i <= 13; i++) px(i, 15 - i, '#8d6639'); for (let y = 2; y <= 11; y++) px(14, y, '#e8e8e8'); px(14, 12, '#d83030'); px(13, 12, '#d83030'); px(14, 13, '#ffffff'); };
+ICONS.tropical_fish = fishIcon('#f08a1e', '#3a6ad0');
+ICONS.pufferfish = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d > 16 && (x + y) % 2 ? '#d8c060' : '#f0d860'); } px(5, 6, '#101010'); px(10, 6, '#101010'); };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

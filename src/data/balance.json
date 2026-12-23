@@ -1471,5 +1471,85 @@
     "caneMax": 3,
     "caneGrowTicks": 21600,
     "caneChance": 0.18
+  },
+  "fishing": {
+    "_note": "66 章。本家と同じ（強化なし）：待ち 5〜30秒、魚85%・がらくた10%・お宝5%、魚の中は 生の魚（本家のタラ）60・サケ25・フグ13・熱帯魚2",
+    "waitMin": 100,
+    "waitMax": 600,
+    "biteTicks": 20,
+    "biteTicksEasy": 40,
+    "reach": 14,
+    "groups": [
+      {
+        "kind": "fish",
+        "w": 85,
+        "items": [
+          [
+            "raw_sakana",
+            60
+          ],
+          [
+            "raw_sake",
+            25
+          ],
+          [
+            "pufferfish",
+            13
+          ],
+          [
+            "tropical_fish",
+            2
+          ]
+        ]
+      },
+      {
+        "kind": "junk",
+        "w": 10,
+        "items": [
+          [
+            "stick",
+            1
+          ],
+          [
+            "bone",
+            1
+          ],
+          [
+            "shadow_thread",
+            1
+          ],
+          [
+            "lily_pad",
+            1
+          ],
+          [
+            "leather",
+            1
+          ]
+        ]
+      },
+      {
+        "kind": "treasure",
+        "w": 5,
+        "items": [
+          [
+            "bow",
+            1
+          ],
+          [
+            "fishing_rod",
+            1
+          ],
+          [
+            "golden_apple",
+            1
+          ],
+          [
+            "repair_kit",
+            1
+          ]
+        ]
+      }
+    ]
   }
 }

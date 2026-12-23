@@ -3065,5 +3065,22 @@
         "count": 3
       }
     ]
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "  S",
+      " ST",
+      "S T"
+    ],
+    "keys": {
+      "S": "stick",
+      "T": "shadow_thread"
+    },
+    "result": {
+      "item": "fishing_rod",
+      "count": 1
+    },
+    "level": 2
   }
 ]

@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.49（ケーキ）",
+  "app.subtitle": "試作版 v0.50（釣り）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -220,5 +220,10 @@
   "cactus.hurt": "サボテンのとげが ささった",
   "lily.water": "スイレンの葉は 水の上に置こう",
   "cake.ate": "ケーキを食べた（のこり {left} 切れ）",
-  "cane.water": "サトウキビは 水のとなりの 草・土・砂の上に植えよう"
+  "cane.water": "サトウキビは 水のとなりの 草・土・砂の上に植えよう",
+  "fish.water": "水に向かって うきを投げよう",
+  "fish.bite": "🎣 かかった！ いまタップ！",
+  "fish.got": "{name}が釣れた！",
+  "fish.junk": "{name}が ひっかかった",
+  "fish.treasure": "✨ お宝！ {name}が釣れた！"
 }

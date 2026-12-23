@@ -1846,5 +1846,34 @@
     "key": "egg",
     "name": "卵",
     "maxStack": 16
+  },
+  {
+    "key": "fishing_rod",
+    "name": "釣り竿",
+    "maxStack": 1,
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 64
+    }
+  },
+  {
+    "key": "tropical_fish",
+    "name": "熱帯魚",
+    "maxStack": 64,
+    "food": {
+      "hunger": 1,
+      "saturation": 0.2
+    }
+  },
+  {
+    "key": "pufferfish",
+    "name": "フグ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 1,
+      "saturation": 0.2
+    }
   }
 ]

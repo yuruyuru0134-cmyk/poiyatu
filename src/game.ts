@@ -39,6 +39,7 @@ import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
 import { SignTexts } from './render/signs';
+import { rollCatch, waitTicks } from './gameplay/fishing';
 import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear, easyDamage } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
@@ -97,6 +98,8 @@ export class Game {
   signs = new Map<string, string>();
   /** 植えたサトウキビ（いちばん下の場所 → 前に伸びた時間。65 章） */
   canes = new Map<string, number>();
+  /** 釣りのうき（66 章） */
+  private fish: { x: number; y: number; z: number; wait: number; bite: number; mesh: THREE.Mesh; line: THREE.Line } | null = null;
   signTexts!: SignTexts;
   furnaces = new Map<string, Furnace>();
   /** 経験値の合計（20 の 2章） */
@@ -1624,6 +1627,7 @@ export class Game {
     }
     const w = key ? item(key)?.weapon : undefined;
     if (key === 'trident' && w?.thrown) return this.throwTrident(sx, sy, w);
+    if (key === 'fishing_rod') return this.useRod(sx, sy);
     if (key === 'snowball') {
       // 雪玉を投げる（63 章）：1つ使う
       if (this.bowCooldown > 0) return true;
@@ -1699,6 +1703,66 @@ export class Game {
     saveSettings(this.settings);
     this.player.noKnockback = r !== 'normal';
     this.mobs.easy = r !== 'normal';
+  }
+
+  /** 釣り竿（66 章）：水へ うきを投げる。うきが しずんだ時にタップすると釣れる。それ以外でタップすると引きあげるだけ */
+  private useRod(sx: number, sy: number): boolean {
+    if (this.fish) {
+      const f = this.fish;
+      if (f.bite > 0) {
+        const got = rollCatch(Math.random);
+        const left = addItem(this.allSlots(), got.item, 1);
+        if (left) this.entities.dropItem(got.item, left, this.player.x, this.player.y + 1, this.player.z, 0.2);
+        this.wearTool(1);
+        this.gainSkill('life', B.skills.xp.milk);
+        this.hud.toast(t(got.kind === 'fish' ? 'fish.got' : got.kind === 'treasure' ? 'fish.treasure' : 'fish.junk', { name: item(got.item)!.name }), 1800);
+        this.sfx.place();
+        this.hud.renderHotbar();
+      }
+      this.endFishing();
+      return true;
+    }
+    const w = this.pickFluid(sx, sy);
+    if (!w || !isLiquid(w.id) || Math.hypot(w.x + 0.5 - this.player.x, w.z + 0.5 - this.player.z) > B.fishing.reach) { this.hud.toast(t('fish.water'), 1600); return true; }
+    let y = w.y;
+    while (isLiquid(this.world.get(w.x, y + 1, w.z))) y++; // 水面まで
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: 0xe03030 }));
+    mesh.position.set(w.x + 0.5, y + 0.95, w.z + 0.5);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xdddddd }));
+    this.renderer.scene.add(mesh, line);
+    this.fish = { x: w.x + 0.5, y: y + 0.95, z: w.z + 0.5, wait: waitTicks(Math.random), bite: 0, mesh, line };
+    this.swing = 0.01;
+    return true;
+  }
+
+  private endFishing() {
+    const f = this.fish;
+    if (!f) return;
+    this.renderer.scene.remove(f.mesh, f.line);
+    f.mesh.geometry.dispose(); (f.mesh.material as THREE.Material).dispose();
+    f.line.geometry.dispose(); (f.line.material as THREE.Material).dispose();
+    this.fish = null;
+  }
+
+  /** うきの様子（毎ティック）：待つ → しずむ（かかった）→ 時間切れで また待つ */
+  private fishTick() {
+    const f = this.fish;
+    if (!f) return;
+    const p = this.player;
+    if (this.heldKey() !== 'fishing_rod' || Math.hypot(f.x - p.x, f.z - p.z) > B.fishing.reach + 4) { this.endFishing(); return; }
+    if (f.bite > 0) {
+      if (--f.bite === 0) f.wait = waitTicks(Math.random); // にげられた
+    } else if (--f.wait <= 0) {
+      f.bite = this.easy ? B.fishing.biteTicksEasy : B.fishing.biteTicks;
+      this.hud.toast(t('fish.bite'), 900);
+      this.sfx.hit();
+      this.effects.blockBreak(blockId('water'), f.x - 0.5, f.y - 0.8, f.z - 0.5);
+    }
+    f.mesh.position.y = f.y + (f.bite > 0 ? -0.25 : Math.sin(this.tickCount * 0.2) * 0.03);
+    const pos = f.line.geometry.getAttribute('position') as THREE.BufferAttribute;
+    pos.setXYZ(0, p.x, p.eyeY() - 0.3, p.z);
+    pos.setXYZ(1, f.mesh.position.x, f.mesh.position.y + 0.08, f.mesh.position.z);
+    pos.needsUpdate = true;
   }
 
   /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
@@ -2070,6 +2134,7 @@ export class Game {
       }
     }
     this.lavaTick();
+    this.fishTick();
     // 読みこんだばかりの場所の看板に、文字を出す（61 章）
     if (this.tickCount % 40 === 0) for (const [k, v] of this.signs) if (!this.signTexts.has(k)) { const [x, y, z] = k.split(',').map(Number); const id = this.world.get(x, y, z); if (block(id)?.sign) this.signTexts.set(x, y, z, id, v); }
     this.revealMap();
@@ -2098,7 +2163,7 @@ export class Game {
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
     // 画面を開いている間は、長押しの操作をしない（NPC の画面が何度も開き直すのを防ぐ）
     if (aim && this.hud.anyScreenOpen()) { this.cancelHold(); return; }
-    if (aim && ((this.heldKey() !== "trident" && this.tryShoot(aim.x, aim.y)) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.holdNoMob = 0; this.renderer.hideTarget(); return; }
+    if (aim && ((this.heldKey() !== "trident" && this.heldKey() !== "fishing_rod" && this.tryShoot(aim.x, aim.y)) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.holdNoMob = 0; this.renderer.hideTarget(); return; }
     // 敵を押さえて始めた長押し：敵がいなくなってすぐはブロックを壊さない（うっかり掘らないように）。
     // 指の先に敵がいない時間が 0.6秒 続いたら、そのまま掘れるようにする（本家も押し続ければ掘る。45 の 3章）
     if (this.hold?.attackOnly) {
