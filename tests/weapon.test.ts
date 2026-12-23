@@ -93,3 +93,11 @@ describe('鎧のいろいろ（55 の 4章）', () => {
     expect(item('reflect_mail')!.armor!.reflect).toBe(0.5);
   });
 });
+
+import { ANIMAL_DEFS } from '../src/entity/mobs';
+describe('やさしいマサカリ兵（56 章）', () => {
+  it('T-56-2：やさしいルールではゾンビと同じ強さ（3、速さ 2.0）', () => {
+    expect(ANIMAL_DEFS.masakari.easy).toEqual({ attack: 3, speed: 2.0 });
+    expect(easyDamage(ANIMAL_DEFS.masakari.easy!.attack!)).toBe(2.5);
+  });
+});

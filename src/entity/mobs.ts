@@ -35,6 +35,8 @@ export interface AnimalDef {
   glow?: boolean; sting?: number; night?: boolean;
   /** 斧を持っている：盾を 5秒使えなくする（55 章） */
   axe?: boolean;
+  /** やさしいルールの時の強さ（56 章） */
+  easy?: { attack?: number; speed?: number };
   drops: { item: string; min: number; max: number; chance: number }[]; xp: number;
   neutral?: { attack: number; reach: number; pack?: boolean; spit?: boolean; ram?: boolean; sting?: boolean };
   /** 遺跡の敵：見つけたら追ってくる（31 章）。sight＝見える距離 */
@@ -393,6 +395,8 @@ export class Mobs {
   list: Mob[] = [];
   private spawnTimer = 0;
 
+  /** やさしいルール（56 章）。ゲーム側で合わせる */
+  easy = false;
   constructor(private scene: THREE.Scene) {}
 
   private size(kind: MobKind) {
@@ -689,7 +693,7 @@ export class Mobs {
         // 怒った中立の動物は、近づいて叩く（29 の 2章）
         if (nd && !m.tamed && m.angry > 0 && dist < nd.reach && Math.abs(py - m.y) < 1.8) {
           mx = mz = 0;
-          if (m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.hitPlayer(m, nd.attack); }
+          if (m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.hitPlayer(m, this.easy && ANIMAL_DEFS[m.kind]?.easy?.attack ? ANIMAL_DEFS[m.kind]!.easy!.attack! : nd.attack); }
         }
       } else {
         const b = M.bomb_mushroom;
@@ -707,7 +711,7 @@ export class Mobs {
       }
       // 動き：地上はすぐ向きを変え、空中は少し流れる。攻撃で飛ばされている間は動かせない
       const inWater = isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.4), Math.floor(m.z)));
-      const sp = S.speed * (inWater ? 0.5 : 1) * statusSpeed(m);
+      const sp = (this.easy && ANIMAL_DEFS[m.kind]?.easy?.speed ? ANIMAL_DEFS[m.kind]!.easy!.speed! : S.speed) * (inWater ? 0.5 : 1) * statusSpeed(m);
       const k = m.invuln > 0 ? 0.05 : m.onGround || inWater ? 0.5 : 0.1;
       const [fx, fy, fz] = flowAt(world, Math.floor(m.x), Math.floor(m.y + 0.2), Math.floor(m.z));
       m.vx += (mx * sp + fx * B.water.currentSpeed - m.vx) * k;

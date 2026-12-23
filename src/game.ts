@@ -230,6 +230,7 @@ export class Game {
     this.viewModel = new ViewModel(this.renderer, character);
     this.hud = new Hud(this);
     this.player.noKnockback = this.settings.rules !== 'normal'; // やさしいルール（56 章）
+    this.mobs.easy = this.settings.rules !== 'normal';
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
       breakButton: (down) => {
@@ -1533,6 +1534,7 @@ export class Game {
     this.settings.rules = r;
     saveSettings(this.settings);
     this.player.noKnockback = r !== 'normal';
+    this.mobs.easy = r !== 'normal';
   }
 
   /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
