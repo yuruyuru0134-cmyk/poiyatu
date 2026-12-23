@@ -52,6 +52,10 @@ export const MOB_NAMES: Record<MobKind, string> = {
 export function statusSpeed(m: { freeze?: number; slow?: number }): number {
   return (m.freeze ?? 0) > 0 ? 0 : (m.slow ?? 0) > 0 ? B.element.slowMul : 1;
 }
+/** 魔物か（襲ってくる敵。クレリアの剣が強く効く。52 の 3章）。ボスもふくむ */
+export function isMonster(m: { kind: MobKind }): boolean {
+  return !isAnimal(m.kind) || !!ANIMAL_DEFS[m.kind]?.hostile;
+}
 export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in ANIMAL_DEFS;
 const A = B.animals;
 const PE = B.pets;

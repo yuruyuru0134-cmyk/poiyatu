@@ -254,6 +254,19 @@ ICONS.flame_sword = (px) => { recolor('iron_sword', '#ffb347', '#e0401a')(px); p
 ICONS.ice_sword = (px) => { recolor('iron_sword', '#e8fbff', '#7fd0f0')(px); for (const [x, y] of [[11, 7], [13, 7], [12, 6], [12, 8]]) px(x, y, '#bff0ff'); px(8, 1, '#ffffff'); };
 ICONS.wind_sword = (px) => { recolor('iron_sword', '#e8ffe8', '#5ac878')(px); for (let i = 0; i < 4; i++) { px(9 + i, 7, '#a8f0c0'); px(11 + i, 9, '#7ad898'); } px(6, 2, '#c8ffd8'); };
 
+// クレリアの防具（52 の 3章。イースへのオマージュ）：銀に うす青。英雄の防具：青い金属に金のふち（オリジナル）
+for (const part of ['helmet', 'chestplate', 'leggings', 'boots']) {
+  ICONS[`kureria_${part}`] = recolor(`iron_${part}`, '#f2f6ff', '#9fc8f0');
+  ICONS[`eiyu_${part}`] = (px) => ICONS[`iron_${part}`]((x, y, c) => px(x, y, c === IRON ? '#e8c04a' : c === IRON_D ? '#3a6ad0' : c));
+}
+// 英雄のよろいの胸に、オリジナルの「星と翼」のしるし
+const eiyuChest = ICONS.eiyu_chestplate;
+ICONS.eiyu_chestplate = (px) => { eiyuChest(px); px(7, 5, '#fff3b0'); px(8, 5, '#fff3b0'); px(7, 4, '#ffe070'); px(8, 6, '#ffe070'); px(6, 5, '#ffffff'); px(9, 5, '#ffffff'); };
+// いにしえの英雄の剣：白銀の刃、金のつば、青い宝石
+ICONS.eiyu_sword = (px) => { recolor('iron_sword', '#f4f8ff', '#b8c8e0')((x, y, c) => px(x, y, c === '#5a5a62' ? '#e8c04a' : c)); px(4, 10, '#3a8af0'); px(14, 1, '#ffffff'); px(13, 0, '#fff3b0'); };
+// クレリアの剣：魔を払う光（白い光のつぶ）
+ICONS.kureria_sword = (px) => { recolor('iron_sword', '#ffffff', '#9fc8f0')(px); px(11, 2, '#e8f4ff'); px(15, 5, '#ffffff'); px(8, 1, '#cfe8ff'); };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

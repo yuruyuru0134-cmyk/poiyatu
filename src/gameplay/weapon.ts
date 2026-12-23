@@ -19,5 +19,6 @@ export function speedWord(w: Weapon): string {
 
 export function weaponInfo(name: string, w: Weapon): string {
   const r = w.reach ?? 0;
-  return t('weapon.info', { name, dmg: w.damage ?? 0, speed: speedWord(w), reach: r > 0 ? `+${r}` : `${r}` });
+  const base = t('weapon.info', { name, dmg: w.damage ?? 0, speed: speedWord(w), reach: r > 0 ? `+${r}` : `${r}` });
+  return w.holyBonus ? base + t('weapon.holy', { n: w.holyBonus }) : base;
 }

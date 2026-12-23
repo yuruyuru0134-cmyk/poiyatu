@@ -44,7 +44,7 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { rollLoot, type LootEntry } from './gameplay/loot';
-import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, type Mob } from './entity/mobs';
+import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
 import { levelOf, maxHpFor, spendLevels, xpForLevel } from './gameplay/level';
 import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, type EnchantKey } from './gameplay/enchant';
@@ -1380,6 +1380,8 @@ export class Game {
     let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack'));
     if (m.invuln > 0) return true;
     this.attackCd = weapon?.cooldownTicks ?? 0;
+    // クレリアの剣：魔物（襲ってくる敵）には威力が上がる（52 の 3章）
+    if (weapon?.holyBonus && isMonster(m)) dmg += weapon.holyBonus;
     // 会心（短剣・刀・レイピア）
     if (weapon?.crit && Math.random() < weapon.crit.chance) {
       dmg *= weapon.crit.mul;

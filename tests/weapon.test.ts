@@ -33,3 +33,21 @@ describe('リアルの武器（52 の 1章）', () => {
     expect(weaponInfo('槍', item('iron_spear')!.weapon!)).toBe('槍：威力 6・速さ ふつう・届く +2');
   });
 });
+
+import { isMonster } from '../src/entity/mobs';
+describe('クレリアと英雄の装備（52 の 3章）', () => {
+  it('T-52-6：クレリアの剣は魔物に +5、動物にはふつう', () => {
+    expect(item('kureria_sword')!.weapon!.holyBonus).toBe(5);
+    expect(isMonster({ kind: 'zombie' })).toBe(true);
+    expect(isMonster({ kind: 'nohara_gyu' })).toBe(false);
+  });
+  it('T-52-7：防具8つと英雄の剣が作れて、守りはダイヤと同じ 3・8・6・3', () => {
+    for (const pre of ['kureria', 'eiyu']) {
+      const pts = ['helmet', 'chestplate', 'leggings', 'boots'].map((p) => item(`${pre}_${p}`)!.armor!.points);
+      expect(pts).toEqual([3, 8, 6, 3]);
+      for (const p of ['helmet', 'chestplate', 'leggings', 'boots']) expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === `${pre}_${p}`)).toBe(true);
+    }
+    expect(item('eiyu_sword')!.weapon!.damage).toBe(13);
+    expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === 'eiyu_sword')).toBe(true);
+  });
+});

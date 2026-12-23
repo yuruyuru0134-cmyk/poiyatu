@@ -1629,5 +1629,147 @@
       "count": 1
     },
     "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "kureria"
+    },
+    "result": {
+      "item": "kureria_helmet",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "kureria"
+    },
+    "result": {
+      "item": "kureria_chestplate",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "kureria"
+    },
+    "result": {
+      "item": "kureria_leggings",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "kureria"
+    },
+    "result": {
+      "item": "kureria_boots",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "orichalcum_ingot"
+    },
+    "result": {
+      "item": "eiyu_helmet",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "orichalcum_ingot"
+    },
+    "result": {
+      "item": "eiyu_chestplate",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "orichalcum_ingot"
+    },
+    "result": {
+      "item": "eiyu_leggings",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "orichalcum_ingot"
+    },
+    "result": {
+      "item": "eiyu_boots",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " O ",
+      " O ",
+      "GSG"
+    ],
+    "keys": {
+      "O": "orichalcum_ingot",
+      "G": "gold_ingot",
+      "S": "steel_ingot"
+    },
+    "result": {
+      "item": "eiyu_sword",
+      "count": 1
+    },
+    "level": 10
   }
 ]

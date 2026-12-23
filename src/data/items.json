@@ -856,7 +856,8 @@
     "weapon": {
       "damage": 11,
       "sweep": 5,
-      "sweepRadius": 1.8
+      "sweepRadius": 1.8,
+      "holyBonus": 5
     }
   },
   {
@@ -1238,6 +1239,103 @@
       "tier": "diamond",
       "speed": 1.5,
       "durability": 1800
+    }
+  },
+  {
+    "key": "kureria_helmet",
+    "name": "クレリアのかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 400
+    }
+  },
+  {
+    "key": "kureria_chestplate",
+    "name": "クレリアのよろい",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 8,
+      "durability": 580
+    }
+  },
+  {
+    "key": "kureria_leggings",
+    "name": "クレリアのすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 6,
+      "durability": 545
+    }
+  },
+  {
+    "key": "kureria_boots",
+    "name": "クレリアのくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 3,
+      "durability": 470
+    }
+  },
+  {
+    "key": "eiyu_sword",
+    "name": "いにしえの英雄の剣",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 13,
+      "cooldownTicks": 10,
+      "sweep": 6,
+      "sweepRadius": 2.0
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "legend",
+      "speed": 1.5,
+      "durability": 3000
+    }
+  },
+  {
+    "key": "eiyu_helmet",
+    "name": "英雄のかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 550
+    }
+  },
+  {
+    "key": "eiyu_chestplate",
+    "name": "英雄のよろい",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 8,
+      "durability": 800
+    }
+  },
+  {
+    "key": "eiyu_leggings",
+    "name": "英雄のすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 6,
+      "durability": 750
+    }
+  },
+  {
+    "key": "eiyu_boots",
+    "name": "英雄のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 3,
+      "durability": 650
     }
   }
 ]
