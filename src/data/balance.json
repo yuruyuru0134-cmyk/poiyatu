@@ -157,6 +157,18 @@
       {
         "item": "arrow",
         "count": 8
+      },
+      {
+        "item": "carrot",
+        "count": 2
+      },
+      {
+        "item": "potato",
+        "count": 2
+      },
+      {
+        "item": "beetroot_seeds",
+        "count": 3
       }
     ],
     "zombie": [
@@ -189,6 +201,18 @@
         "min": 1,
         "max": 1,
         "chance": 0.05
+      },
+      {
+        "item": "carrot",
+        "min": 1,
+        "max": 1,
+        "chance": 0.0083
+      },
+      {
+        "item": "potato",
+        "min": 1,
+        "max": 1,
+        "chance": 0.0083
       }
     ],
     "bomb_mushroom": [

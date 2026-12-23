@@ -29,6 +29,8 @@ export interface BlockDef {
   hot?: number;
   /** 作物の育ち具合（0〜7。21 の 3章） */
   crop?: number;
+  /** どの作物か（64 章）。段階のブロックは「名前_段階」 */
+  cropOf?: string;
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */

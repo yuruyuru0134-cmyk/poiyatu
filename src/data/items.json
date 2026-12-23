@@ -1783,5 +1783,58 @@
     "weapon": {
       "thrown": 0
     }
+  },
+  {
+    "key": "carrot",
+    "name": "ニンジン",
+    "maxStack": 64,
+    "food": {
+      "hunger": 3,
+      "saturation": 3.6
+    },
+    "plant": "carrot_0"
+  },
+  {
+    "key": "potato",
+    "name": "ジャガイモ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 1,
+      "saturation": 0.6
+    },
+    "plant": "potato_0"
+  },
+  {
+    "key": "baked_potato",
+    "name": "ベイクドポテト",
+    "maxStack": 64,
+    "food": {
+      "hunger": 5,
+      "saturation": 6
+    }
+  },
+  {
+    "key": "poisonous_potato",
+    "name": "毒のあるジャガイモ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 1.2
+    }
+  },
+  {
+    "key": "beetroot",
+    "name": "ビーツ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 1,
+      "saturation": 1.2
+    }
+  },
+  {
+    "key": "beetroot_seeds",
+    "name": "ビーツの種",
+    "maxStack": 64,
+    "plant": "beetroot_0"
   }
 ]

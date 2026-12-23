@@ -365,6 +365,17 @@ for (const [c, h] of [['white', '#f4f4f0'], ['red', '#b83228'], ['orange', '#e87
 // 雪玉（63 章）
 ICONS.snowball = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d < 6 && x < 8 && y < 8 ? '#ffffff' : (x + y) % 5 === 0 ? '#d0dcea' : '#eef4fb'); } };
 
+// 作物（64 章）
+const blob = (px: (x: number, y: number, c: string) => void, cx: number, cy: number, rx: number, ry: number, c1: string, c2: string) => {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d <= 1) px(x, y, d > 0.6 ? c2 : c1); }
+};
+ICONS.carrot = (px) => { for (let i = 0; i < 9; i++) for (let w = -1; w <= 1; w++) if (Math.abs(w) <= (8 - i) / 4) px(4 + i + w, 13 - i + w, i % 3 ? '#e8781e' : '#c85a10'); for (const [x, y] of [[12, 3], [13, 2], [11, 2], [13, 4], [14, 3]]) px(x, y, '#4e9a2c'); };
+ICONS.potato = (px) => { blob(px, 7.5, 8, 5, 4, '#d8b070', '#b08a4a'); px(6, 7, '#8a6a3a'); px(9, 9, '#8a6a3a'); };
+ICONS.baked_potato = (px) => { blob(px, 7.5, 8, 5, 4, '#e8b85a', '#a8702a'); px(6, 7, '#fff0a0'); px(8, 7, '#fff0a0'); };
+ICONS.poisonous_potato = (px) => { blob(px, 7.5, 8, 5, 4, '#a8b860', '#7a8a3a'); px(6, 7, '#4a5a2a'); px(9, 9, '#4a5a2a'); };
+ICONS.beetroot = (px) => { blob(px, 7.5, 9, 4.5, 4.5, '#a8203a', '#7a1428'); for (const [x, y] of [[7, 3], [8, 3], [7, 2], [6, 1], [9, 1]]) px(x, y, '#4e9a2c'); px(7, 14, '#7a1428'); };
+ICONS.beetroot_seeds = (px) => { for (const [x, y] of [[5, 6], [9, 5], [7, 9], [11, 9], [6, 12], [10, 12]]) { px(x, y, '#b8a070'); px(x + 1, y, '#8a7448'); } };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

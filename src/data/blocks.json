@@ -865,7 +865,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 0
+    "crop": 0,
+    "cropOf": "wheat"
   },
   {
     "id": 44,
@@ -888,7 +889,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 1
+    "crop": 1,
+    "cropOf": "wheat"
   },
   {
     "id": 45,
@@ -911,7 +913,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 2
+    "crop": 2,
+    "cropOf": "wheat"
   },
   {
     "id": 46,
@@ -934,7 +937,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 3
+    "crop": 3,
+    "cropOf": "wheat"
   },
   {
     "id": 47,
@@ -957,7 +961,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 4
+    "crop": 4,
+    "cropOf": "wheat"
   },
   {
     "id": 48,
@@ -980,7 +985,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 5
+    "crop": 5,
+    "cropOf": "wheat"
   },
   {
     "id": 49,
@@ -1003,7 +1009,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 6
+    "crop": 6,
+    "cropOf": "wheat"
   },
   {
     "id": 50,
@@ -1030,7 +1037,8 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0,
-    "crop": 7
+    "crop": 7,
+    "cropOf": "wheat"
   },
   {
     "id": 51,
@@ -1049,6 +1057,11 @@
         "item": "wheat_seeds",
         "count": 1,
         "chance": 0.125
+      },
+      {
+        "item": "beetroot_seeds",
+        "count": 1,
+        "chance": 0.02
       }
     ],
     "light": 0,
@@ -4787,5 +4800,614 @@
         16
       ]
     ]
+  },
+  {
+    "id": 185,
+    "key": "carrot_0",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 0,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 186,
+    "key": "carrot_1",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 1,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 187,
+    "key": "carrot_2",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 2,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 188,
+    "key": "carrot_3",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 3,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 189,
+    "key": "carrot_4",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 4,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 190,
+    "key": "carrot_5",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 5,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 191,
+    "key": "carrot_6",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 6,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 192,
+    "key": "carrot_7",
+    "name": "ニンジン",
+    "textures": {
+      "all": "carrot_d"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "carrot",
+        "count": 4
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 7,
+    "cropOf": "carrot",
+    "variantOf": "carrot"
+  },
+  {
+    "id": 193,
+    "key": "potato_0",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 0,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 194,
+    "key": "potato_1",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 1,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 195,
+    "key": "potato_2",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 2,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 196,
+    "key": "potato_3",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 3,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 197,
+    "key": "potato_4",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 4,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 198,
+    "key": "potato_5",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 5,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 199,
+    "key": "potato_6",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 6,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 200,
+    "key": "potato_7",
+    "name": "ジャガイモ",
+    "textures": {
+      "all": "potato_d"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "potato",
+        "count": 4
+      },
+      {
+        "item": "poisonous_potato",
+        "count": 1,
+        "chance": 0.02
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 7,
+    "cropOf": "potato",
+    "variantOf": "potato"
+  },
+  {
+    "id": 201,
+    "key": "beetroot_0",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 0,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 202,
+    "key": "beetroot_1",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_a"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 1,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 203,
+    "key": "beetroot_2",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 2,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 204,
+    "key": "beetroot_3",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_b"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 3,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 205,
+    "key": "beetroot_4",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 4,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 206,
+    "key": "beetroot_5",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 5,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 207,
+    "key": "beetroot_6",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_c"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot_seeds",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 6,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 208,
+    "key": "beetroot_7",
+    "name": "ビーツ",
+    "textures": {
+      "all": "beetroot_d"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beetroot",
+        "count": 1
+      },
+      {
+        "item": "beetroot_seeds",
+        "count": 3
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "crop": 7,
+    "cropOf": "beetroot",
+    "variantOf": "beetroot_seeds"
   }
 ]

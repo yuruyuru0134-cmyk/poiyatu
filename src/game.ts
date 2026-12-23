@@ -181,7 +181,7 @@ export class Game {
     if (this.creative) {
       // 今までどおり：よく使う物はホットバーに、全部の物は「…」の一覧から取り出せる
       this.slots = (B.creativeHotbar as string[]).map((k) => newStack(k, Infinity));
-      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water' && !/^wheat_\d$/.test(d.key) && !d.key.startsWith('door_')).map((d) => newStack(d.key, Infinity));
+      this.storage = allItems().filter((d) => !d.key.startsWith('flowing_') && d.key !== 'falling_water' && d.key !== 'water' && !/^(wheat|carrot|potato|beetroot)_\d$/.test(d.key) && !d.key.startsWith('door_')).map((d) => newStack(d.key, Infinity));
     } else {
       // サバイバル：何も持たずに始まる（本家と同じ）
       this.slots = Array.from({ length: 9 }, empty);
@@ -560,7 +560,7 @@ export class Game {
       if (cur === undefined) { if (this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) this.crops.delete(k); continue; }
       const jitter = ((x * 73856093) ^ (z * 19349663)) & 0xff;
       const stage = Math.min(7, Math.floor((this.time - planted + jitter) / G));
-      if (stage > cur && this.world.get(x, y - 1, z) === FARMLAND) this.world.set(x, y, z, blockId(`wheat_${stage}`));
+      if (stage > cur && this.world.get(x, y - 1, z) === FARMLAND) this.world.set(x, y, z, blockId(`${block(id)!.cropOf ?? 'wheat'}_${stage}`));
     }
   }
 
@@ -829,7 +829,9 @@ export class Game {
     const hit = this.pick(sx, sy);
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
     const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BED || !!block(hit.id)?.door);
-    if (held && item(held)?.food && !interactive) { this.eat(held); return; }
+    // ニンジン・ジャガイモは、畑の上をタップすると植える（本家と同じ。64 章）
+    const plantHere = !!(held && item(held)?.plant && hit && hit.id === FARMLAND && hit.ny === 1);
+    if (held && item(held)?.food && !interactive && !plantHere) { this.eat(held); return; }
     if (held && item(held)?.potion && !interactive) { this.drink(held); return; }
     // 足場を横にのばす（47 章）：空中をタップしたか、立っているブロックの上の面をタップしたら、
     // 足の下のブロックと同じ高さの横（空中）にブロックを置く
@@ -919,7 +921,7 @@ export class Game {
       if (cur === undefined || cur >= 7) { this.hud.toast(t('bonemeal.hint'), 1800); return; }
       const [lo, hi] = B.bone.mealStages;
       const n = Math.min(7, cur + lo + Math.floor(Math.random() * (hi - lo + 1)));
-      this.world.set(hit.x, hit.y, hit.z, blockId(`wheat_${n}`));
+      this.world.set(hit.x, hit.y, hit.z, blockId(`${target!.cropOf ?? 'wheat'}_${n}`));
       // 植えた時間を、育った分だけ前にずらす（このあとも普通に育つ）
       this.crops.set(bkey, this.time - n * B.farm.growTicks);
       this.effects.blockBreak(blockId('tall_grass'), hit.x, hit.y, hit.z);

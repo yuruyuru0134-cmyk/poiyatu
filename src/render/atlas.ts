@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 8;
+export const ROWS = 10;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -29,6 +29,7 @@ export const TILE_NAMES = [
   'terracotta', 'terracotta_white', 'terracotta_red', 'terracotta_orange', 'terracotta_yellow', 'terracotta_green', 'terracotta_blue', 'terracotta_purple', 'terracotta_black',
   'birch_log_side', 'birch_log_top', 'birch_planks', 'birch_leaves', 'spruce_log_side', 'spruce_log_top', 'spruce_planks', 'spruce_leaves',
   'snow', 'snowy_grass_side', 'ice', 'cactus_side', 'cactus_top', 'lily_pad',
+  'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -309,6 +310,20 @@ function paint(name: string, p: Painter, r: Rand) {
       break;
     // 畑と作物・草（21 の 3章）。植物は透ける部分のある絵（すき間は描かない）
     case 'farmland': p.fill((x, y) => vary(hex(y % 4 === 0 ? '#4a2f1a' : '#6b4527'), r, 0.12)); break;
+    // ニンジン・ジャガイモ・ビーツ（64 章）：葉っぱが育ち、最後に根の頭が見える
+    case 'carrot_a': case 'carrot_b': case 'carrot_c': case 'carrot_d':
+    case 'potato_a': case 'potato_b': case 'potato_c': case 'potato_d':
+    case 'beetroot_a': case 'beetroot_b': case 'beetroot_c': case 'beetroot_d': {
+      const kind = name.split('_')[0], stage = 'abcd'.indexOf(name.slice(-1));
+      const top = 15 - (3 + stage * 2);
+      const leaf = kind === 'beetroot' ? ['#4f9a2a', '#8a2a3a'] : kind === 'potato' ? ['#5aa834', '#3e8a24'] : ['#62b43a', '#4a9a2a'];
+      const root = kind === 'carrot' ? '#e8781e' : kind === 'potato' ? '#c8a060' : '#8a1a2a';
+      p.fill((x, y) => {
+        if (stage === 3 && y >= 13 && x % 5 >= 1 && x % 5 <= 3) return hex(root);
+        return (x % 5 === 2 || (x % 5 === 1 && y > top + 2) || (x % 5 === 3 && y > top + 1)) && y >= top && y < (stage === 3 ? 13 : 16) ? hex(leaf[(x + y) % 2]) : null;
+      });
+      break;
+    }
     case 'wheat_a': case 'wheat_b': case 'wheat_c': case 'wheat_d': {
       const stage = 'abcd'.indexOf(name.slice(-1));
       const top = 15 - (4 + stage * 3);
@@ -473,7 +488,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // 細かい絵（28 の 2章、42 の 1章）：16×16 の絵を「Scale2x」で 2倍ずつ広げる（k＝2 なら 32、4 なら 64）。
 // Scale2x はドットの形を見て、ななめのふちをなめらかにする広げ方（ぼかさないのでドットの感じは残る）。
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
-const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+const NO_BEVEL = new Set<string>(['carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d', 'ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
 const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name.endsWith('leaves');
 

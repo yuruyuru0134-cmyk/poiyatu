@@ -3021,5 +3021,14 @@
       "count": 1
     },
     "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "potato",
+    "result": {
+      "item": "baked_potato",
+      "count": 1
+    },
+    "time": 200
   }
 ]
