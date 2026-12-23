@@ -205,6 +205,50 @@ ICONS.kairyu_legs = recolor('iron_leggings', '#2f8f9a', '#1f5f6a');
 ICONS.hane_boots = recolor('iron_boots', '#f4f4f0', '#c8c8c0');
 ICONS.pyon_boots = recolor('iron_boots', '#e8d0b0', '#c9a27a');
 
+// リアルの武器6種（52 の 1章）。どれもオリジナルのドット絵
+const GRIP = '#3a2a22';
+const GUARD = '#c9a24a';
+/** 左下→右上の斜めの刃。from〜to の長さ、太さ w（1 か 2） */
+const diag = (px: (x: number, y: number, c: string) => void, from: number, to: number, w: number) => {
+  for (let i = from; i <= to; i++) { px(i, 15 - i, IRON); if (w > 1) px(i + 1, 15 - i, i % 3 ? IRON : IRON_D); }
+};
+ICONS.iron_dagger = (px) => {
+  diag(px, 7, 12, 2);
+  for (let i = 0; i < 4; i++) px(4 + i, 7 + i, GUARD);
+  for (let i = 3; i <= 5; i++) px(i, 15 - i, GRIP);
+};
+ICONS.iron_katana = (px) => {
+  // 少し反った細い刃、丸いつば、黒い柄
+  for (let i = 5; i <= 14; i++) { const bow = i > 9 ? 0 : -1; px(i, 15 - i + bow, IRON); px(i, 16 - i + bow, i % 4 ? '#eef0f6' : IRON_D); }
+  px(4, 10, GUARD); px(5, 11, GUARD); px(3, 11, GUARD); px(4, 12, GUARD);
+  for (let i = 1; i <= 3; i++) px(i, 15 - i, i % 2 ? GRIP : '#d8d0c0');
+};
+ICONS.iron_rapier = (px) => {
+  for (let i = 5; i <= 15; i++) px(i, 15 - i, i % 4 ? IRON : IRON_D);
+  // おわんのような つば
+  for (const [x, y] of [[2, 9], [3, 9], [4, 9], [5, 10], [6, 11], [6, 12], [6, 13]]) px(x, y, GUARD);
+  for (let i = 2; i <= 4; i++) px(i, 15 - i, GRIP);
+};
+ICONS.iron_spear = (px) => {
+  for (let i = 1; i <= 11; i++) px(i, 15 - i, '#8d6639');
+  for (const [x, y] of [[12, 3], [13, 2], [14, 1], [12, 2], [13, 3], [11, 3], [12, 4], [13, 1], [14, 2]]) px(x, y, (x + y) % 2 ? IRON : IRON_D);
+  px(15, 0, IRON);
+};
+ICONS.iron_greatsword = (px) => {
+  for (let i = 5; i <= 14; i++) { px(i - 1, 15 - i, IRON_D); px(i, 15 - i, IRON); px(i + 1, 15 - i, IRON); px(i + 1, 16 - i, IRON_D); }
+  for (let i = 0; i < 7; i++) px(1 + i, 6 + i, GUARD);
+  for (let i = 1; i <= 3; i++) px(i, 15 - i, GRIP), px(i + 1, 15 - i, GRIP);
+};
+ICONS.iron_warhammer = (px) => {
+  for (let i = 1; i <= 9; i++) px(i, 15 - i, '#8d6639'), px(i + 1, 15 - i, '#6b4a2c');
+  // 柄に直角な四角い頭（両側がたいらな打撃面）
+  for (let a = -3; a <= 3; a++) for (let b = -1; b <= 1; b++) {
+    const x = 11 + a + b, y = 4 + a - b;
+    px(x, y, Math.abs(a) === 3 ? '#6e6e78' : (a + b) % 2 ? IRON : IRON_D);
+    px(x + 1, y, Math.abs(a) === 3 ? '#6e6e78' : IRON_D);
+  }
+};
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

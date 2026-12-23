@@ -1483,5 +1483,106 @@
       "item": "healing_potion",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "S"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_dagger",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " M",
+      "M ",
+      "S "
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_katana",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " M ",
+      " M ",
+      "MSM"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_rapier",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "  M",
+      " S ",
+      "S  "
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_spear",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " M ",
+      "MMM",
+      " S "
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_greatsword",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "MSM",
+      " S "
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_warhammer",
+      "count": 1
+    },
+    "level": 3
   }
 ]

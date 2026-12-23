@@ -38,6 +38,7 @@ import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
+import { weaponInfo } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
@@ -145,6 +146,8 @@ export class Game {
   lava: LavaSim;
   /** 燃えている残りティック（51 の 4章） */
   fireTicks = 0;
+  /** 次に武器を振れるまでのティック（52 の 1章） */
+  attackCd = 0;
   health = new Health();
   mobs: Mobs;
   arrows: Arrows;
@@ -681,6 +684,9 @@ export class Game {
     this.selected = i;
     this.breaking = null;
     this.hud.renderHotbar();
+    // 武器に持ち替えたら、威力・速さ・届く距離を少しだけ出す（52 の 1章）
+    const w = this.heldKey() ? item(this.heldKey()!)?.weapon : undefined;
+    if (w?.damage) this.hud.toast(weaponInfo(item(this.heldKey()!)!.name, w), 1600);
   }
 
   /** 手に持っている物。壊れた道具は持っていない扱い（素手） */
@@ -1363,17 +1369,26 @@ export class Game {
     }
     // 動物と暮らす（35 章）：くら・乗る・手なずける・乳しぼり・毛刈り
     if (Math.hypot(m.x - p.x, m.z - p.z) < B.mobs.attackReach + 1 && this.interactAnimal(m)) return true;
-    // 遠すぎる敵：当たらないが、うっかりブロックを置いたり壊したりしないように操作は使い切る
-    if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + 0.6) return true;
-    this.swing = 0.01;
     const key = this.heldKey();
     const weapon = key ? item(key)?.weapon : undefined;
+    // 遠すぎる敵：当たらないが、うっかりブロックを置いたり壊したりしないように操作は使い切る
+    // 槍は遠くまで、短剣は近くだけ届く（52 の 1章）
+    if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + (weapon?.reach ?? 0) + 0.6) return true;
+    if (this.attackCd > 0) return true; // 振ったばかり（大剣・戦鎚は間が長い）
+    this.swing = 0.01;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
-    const dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack'));
+    let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack'));
     if (m.invuln > 0) return true;
+    this.attackCd = weapon?.cooldownTicks ?? 0;
+    // 会心（短剣・刀・レイピア）
+    if (weapon?.crit && Math.random() < weapon.crit.chance) {
+      dmg *= weapon.crit.mul;
+      this.hud.toast(t('weapon.crit'), 600);
+      this.effects.blockBreak(blockId('gold_ore'), m.x - 0.5, m.y + 0.6, m.z - 0.5);
+    }
     this.sfx.hit();
     this.health.exhaust(B.food.exhaust.attack);
-    const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback);
+    const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback * (weapon?.knockMul ?? 1));
     // 剣のなぎ払い：当てた敵の周りの敵にも（17 の 6章）
     if (weapon?.sweep) {
       for (const o of [...this.mobs.list]) {
@@ -1658,6 +1673,7 @@ export class Game {
     }
     // 矢（17 の 6章）
     if (this.bowCooldown > 0) this.bowCooldown--;
+    if (this.attackCd > 0) this.attackCd--;
     this.arrows.tick(this.world, this.mobs, (m, a) => {
       if (m.invuln > 0) return;
       this.sfx.hit();

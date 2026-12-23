@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.31（溶岩と黒曜石）",
+  "app.subtitle": "試作版 v0.32（リアルの武器）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -192,5 +192,11 @@
   "lava.pour": "溶岩を流した",
   "lava.scoopWater": "水をくんだ",
   "lava.pourWater": "水を流した",
-  "lava.noWater": "ここには水を流せない"
+  "lava.noWater": "ここには水を流せない",
+  "weapon.crit": "会心の一撃！",
+  "weapon.fast": "はやい",
+  "weapon.normal": "ふつう",
+  "weapon.slow": "おそい",
+  "weapon.veryslow": "とてもおそい",
+  "weapon.info": "{name}：威力 {dmg}・速さ {speed}・届く {reach}"
 }

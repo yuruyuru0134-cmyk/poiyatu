@@ -1067,5 +1067,123 @@
     "key": "lava_bucket",
     "name": "溶岩入りバケツ",
     "maxStack": 1
+  },
+  {
+    "key": "iron_dagger",
+    "name": "短剣",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 4,
+      "cooldownTicks": 10,
+      "reach": -0.5,
+      "knockMul": 0.6,
+      "crit": {
+        "chance": 0.25,
+        "mul": 1.5
+      }
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 200
+    }
+  },
+  {
+    "key": "iron_katana",
+    "name": "刀",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 7,
+      "cooldownTicks": 12,
+      "reach": 0,
+      "knockMul": 1,
+      "crit": {
+        "chance": 0.2,
+        "mul": 1.5
+      },
+      "sweep": 2,
+      "sweepRadius": 1.5
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 250
+    }
+  },
+  {
+    "key": "iron_rapier",
+    "name": "レイピア",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 5,
+      "cooldownTicks": 10,
+      "reach": 0.5,
+      "knockMul": 0.6,
+      "crit": {
+        "chance": 0.3,
+        "mul": 1.5
+      }
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 220
+    }
+  },
+  {
+    "key": "iron_spear",
+    "name": "槍",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 6,
+      "cooldownTicks": 16,
+      "reach": 2,
+      "knockMul": 1.3
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 250
+    }
+  },
+  {
+    "key": "iron_greatsword",
+    "name": "大剣",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 10,
+      "cooldownTicks": 26,
+      "reach": 0.5,
+      "knockMul": 1.5,
+      "sweep": 6,
+      "sweepRadius": 2.5
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 350
+    }
+  },
+  {
+    "key": "iron_warhammer",
+    "name": "戦鎚",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 9,
+      "cooldownTicks": 30,
+      "reach": 0,
+      "knockMul": 3
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 350
+    }
   }
 ]
