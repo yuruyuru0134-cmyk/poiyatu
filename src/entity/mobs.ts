@@ -114,6 +114,8 @@ export interface Mob {
   sheared?: number;
   /** 属性の剣の状態（53 章）：燃える・こおる・おそい の残りティック */
   burn?: number;
+  /** 卵を産むまでの残りティック（コケドリ。65 章） */
+  egg?: number;
   freeze?: number;
   slow?: number;
   root: THREE.Group;
@@ -134,6 +136,8 @@ export interface MobEvents {
   vanish(m: Mob): void;
   /** マグマなどで倒れた */
   killed(m: Mob): void;
+  /** コケドリが卵を産んだ（65 章） */
+  layEgg?(m: Mob): void;
   /** トマラゴンが火の玉を吐いた（29 の 1章） */
   dragonFire(m: Mob, x: number, y: number, z: number, dx: number, dy: number, dz: number): void;
   /** トマラゴンが飛び去った（あきらめた） */
@@ -639,6 +643,11 @@ export class Mobs {
       if (m.cooldown > 0) m.cooldown--;
       if (m.attackAnim > 0) m.attackAnim--;
       if (this.statusTick(m, world)) { ev.killed(m); continue; }
+      // コケドリは 5〜10分ごとに卵を産む（本家のニワトリと同じ。65 章）
+      if (m.kind === 'chicken') {
+        if (m.egg === undefined) m.egg = B.cake.eggMin + Math.floor(Math.random() * (B.cake.eggMax - B.cake.eggMin));
+        if (--m.egg <= 0) { m.egg = B.cake.eggMin + Math.floor(Math.random() * (B.cake.eggMax - B.cake.eggMin)); ev.layEgg?.(m); }
+      }
 
       let mx = 0, mz = 0;
       const animal = isAnimal(m.kind);

@@ -23,6 +23,7 @@ const ID = {
   cactus: blockId('cactus'),
   sandstone: blockId('sandstone'),
   lily: blockId('lily_pad'),
+  cane: blockId('sugar_cane'),
   tallGrass: blockId('tall_grass'),
   copper: blockId('copper_ore'),
   gold: blockId('gold_ore'),
@@ -321,6 +322,20 @@ export class TerrainGenerator {
           const list = bio === 'forest' ? B.flowers.forest : bio === 'plains' ? B.flowers.plains : null;
           if (list) c.set(lx, h + 1, lz, blockId(list[Math.floor(gr() * list.length)]));
         }
+      }
+
+    // 7.6：サトウキビ（65 章）：水のとなりの 砂・草の上に 1〜3マス（本家と同じ場所）
+    const cr = rngFor(this.seed, 'cane', cx, cz);
+    for (let lz = 1; lz < CHUNK - 1; lz++)
+      for (let lx = 1; lx < CHUNK - 1; lx++) {
+        const h = heights[lz * CHUNK + lx];
+        if (h !== SEA + 1 && h !== SEA) continue;
+        const g = c.get(lx, h, lz);
+        if ((g !== ID.sand && g !== ID.grass) || c.get(lx, h + 1, lz) !== AIR) continue;
+        const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => c.get(lx + dx, h, lz + dz) === ID.water);
+        if (!wet || cr() > B.cake.caneChance) continue;
+        const n = randInt(cr, 1, B.cake.caneMax);
+        for (let i = 1; i <= n; i++) c.set(lx, h + i, lz, ID.cane);
       }
 
     // 7.8：地上の遺跡（31 の 2章）。木や草のあとに書き、広場の上を空ける

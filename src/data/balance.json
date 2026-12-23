@@ -1460,5 +1460,16 @@
     "lilyChance": 0.12,
     "maxAboveSea": 5,
     "wet": 0.45
+  },
+  "cake": {
+    "_note": "65 章。本家と同じ：ニワトリは 6000〜12000ティックごとに卵、ケーキは7切れ・1切れ 満腹2・もち0.4、サトウキビは3マスまで",
+    "eggMin": 6000,
+    "eggMax": 12000,
+    "slices": 7,
+    "sliceHunger": 2,
+    "sliceSat": 0.4,
+    "caneMax": 3,
+    "caneGrowTicks": 21600,
+    "caneChance": 0.18
   }
 }

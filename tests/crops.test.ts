@@ -33,3 +33,33 @@ describe('絵の表（atlas）', () => {
     expect(TILE_NAMES.length).toBeLessThanOrEqual(COLS * ROWS);
   });
 });
+
+import { CRAFT_RECIPES, craft } from '../src/gameplay/crafting';
+import { countOf } from '../src/gameplay/inventory';
+import { TerrainGenerator } from '../src/world/terrain';
+import { B } from '../src/core/balance';
+describe('ケーキ（65 章）', () => {
+  it('T-65-1：ケーキは ミルク3・砂糖2・卵1・小麦3。作るとバケツが3つもどる（本家と同じ）', () => {
+    const r = CRAFT_RECIPES.find((x) => x.result.item === 'cake')!;
+    const slots = [{ key: 'milk_bucket', count: 1 }, { key: 'milk_bucket', count: 1 }, { key: 'milk_bucket', count: 1 }, { key: 'sugar', count: 2 }, { key: 'egg', count: 1 }, { key: 'wheat', count: 3 }, ...Array.from({ length: 6 }, () => ({ key: '', count: 0 }))];
+    expect(craft(slots, r)).toBe(0);
+    expect(countOf(slots, 'cake')).toBe(1);
+    expect(countOf(slots, 'bucket')).toBe(3);
+  });
+  it('T-65-2：ケーキは7切れ、1切れ 満腹2・もち0.4。食べるほど欠ける。ニワトリの卵は 5〜10分ごと', () => {
+    expect(B.cake.slices).toBe(7);
+    expect([B.cake.sliceHunger, B.cake.sliceSat]).toEqual([2, 0.4]);
+    expect(block(blockId('cake_3'))!.boxes![0][0]).toBeGreaterThan(block(blockId('cake'))!.boxes![0][0]);
+    expect([B.cake.eggMin, B.cake.eggMax]).toEqual([6000, 12000]);
+    expect(CRAFT_RECIPES.find((x) => x.result.item === 'sugar')?.ingredients).toEqual(['sugar_cane']);
+  });
+  it('T-65-3：サトウキビが 水のとなりに生える', { timeout: 30000 }, () => {
+    const g = new TerrainGenerator('cane-test');
+    let n = 0;
+    for (let cx = -6; cx < 6; cx++) for (let cz = -6; cz < 6; cz++) {
+      const c = g.generate(cx, cz);
+      for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) for (let y = 60; y < 68; y++) if (c.get(x, y, z) === blockId('sugar_cane')) n++;
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+});

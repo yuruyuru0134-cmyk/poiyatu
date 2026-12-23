@@ -31,6 +31,8 @@ export interface WorldInfo {
   furnaces?: Record<string, unknown>;
   /** 看板の文字（61 章）。"x,y,z" → 文字 */
   signs?: Record<string, string>;
+  /** 植えたサトウキビ（65 章） */
+  canes?: Record<string, number>;
   /** 植えた作物（21 の 3章） */
   crops?: Record<string, number>;
   /** 天気（23 の 4章） */

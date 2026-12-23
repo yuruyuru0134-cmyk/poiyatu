@@ -3030,5 +3030,40 @@
       "count": 1
     },
     "time": 200
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sugar_cane"
+    ],
+    "result": {
+      "item": "sugar",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "SES",
+      "WWW"
+    ],
+    "keys": {
+      "M": "milk_bucket",
+      "S": "sugar",
+      "E": "egg",
+      "W": "wheat"
+    },
+    "result": {
+      "item": "cake",
+      "count": 1
+    },
+    "level": 3,
+    "returns": [
+      {
+        "item": "bucket",
+        "count": 3
+      }
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.48（ニンジン・ジャガイモ・ビーツ）",
+  "app.subtitle": "試作版 v0.49（ケーキ）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -218,5 +218,7 @@
   "sign.cancel": "やめる",
   "sign.ground": "看板は 地面の上に立てよう",
   "cactus.hurt": "サボテンのとげが ささった",
-  "lily.water": "スイレンの葉は 水の上に置こう"
+  "lily.water": "スイレンの葉は 水の上に置こう",
+  "cake.ate": "ケーキを食べた（のこり {left} 切れ）",
+  "cane.water": "サトウキビは 水のとなりの 草・土・砂の上に植えよう"
 }

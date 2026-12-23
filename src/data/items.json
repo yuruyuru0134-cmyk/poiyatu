@@ -1836,5 +1836,15 @@
     "name": "ビーツの種",
     "maxStack": 64,
     "plant": "beetroot_0"
+  },
+  {
+    "key": "sugar",
+    "name": "砂糖",
+    "maxStack": 64
+  },
+  {
+    "key": "egg",
+    "name": "卵",
+    "maxStack": 16
   }
 ]

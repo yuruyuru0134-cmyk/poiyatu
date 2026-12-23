@@ -95,6 +95,8 @@ export class Game {
   chests = new Map<string, Slot[]>();
   /** 看板の文字（61 章） */
   signs = new Map<string, string>();
+  /** 植えたサトウキビ（いちばん下の場所 → 前に伸びた時間。65 章） */
+  canes = new Map<string, number>();
   signTexts!: SignTexts;
   furnaces = new Map<string, Furnace>();
   /** 経験値の合計（20 の 2章） */
@@ -189,6 +191,7 @@ export class Game {
     }
     for (const [k, v] of Object.entries(info.chests ?? {})) this.chests.set(k, decodeSlots(v));
     for (const [k, v] of Object.entries(info.signs ?? {})) this.signs.set(k, v);
+    for (const [k, v] of Object.entries(info.canes ?? {})) this.canes.set(k, v);
     for (const [k, v] of Object.entries(info.crops ?? {})) this.crops.set(k, v);
     this.health.hunger = !this.creative;
     for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
@@ -209,6 +212,11 @@ export class Game {
       if (id === AIR) this.water.opened(x, y, z);
       this.fluid.touch(x, y, z);
       this.lava.touch(x, y, z);
+      // サトウキビは 下がなくなると上も こわれる（本家と同じ。65 章）
+      if (block(_old)?.cane && !block(id)?.cane && block(this.world.get(x, y + 1, z))?.cane) {
+        this.world.set(x, y + 1, z, AIR);
+        if (!this.creative) this.entities.dropItem('sugar_cane', 1, x + 0.5, y + 1.5, z + 0.5, 0.2);
+      }
       // 看板がなくなったら文字も消す（61 章）
       if (!block(id)?.sign) { const k = `${x},${y},${z}`; if (this.signs.delete(k)) this.signTexts?.remove(k); }
     };
@@ -454,6 +462,46 @@ export class Game {
     const f = this.pickFluid(sx, sy);
     if (!f || f.id !== SOURCE_WATER || this.world.get(f.x, f.y + 1, f.z) !== AIR) { this.hud.toast(t('lily.water'), 1400); return; }
     this.world.set(f.x, f.y + 1, f.z, blockId('lily_pad')); this.sfx.place(); this.useOne();
+  }
+
+  private eatCake(x: number, y: number, z: number, bites: number) {
+    const C = B.cake;
+    if (this.creative || this.health.food >= 20) { this.hud.toast(t('food.full'), 1600); return; }
+    this.health.eat(C.sliceHunger, C.sliceSat);
+    const n = bites + 1;
+    this.world.set(x, y, z, n >= C.slices ? AIR : blockId(`cake_${n}`));
+    this.sfx.place();
+    this.hud.toast(t('cake.ate', { left: C.slices - n }), 1200);
+    this.hud.renderStatus();
+  }
+
+  private placeCane(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }) {
+    const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
+    if (this.world.get(px, py, pz) !== AIR) return;
+    const below = this.world.get(px, py - 1, pz);
+    const onCane = !!block(below)?.cane;
+    const ground = ['grass', 'dirt', 'sand', 'snowy_grass'].includes(block(below)?.key ?? '');
+    const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => isLiquid(this.world.get(px + dx, py - 1, pz + dz)) || block(this.world.get(px + dx, py - 1, pz + dz))?.ice);
+    if (!onCane && !(ground && wet)) { this.hud.toast(t('cane.water'), 1800); return; }
+    this.world.set(px, py, pz, blockId('sugar_cane'));
+    if (!onCane) this.canes.set(`${px},${py},${pz}`, this.time);
+    this.sfx.place();
+    this.useOne();
+  }
+
+  /** サトウキビが伸びる（65 章）：植えた物だけ、決まった時間ごとに1マス、3マスまで */
+  private growCanes() {
+    const C = B.cake;
+    for (const [k, t0] of this.canes) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
+      if (!block(this.world.get(x, y, z))?.cane) { this.canes.delete(k); continue; }
+      if (this.time - t0 < C.caneGrowTicks) continue;
+      let h = 1;
+      while (h < C.caneMax && block(this.world.get(x, y + h, z))?.cane) h++;
+      if (h < C.caneMax && this.world.get(x, y + h, z) === AIR) this.world.set(x, y + h, z, blockId('sugar_cane'));
+      this.canes.set(k, this.time);
+    }
   }
 
   /** 看板を置く（61 章）：文字がプレイヤーの方を向く。置いたら文字を書く画面を出す */
@@ -733,6 +781,7 @@ export class Game {
     this.info.weather = { raining: this.weather.raining, left: this.weather.left };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
+    this.info.canes = Object.fromEntries(this.canes);
     this.info.furnaces = Object.fromEntries(this.furnaces);
     this.info.crops = Object.fromEntries(this.crops);
     try {
@@ -857,6 +906,10 @@ export class Game {
       this.hud.inv.open('chest', bkey);
       return;
     }
+    // ケーキ（65 章）：タップで1切れ食べる（おなかがいっぱいなら食べない。本家と同じ）
+    if (target?.cakeBites !== undefined) { this.eatCake(hit.x, hit.y, hit.z, target.cakeBites); return; }
+    // サトウキビ（65 章）：水のとなりの 草・土・砂の上か、サトウキビの上に置ける
+    if (def?.key === 'sugar_cane') { this.placeCane(hit); return; }
     // 看板（61 章）：タップで文字を書きかえる
     if (target?.sign) { this.editSign(hit.x, hit.y, hit.z); return; }
     if (def?.key === 'sign') { this.placeSign(hit); return; }
@@ -1843,7 +1896,7 @@ export class Game {
     this.tickCount++;
     this.time++;
     this.weather.tick(Math.random);
-    if (this.tickCount % 40 === 0) this.growCrops();
+    if (this.tickCount % 40 === 0) { this.growCrops(); this.growCanes(); }
     if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
     if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time), this.weather.raining);
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
@@ -1900,6 +1953,7 @@ export class Game {
     }
     this.tickFireballs();
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
+      layEgg: (m) => { this.entities.dropItem('egg', 1, m.x, m.y + 0.3, m.z, 0.1); }, // コケドリの卵（65 章）
       hitPlayer: (m, dmg) => {
         if (this.tryBlock(m.x, m.z, dmg, m)) {
           // 斧の一撃は防いでも、盾が 5秒使えなくなる（55 章。本家と同じ）

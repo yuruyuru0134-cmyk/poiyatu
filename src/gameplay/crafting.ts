@@ -11,6 +11,8 @@ export interface Recipe {
   pattern?: string[];
   keys?: Record<string, string>;
   ingredients?: string[];
+  /** 作ったあとに もどる物（ケーキのバケツ。65 章） */
+  returns?: { item: string; count: number }[];
   input?: string;
   result: { item: string; count: number };
   time?: number;
@@ -67,6 +69,7 @@ export const unlockedAt = (lv: number, skill: 'craft' | 'cook' = 'craft') => REC
 export function craft(slots: Slot[], r: Recipe): number {
   if (!canCraft(slots, r)) return -1;
   for (const [k, n] of needs(r)) removeItem(slots, k, n);
+  for (const b of r.returns ?? []) addItem(slots, b.item, b.count); // 空のバケツがもどる（本家と同じ）
   return addItem(slots, r.result.item, r.result.count);
 }
 

@@ -192,7 +192,9 @@ const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: 
   // サボテン（62 章）：少し細い
   cactus: [1, 0, 1, 15, 16, 15],
   // スイレンの葉（63 章）：水面にうすい板
-  lily: [0, 0, 0, 16, 0.5, 16] } as const;
+  lily: [0, 0, 0, 16, 0.5, 16],
+  // ケーキ（65 章）：食べるほど 西から欠ける
+  cake_0: [1, 0, 1, 15, 8, 15], cake_1: [3, 0, 1, 15, 8, 15], cake_2: [5, 0, 1, 15, 8, 15], cake_3: [7, 0, 1, 15, 8, 15], cake_4: [9, 0, 1, 15, 8, 15], cake_5: [11, 0, 1, 15, 8, 15], cake_6: [13, 0, 1, 15, 8, 15] } as const;
 
 /** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
 function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof SHAPES }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {

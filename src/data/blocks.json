@@ -5409,5 +5409,251 @@
     "crop": 7,
     "cropOf": "beetroot",
     "variantOf": "beetroot_seeds"
+  },
+  {
+    "id": 209,
+    "key": "sugar_cane",
+    "name": "サトウキビ",
+    "textures": {
+      "all": "sugar_cane"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sugar_cane",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "cane": true
+  },
+  {
+    "id": 210,
+    "key": "cake",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_0",
+    "boxes": [
+      [
+        1,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 0
+  },
+  {
+    "id": 211,
+    "key": "cake_1",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_1",
+    "boxes": [
+      [
+        3,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 1,
+    "variantOf": "cake"
+  },
+  {
+    "id": 212,
+    "key": "cake_2",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_2",
+    "boxes": [
+      [
+        5,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 2,
+    "variantOf": "cake"
+  },
+  {
+    "id": 213,
+    "key": "cake_3",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_3",
+    "boxes": [
+      [
+        7,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 3,
+    "variantOf": "cake"
+  },
+  {
+    "id": 214,
+    "key": "cake_4",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_4",
+    "boxes": [
+      [
+        9,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 4,
+    "variantOf": "cake"
+  },
+  {
+    "id": 215,
+    "key": "cake_5",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_5",
+    "boxes": [
+      [
+        11,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 5,
+    "variantOf": "cake"
+  },
+  {
+    "id": 216,
+    "key": "cake_6",
+    "name": "ケーキ",
+    "textures": {
+      "top": "cake_top",
+      "bottom": "cake_bottom",
+      "side": "cake_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "cake_6",
+    "boxes": [
+      [
+        13,
+        0,
+        1,
+        15,
+        8,
+        15
+      ]
+    ],
+    "cakeBites": 6,
+    "variantOf": "cake"
   }
 ]

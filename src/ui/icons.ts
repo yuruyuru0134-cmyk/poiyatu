@@ -376,6 +376,10 @@ ICONS.poisonous_potato = (px) => { blob(px, 7.5, 8, 5, 4, '#a8b860', '#7a8a3a');
 ICONS.beetroot = (px) => { blob(px, 7.5, 9, 4.5, 4.5, '#a8203a', '#7a1428'); for (const [x, y] of [[7, 3], [8, 3], [7, 2], [6, 1], [9, 1]]) px(x, y, '#4e9a2c'); px(7, 14, '#7a1428'); };
 ICONS.beetroot_seeds = (px) => { for (const [x, y] of [[5, 6], [9, 5], [7, 9], [11, 9], [6, 12], [10, 12]]) { px(x, y, '#b8a070'); px(x + 1, y, '#8a7448'); } };
 
+// 砂糖・卵（65 章）
+ICONS.sugar = (px) => { for (let y = 6; y <= 12; y++) for (let x = 3; x <= 12; x++) if (y >= 12 - Math.min(x - 2, 13 - x) * 0.7) px(x, y, (x + y) % 3 ? '#ffffff' : '#e4e8f0'); };
+ICONS.egg = (px) => { for (let y = 2; y <= 14; y++) for (let x = 3; x <= 12; x++) { const d = ((x - 7.5) / 4.5) ** 2 + ((y - (y < 8 ? 8 : 8)) / (y < 8 ? 6 : 5.5)) ** 2; if (d <= 1) px(x, y, d > 0.65 ? '#d8c4a0' : x < 7 && y < 7 ? '#fffaf0' : '#f2e6cc'); } };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

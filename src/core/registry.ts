@@ -34,7 +34,11 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w' | 'cactus' | 'lily';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w' | 'cactus' | 'lily' | 'cake_0' | 'cake_1' | 'cake_2' | 'cake_3' | 'cake_4' | 'cake_5' | 'cake_6';
+  /** サトウキビ（65 章） */
+  cane?: boolean;
+  /** ケーキの食べた切れ数（65 章） */
+  cakeBites?: number;
   /** 氷（62 章）：こわすと水になる */
   ice?: boolean;
   /** さわるとチクッとする（サボテン。62 章）。0.5秒ごとのダメージ */
