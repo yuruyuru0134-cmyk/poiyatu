@@ -1735,5 +1735,45 @@
     "key": "brick",
     "name": "レンガ（1個）",
     "maxStack": 64
+  },
+  {
+    "key": "dye_white",
+    "name": "白の染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_red",
+    "name": "赤の染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_orange",
+    "name": "オレンジの染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_yellow",
+    "name": "黄の染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_green",
+    "name": "緑の染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_blue",
+    "name": "青の染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_purple",
+    "name": "紫の染料",
+    "maxStack": 64
+  },
+  {
+    "key": "dye_black",
+    "name": "黒の染料",
+    "maxStack": 64
   }
 ]

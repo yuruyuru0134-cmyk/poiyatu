@@ -1403,5 +1403,21 @@
   "armorExtra": {
     "_note": "55 の 4章。リフレクトメイルのはね返しは近くの敵の攻撃だけ",
     "reflectMax": 20
+  },
+  "flowers": {
+    "_note": "60 章。草地・森の草の上に、まれに花",
+    "chance": 0.012,
+    "plains": [
+      "dandelion",
+      "poppy",
+      "oxeye_daisy",
+      "orange_tulip"
+    ],
+    "forest": [
+      "poppy",
+      "cornflower",
+      "allium",
+      "dandelion"
+    ]
   }
 }

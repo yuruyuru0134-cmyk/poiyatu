@@ -286,6 +286,12 @@ export class TerrainGenerator {
       for (let lx = 0; lx < CHUNK; lx++) {
         const h = heights[lz * CHUNK + lx];
         if (gr() < B.farm.tallGrassChance && c.get(lx, h, lz) === ID.grass && c.get(lx, h + 1, lz) === AIR) c.set(lx, h + 1, lz, ID.tallGrass);
+        // 花（60 章）：草地と森に、まれに。種類は場所で決まる
+        else if (gr() < B.flowers.chance && c.get(lx, h, lz) === ID.grass && c.get(lx, h + 1, lz) === AIR) {
+          const bio = this.biomeAt(cx * CHUNK + lx, cz * CHUNK + lz, h);
+          const list = bio === 'forest' ? B.flowers.forest : bio === 'plains' ? B.flowers.plains : null;
+          if (list) c.set(lx, h + 1, lz, blockId(list[Math.floor(gr() * list.length)]));
+        }
       }
 
     // 7.8：地上の遺跡（31 の 2章）。木や草のあとに書き、広場の上を空ける

@@ -3939,5 +3939,495 @@
       "toggle": "trapdoor_w"
     },
     "variantOf": "trapdoor"
+  },
+  {
+    "id": 148,
+    "key": "dandelion",
+    "name": "タンポポ",
+    "textures": {
+      "all": "dandelion"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dandelion",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 149,
+    "key": "poppy",
+    "name": "ポピー",
+    "textures": {
+      "all": "poppy"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "poppy",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 150,
+    "key": "cornflower",
+    "name": "ヤグルマギク",
+    "textures": {
+      "all": "cornflower"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "cornflower",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 151,
+    "key": "allium",
+    "name": "アリウム",
+    "textures": {
+      "all": "allium"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "allium",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 152,
+    "key": "oxeye_daisy",
+    "name": "フランスギク",
+    "textures": {
+      "all": "oxeye_daisy"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "oxeye_daisy",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 153,
+    "key": "orange_tulip",
+    "name": "オレンジのチューリップ",
+    "textures": {
+      "all": "orange_tulip"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "orange_tulip",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true
+  },
+  {
+    "id": 154,
+    "key": "wata_red",
+    "name": "赤のわたブロック",
+    "textures": {
+      "all": "wata_red"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_red",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 155,
+    "key": "wata_orange",
+    "name": "オレンジのわたブロック",
+    "textures": {
+      "all": "wata_orange"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_orange",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 156,
+    "key": "wata_yellow",
+    "name": "黄のわたブロック",
+    "textures": {
+      "all": "wata_yellow"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_yellow",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 157,
+    "key": "wata_green",
+    "name": "緑のわたブロック",
+    "textures": {
+      "all": "wata_green"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_green",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 158,
+    "key": "wata_blue",
+    "name": "青のわたブロック",
+    "textures": {
+      "all": "wata_blue"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_blue",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 159,
+    "key": "wata_purple",
+    "name": "紫のわたブロック",
+    "textures": {
+      "all": "wata_purple"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_purple",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 160,
+    "key": "wata_black",
+    "name": "黒のわたブロック",
+    "textures": {
+      "all": "wata_black"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_black",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 161,
+    "key": "terracotta",
+    "name": "テラコッタ",
+    "textures": {
+      "all": "terracotta"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 162,
+    "key": "terracotta_white",
+    "name": "白のテラコッタ",
+    "textures": {
+      "all": "terracotta_white"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_white",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 163,
+    "key": "terracotta_red",
+    "name": "赤のテラコッタ",
+    "textures": {
+      "all": "terracotta_red"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_red",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 164,
+    "key": "terracotta_orange",
+    "name": "オレンジのテラコッタ",
+    "textures": {
+      "all": "terracotta_orange"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_orange",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 165,
+    "key": "terracotta_yellow",
+    "name": "黄のテラコッタ",
+    "textures": {
+      "all": "terracotta_yellow"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_yellow",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 166,
+    "key": "terracotta_green",
+    "name": "緑のテラコッタ",
+    "textures": {
+      "all": "terracotta_green"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_green",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 167,
+    "key": "terracotta_blue",
+    "name": "青のテラコッタ",
+    "textures": {
+      "all": "terracotta_blue"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_blue",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 168,
+    "key": "terracotta_purple",
+    "name": "紫のテラコッタ",
+    "textures": {
+      "all": "terracotta_purple"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_purple",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
+  },
+  {
+    "id": 169,
+    "key": "terracotta_black",
+    "name": "黒のテラコッタ",
+    "textures": {
+      "all": "terracotta_black"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.25,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "terracotta_black",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.2
   }
 ]

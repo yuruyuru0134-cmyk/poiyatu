@@ -353,6 +353,15 @@ ICONS.reflect_shield = (px) => { shieldShape(round(6.8), () => '#bff0ff', '#6fd0
 ICONS.eiyu_shield = (px) => { shieldShape(kite, (x, y) => (Math.abs(x - 7.5) < 1 && y > 2 && y < 12) || (y === 6 && x > 3 && x < 12) ? '#e8c04a' : '#3a6ad0', '#e8c04a')(px); px(7, 6, '#fff3b0'); px(8, 6, '#fff3b0'); };
 ICONS.kureria_shield = (px) => { shieldShape(round(6.8), (x, y) => (x + y) % 5 === 0 ? '#ffffff' : '#d8e6fa', '#9fc8f0')(px); px(7, 7, '#9fc8f0'); px(8, 8, '#9fc8f0'); };
 
+// 染料（60 章）：小さなつぼに色の粉
+for (const [c, h] of [['white', '#f4f4f0'], ['red', '#b83228'], ['orange', '#e87a1e'], ['yellow', '#f0c828'], ['green', '#4e8a2c'], ['blue', '#2e4aa8'], ['purple', '#7a3aa8'], ['black', '#24242a']] as [string, string][]) {
+  ICONS[`dye_${c}`] = (px) => {
+    for (let y = 6; y <= 13; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 / 14 + (y - 10) ** 2 / 12 <= 1) px(x, y, y < 8 ? '#e8e2d4' : h);
+    for (let x = 5; x <= 10; x++) px(x, 5, '#c8b898');
+    px(6, 9, '#ffffff');
+  };
+}
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

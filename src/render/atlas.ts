@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 6;
+export const ROWS = 7;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -24,6 +24,9 @@ export const TILE_NAMES = [
   'tower_brick', 'kinoko_stem', 'kinoko_cap', 'ladder',
   'lava', 'obsidian',
   'clay', 'bricks', 'stone_bricks', 'smooth_stone', 'sandstone_top', 'sandstone_side', 'wata_block', 'trapdoor',
+  'dandelion', 'poppy', 'cornflower', 'allium', 'oxeye_daisy', 'orange_tulip',
+  'wata_red', 'wata_orange', 'wata_yellow', 'wata_green', 'wata_blue', 'wata_purple', 'wata_black',
+  'terracotta', 'terracotta_white', 'terracotta_red', 'terracotta_orange', 'terracotta_yellow', 'terracotta_green', 'terracotta_blue', 'terracotta_purple', 'terracotta_black',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -115,8 +118,34 @@ const GRASS = ['#55a034', '#5aa737', '#60ad3a', '#66b33e', '#6dba43', '#7cc64e']
 const DIRT = ['#6a472c', '#704b2f', '#765032', '#7c5535', '#835a38'];
 const STONE = ['#808186', '#85868b', '#8a8b90', '#8f9095', '#95969b'];
 
+/** 花の絵：まん中のくき、葉っぱ、上に花（60 章） */
+function flower(p: Painter, petal: string, center: string, kind: 'round' | 'star' | 'ball' | 'cup') {
+  const top = kind === 'ball' ? 3 : 4;
+  p.fill((x, y) => {
+    if ((x === 7 || x === 8) && y >= top + 3) return hex(y % 4 ? '#4e9a2c' : '#3e7a22');
+    if (y === 11 && (x === 5 || x === 6)) return hex('#5aaa34');
+    if (y === 9 && (x === 9 || x === 10)) return hex('#5aaa34');
+    const dx = x - 7.5, dy = y - (top + 1);
+    if (kind === 'cup') return Math.abs(dx) <= 2 && dy >= -2 && dy <= 1 && !(dy === -2 && Math.abs(dx) < 1) ? hex(dy > 0 ? center : petal) : null;
+    if (kind === 'ball') return dx * dx + dy * dy <= 7 ? hex((x + y) % 2 ? petal : center) : null;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return hex(center);
+    if (kind === 'star') return (Math.abs(dx) < 1 && Math.abs(dy) <= 3) || (Math.abs(dy) < 1 && Math.abs(dx) <= 3) || (Math.abs(Math.abs(dx) - Math.abs(dy)) < 0.6 && Math.abs(dx) <= 2) ? hex(petal) : null;
+    return dx * dx + dy * dy <= 6.5 ? hex(petal) : null;
+  });
+}
+
 function paint(name: string, p: Painter, r: Rand) {
   const noisy = (base: string, amt: number) => p.fill(() => vary(hex(base), r, amt));
+  // 色つきのわた・テラコッタ（60 章）：同じもようを色だけ変える
+  const COL: Record<string, string> = { white: '#f4f4f0', red: '#b83228', orange: '#e87a1e', yellow: '#f0c828', green: '#4e8a2c', blue: '#2e4aa8', purple: '#7a3aa8', black: '#24242a' };
+  const m = /^(wata|terracotta)_(\w+)$/.exec(name);
+  if (m && COL[m[2]]) {
+    const base = hex(COL[m[2]]);
+    const mix = (c: RGBA, t: number): RGBA => [Math.round(c[0] * t), Math.round(c[1] * t), Math.round(c[2] * t), 255];
+    if (m[1] === 'wata') p.fill((x, y) => { const d = (x * 7 + y * 11) % 9; return vary(mix(base, d === 0 ? 0.88 : d < 3 ? 1.04 : 0.97), r, 0.03); });
+    else p.fill(() => vary(mix(base, 0.78), r, 0.035));
+    return;
+  }
   switch (name) {
     case 'dirt': {
       // 土：かたまりのある色むら＋小石（上が明るく、下に影）
@@ -354,6 +383,15 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'wata_block': p.fill((x, y) => { const d = ((x * 7 + y * 11) % 9); return vary(hex(d === 0 ? '#e4e0d8' : d < 3 ? '#fbfaf6' : '#f2efe8'), r, 0.03); }); break;
     // トラップドア（59 章）：板に 四角い穴2つと 鉄の ちょうつがい
     case 'trapdoor': paint('planks', p, r); p.fill((x, y) => ((x >= 3 && x <= 6 || x >= 9 && x <= 12) && (y >= 3 && y <= 6 || y >= 9 && y <= 12) ? hex('#3a2a18', 0) : (y === 0 || y === 15) && (x < 3 || x > 12) ? hex('#6e6e78') : null)); break;
+    // 素焼きのテラコッタ（60 章）
+    case 'terracotta': p.fill(() => vary(hex('#a8644a'), r, 0.035)); break;
+    // 花（60 章）：くき＋花びら（オリジナルのドット絵）
+    case 'dandelion': flower(p, '#f0c828', '#f8e070', 'round'); break;
+    case 'poppy': flower(p, '#c8281e', '#1a1a1a', 'round'); break;
+    case 'cornflower': flower(p, '#3a5ad8', '#7a9af0', 'star'); break;
+    case 'allium': flower(p, '#a858d8', '#d8a0f0', 'ball'); break;
+    case 'oxeye_daisy': flower(p, '#f4f4f0', '#f0c828', 'star'); break;
+    case 'orange_tulip': flower(p, '#e87a1e', '#f8a858', 'cup'); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));

@@ -101,3 +101,34 @@ describe('フェンスは飛びこえられない（59 章）', () => {
     expect(p.x).toBeLessThan(3.4);
   });
 });
+
+describe('花・染料・色のブロック（60 章）', () => {
+  type SL = { type: string; ingredients?: string[]; result: { item: string; count: number }; input?: string };
+  const R = recipes as SL[];
+  it('T-60-1：花から染料（本家と同じ組み合わせ）、骨粉→白、色つきわた、テラコッタ8＋染料1→8', () => {
+    const dyeOf = (f: string) => R.find((r) => r.type === 'shapeless' && r.ingredients?.length === 1 && r.ingredients[0] === f)?.result.item;
+    expect(dyeOf('dandelion')).toBe('dye_yellow');
+    expect(dyeOf('poppy')).toBe('dye_red');
+    expect(dyeOf('cornflower')).toBe('dye_blue');
+    expect(dyeOf('orange_tulip')).toBe('dye_orange');
+    expect(dyeOf('bone_meal')).toBe('dye_white');
+    expect(R.find((r) => r.result.item === 'wata_red')?.ingredients?.sort()).toEqual(['dye_red', 'wata_block']);
+    expect(R.find((r) => r.result.item === 'terracotta_blue')?.result.count).toBe(8);
+    expect(R.some((r) => r.type === 'smelt' && r.input === 'clay' && r.result.item === 'terracotta')).toBe(true);
+  });
+  it('T-60-2：草地か森に花が咲く（同じシードなら同じ）', { timeout: 20000 }, () => {
+    const ids = ['dandelion', 'poppy', 'cornflower', 'allium', 'oxeye_daisy', 'orange_tulip'].map((k) => blockId(k));
+    const count = (seed: string) => {
+      const g = new TerrainGenerator(seed);
+      let n = 0;
+      for (let cx = -3; cx < 3; cx++) for (let cz = -3; cz < 3; cz++) {
+        const c = g.generate(cx, cz);
+        for (let y = 50; y < 110; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) if (ids.includes(c.get(x, y, z))) n++;
+      }
+      return n;
+    };
+    const a = count('flower-test');
+    expect(a).toBeGreaterThan(0);
+    expect(count('flower-test')).toBe(a);
+  });
+});

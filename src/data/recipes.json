@@ -2643,5 +2643,331 @@
       "count": 2
     },
     "level": 2
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "dandelion"
+    ],
+    "result": {
+      "item": "dye_yellow",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "poppy"
+    ],
+    "result": {
+      "item": "dye_red",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "cornflower"
+    ],
+    "result": {
+      "item": "dye_blue",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "allium"
+    ],
+    "result": {
+      "item": "dye_purple",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "oxeye_daisy"
+    ],
+    "result": {
+      "item": "dye_white",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "orange_tulip"
+    ],
+    "result": {
+      "item": "dye_orange",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "bone_meal"
+    ],
+    "result": {
+      "item": "dye_white",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "coal"
+    ],
+    "result": {
+      "item": "dye_black",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "smelt",
+    "input": "tall_grass",
+    "result": {
+      "item": "dye_green",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_red"
+    ],
+    "result": {
+      "item": "wata_red",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_orange"
+    ],
+    "result": {
+      "item": "wata_orange",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_yellow"
+    ],
+    "result": {
+      "item": "wata_yellow",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_green"
+    ],
+    "result": {
+      "item": "wata_green",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_blue"
+    ],
+    "result": {
+      "item": "wata_blue",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_purple"
+    ],
+    "result": {
+      "item": "wata_purple",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wata_block",
+      "dye_black"
+    ],
+    "result": {
+      "item": "wata_black",
+      "count": 1
+    },
+    "level": 1
+  },
+  {
+    "type": "smelt",
+    "input": "clay",
+    "result": {
+      "item": "terracotta",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_white"
+    },
+    "result": {
+      "item": "terracotta_white",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_red"
+    },
+    "result": {
+      "item": "terracotta_red",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_orange"
+    },
+    "result": {
+      "item": "terracotta_orange",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_yellow"
+    },
+    "result": {
+      "item": "terracotta_yellow",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_green"
+    },
+    "result": {
+      "item": "terracotta_green",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_blue"
+    },
+    "result": {
+      "item": "terracotta_blue",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_purple"
+    },
+    "result": {
+      "item": "terracotta_purple",
+      "count": 8
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TTT",
+      "TDT",
+      "TTT"
+    ],
+    "keys": {
+      "T": "terracotta",
+      "D": "dye_black"
+    },
+    "result": {
+      "item": "terracotta_black",
+      "count": 8
+    },
+    "level": 2
   }
 ]
