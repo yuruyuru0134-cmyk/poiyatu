@@ -1328,5 +1328,30 @@
     "fireDamageEveryTicks": 20,
     "moveMul": 0.5,
     "levelY": 10
+  },
+  "element": {
+    "_note": "53 章。本家より派手（依頼主の希望）。41 に差分あり",
+    "burnEveryTicks": 20,
+    "burnDamage": 1,
+    "slowMul": 0.4,
+    "giantFreezeMul": 0.5,
+    "flame": {
+      "burnTicks": 160,
+      "areaRadius": 2.5,
+      "areaBurnTicks": 80
+    },
+    "ice": {
+      "freezeTicks": 60,
+      "slowTicks": 160,
+      "areaRadius": 2,
+      "areaSlowTicks": 60
+    },
+    "wind": {
+      "knockMul": 3,
+      "lift": 7,
+      "areaRadius": 3,
+      "areaKnock": 14,
+      "areaLift": 6
+    }
   }
 }

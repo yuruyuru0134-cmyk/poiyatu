@@ -249,6 +249,11 @@ ICONS.iron_warhammer = (px) => {
   }
 };
 
+// 属性の剣（53 章）：刃の色と、まわりのしるし（火の粉・雪の結晶・風のすじ）
+ICONS.flame_sword = (px) => { recolor('iron_sword', '#ffb347', '#e0401a')(px); px(12, 6, '#ffe066'); px(9, 2, '#ff7a1a'); px(15, 4, '#ffd23a'); px(10, 0, '#ffe066'); };
+ICONS.ice_sword = (px) => { recolor('iron_sword', '#e8fbff', '#7fd0f0')(px); for (const [x, y] of [[11, 7], [13, 7], [12, 6], [12, 8]]) px(x, y, '#bff0ff'); px(8, 1, '#ffffff'); };
+ICONS.wind_sword = (px) => { recolor('iron_sword', '#e8ffe8', '#5ac878')(px); for (let i = 0; i < 4; i++) { px(9 + i, 7, '#a8f0c0'); px(11 + i, 9, '#7ad898'); } px(6, 2, '#c8ffd8'); };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

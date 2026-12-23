@@ -1584,5 +1584,50 @@
       "count": 1
     },
     "level": 3
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "diamond_sword",
+      "magma_block",
+      "magma_block",
+      "magma_block",
+      "magma_block"
+    ],
+    "result": {
+      "item": "flame_sword",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "diamond_sword",
+      "blue_crystal",
+      "blue_crystal",
+      "blue_crystal",
+      "blue_crystal"
+    ],
+    "result": {
+      "item": "ice_sword",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "diamond_sword",
+      "hane",
+      "hane",
+      "hane",
+      "hane"
+    ],
+    "result": {
+      "item": "wind_sword",
+      "count": 1
+    },
+    "level": 6
   }
 ]

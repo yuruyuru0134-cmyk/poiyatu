@@ -1388,7 +1388,9 @@ export class Game {
     }
     this.sfx.hit();
     this.health.exhaust(B.food.exhaust.attack);
-    const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback * (weapon?.knockMul ?? 1));
+    const el = weapon?.element;
+    const dead = this.mobs.hurt(m, dmg, p.x, p.z, B.mobs.knockback * (weapon?.knockMul ?? 1) * (el === 'wind' ? B.element.wind.knockMul : 1));
+    if (el) this.elementHit(m, el);
     // 剣のなぎ払い：当てた敵の周りの敵にも（17 の 6章）
     if (weapon?.sweep) {
       for (const o of [...this.mobs.list]) {
@@ -1399,6 +1401,38 @@ export class Game {
     if (key && item(key)?.tool && item(key)!.tool!.type !== 'none') this.wearTool(weapon ? B.mobs.weaponWear : B.mobs.toolWear);
     if (dead) this.killMob(m);
     return true;
+  }
+
+  /** 属性の剣（53 章）：当てた敵と、まわりの敵に効く。見た目のかけらも出す */
+  private elementHit(m: Mob, el: 'flame' | 'ice' | 'wind') {
+    const E = B.element, p = this.player;
+    const near = (r: number) => this.mobs.list.filter((o) => o !== m && Math.hypot(o.x - m.x, o.z - m.z) <= r && Math.abs(o.y - m.y) < 3);
+    const burst = (key: string, x: number, y: number, z: number, n: number) => { for (let i = 0; i < n; i++) this.effects.blockBreak(blockId(key), x - 0.5 + (Math.random() - 0.5) * 1.5, y + Math.random() * 1.2, z - 0.5 + (Math.random() - 0.5) * 1.5); };
+    if (el === 'flame') {
+      this.mobs.addStatus(m, 'burn', E.flame.burnTicks);
+      for (const o of near(E.flame.areaRadius)) { this.mobs.addStatus(o, 'burn', E.flame.areaBurnTicks); burst('lava', o.x, o.y, o.z, 1); }
+      burst('lava', m.x, m.y, m.z, 3);
+      this.hud.toast(t('element.flame'), 700);
+    } else if (el === 'ice') {
+      this.mobs.addStatus(m, 'freeze', E.ice.freezeTicks);
+      this.mobs.addStatus(m, 'slow', E.ice.slowTicks);
+      for (const o of near(E.ice.areaRadius)) { this.mobs.addStatus(o, 'slow', E.ice.areaSlowTicks); burst('glass', o.x, o.y, o.z, 1); }
+      burst('glass', m.x, m.y, m.z, 3);
+      this.hud.toast(t('element.ice'), 700);
+    } else {
+      if (m.kind !== 'giant') m.vy = Math.max(m.vy, E.wind.lift);
+      for (const o of near(E.wind.areaRadius)) {
+        if (o.tamed || o.ridden || ANIMAL_DEFS[o.kind]?.npc || o.kind === 'tomaragon' || o.kind === 'leviathan') continue;
+        const dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz) || 1;
+        const k = o.kind === 'giant' ? B.mobs.giant.knockbackTaken : 1;
+        o.vx += (dx / l) * E.wind.areaKnock * k; o.vz += (dz / l) * E.wind.areaKnock * k;
+        if (o.kind !== 'giant') { o.vy = Math.max(o.vy, E.wind.areaLift); o.onGround = false; }
+        o.invuln = Math.max(o.invuln, B.mobs.invulnTicks); // 飛ばされている間は歩けない（0.5秒）
+        burst('leaves', o.x, o.y, o.z, 1);
+      }
+      burst('leaves', m.x, m.y, m.z, 3);
+      this.hud.toast(t('element.wind'), 700);
+    }
   }
 
   /** 弓を持っているなら、画面の点の方向へ矢を撃つ（17 の 6章）。撃とうとしたら true */

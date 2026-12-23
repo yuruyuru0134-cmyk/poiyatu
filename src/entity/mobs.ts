@@ -48,6 +48,10 @@ export const MOB_NAMES: Record<MobKind, string> = {
   ...Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a.name])),
 };
 /** おとなしい動物（21 の 2章）：襲ってこない。叩くと逃げる */
+/** 属性の状態による速さの倍率（53 章）：こおっている 0、おそい 0.4 */
+export function statusSpeed(m: { freeze?: number; slow?: number }): number {
+  return (m.freeze ?? 0) > 0 ? 0 : (m.slow ?? 0) > 0 ? B.element.slowMul : 1;
+}
 export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in ANIMAL_DEFS;
 const A = B.animals;
 const PE = B.pets;
@@ -90,6 +94,10 @@ export interface Mob {
   ridden?: boolean;
   tamed?: boolean;
   sheared?: number;
+  /** 属性の剣の状態（53 章）：燃える・こおる・おそい の残りティック */
+  burn?: number;
+  freeze?: number;
+  slow?: number;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
@@ -528,6 +536,29 @@ export class Mobs {
   }
 
   /** 攻撃を受ける。倒れたら true */
+  /** 燃える・こおる・おそい（53 章）。燃えて倒れたら true */
+  statusTick(m: Mob, world: World): boolean {
+    const E = B.element;
+    if (m.freeze && m.freeze > 0) { m.freeze--; m.cooldown = Math.max(m.cooldown, 2); m.vx *= 0.5; m.vz *= 0.5; } // こおっている間は攻撃もできない
+    if (m.slow && m.slow > 0) m.slow--;
+    if (m.burn && m.burn > 0) {
+      if (isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.4), Math.floor(m.z)))) { m.burn = 0; return false; } // 水で消える
+      m.burn--;
+      if (m.burn % E.burnEveryTicks === 0 && m.hp > 0 && !ANIMAL_DEFS[m.kind]?.npc) {
+        m.hp -= E.burnDamage;
+        if (m.hp <= 0) return true;
+      }
+    }
+    return false;
+  }
+
+  /** 属性を付ける。長い方を残す */
+  addStatus(m: Mob, kind: 'burn' | 'freeze' | 'slow', ticks: number) {
+    if (m.kind === 'tomaragon' || m.kind === 'leviathan' || ANIMAL_DEFS[m.kind]?.npc) return; // ボスと住人には効かない
+    if (kind === 'freeze' && m.kind === 'giant') ticks = Math.round(ticks * B.element.giantFreezeMul);
+    m[kind] = Math.max(m[kind] ?? 0, ticks);
+  }
+
   hurt(m: Mob, dmg: number, fromX: number, fromZ: number, knock: number): boolean {
     if (m.invuln > 0 || m.hp <= 0) return false;
     if (ANIMAL_DEFS[m.kind]?.npc) return false; // NPC は攻撃されない（31 の 5章）
@@ -576,6 +607,7 @@ export class Mobs {
       if (m.invuln > 0) m.invuln--;
       if (m.cooldown > 0) m.cooldown--;
       if (m.attackAnim > 0) m.attackAnim--;
+      if (this.statusTick(m, world)) { ev.killed(m); continue; }
 
       let mx = 0, mz = 0;
       const animal = isAnimal(m.kind);
@@ -663,7 +695,7 @@ export class Mobs {
       }
       // 動き：地上はすぐ向きを変え、空中は少し流れる。攻撃で飛ばされている間は動かせない
       const inWater = isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.4), Math.floor(m.z)));
-      const sp = S.speed * (inWater ? 0.5 : 1);
+      const sp = S.speed * (inWater ? 0.5 : 1) * statusSpeed(m);
       const k = m.invuln > 0 ? 0.05 : m.onGround || inWater ? 0.5 : 0.1;
       const [fx, fy, fz] = flowAt(world, Math.floor(m.x), Math.floor(m.y + 0.2), Math.floor(m.z));
       m.vx += (mx * sp + fx * B.water.currentSpeed - m.vx) * k;
@@ -739,7 +771,7 @@ export class Mobs {
     }
     // 怒っている（見つけた）ときは、上下もプレイヤーの高さへ向かう（34 の 4章）
     if (m.angry > 0 && (water || ad.move === 'fly')) vyT = Math.max(-3, Math.min(3, (py + 0.6 - m.y) * 1.5));
-    const sp = ad.speed * (m.flee > 0 ? 1.6 : 1);
+    const sp = ad.speed * (m.flee > 0 ? 1.6 : 1) * statusSpeed(m);
     if (water || ad.move === 'fly') {
       m.vx += (mx * sp - m.vx) * 0.15;
       m.vz += (mz * sp - m.vz) * 0.15;
@@ -1043,8 +1075,12 @@ export class Mobs {
       }
       // ダメージを受けたら赤く光る
       const red = m.invuln > 0;
+      const burning = (m.burn ?? 0) > 0 && Math.sin(time * 14) > -0.2, frozen = (m.freeze ?? 0) > 0, slowed = (m.slow ?? 0) > 0;
       for (const mt of m.mats) {
         if (red) mt.emissive.setHex(0x991111);
+        else if (frozen) mt.emissive.setHex(0x3a6a9a);
+        else if (burning) mt.emissive.setHex(0xa04010);
+        else if (slowed) mt.emissive.setHex(0x1a3048);
         else if (m.parts.glow) mt.emissive.copy(mt.color).multiplyScalar(0.6);
         else mt.emissive.setHex(0x000000);
       }

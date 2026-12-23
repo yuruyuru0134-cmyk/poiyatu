@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.32（リアルの武器）",
+  "app.subtitle": "試作版 v0.33（炎・氷・風の剣）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -198,5 +198,8 @@
   "weapon.normal": "ふつう",
   "weapon.slow": "おそい",
   "weapon.veryslow": "とてもおそい",
-  "weapon.info": "{name}：威力 {dmg}・速さ {speed}・届く {reach}"
+  "weapon.info": "{name}：威力 {dmg}・速さ {speed}・届く {reach}",
+  "element.flame": "🔥 燃えあがれ！",
+  "element.ice": "❄ こおりつけ！",
+  "element.wind": "🌀 ふきとべ！"
 }

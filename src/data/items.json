@@ -1185,5 +1185,59 @@
       "speed": 1.5,
       "durability": 350
     }
+  },
+  {
+    "key": "flame_sword",
+    "name": "炎の剣",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 9,
+      "cooldownTicks": 10,
+      "sweep": 3,
+      "sweepRadius": 1.5,
+      "element": "flame"
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.5,
+      "durability": 1800
+    }
+  },
+  {
+    "key": "ice_sword",
+    "name": "氷の剣",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 9,
+      "cooldownTicks": 10,
+      "sweep": 3,
+      "sweepRadius": 1.5,
+      "element": "ice"
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.5,
+      "durability": 1800
+    }
+  },
+  {
+    "key": "wind_sword",
+    "name": "風の剣",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 9,
+      "cooldownTicks": 10,
+      "sweep": 3,
+      "sweepRadius": 1.5,
+      "element": "wind"
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.5,
+      "durability": 1800
+    }
   }
 ]
