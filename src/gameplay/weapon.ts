@@ -52,3 +52,8 @@ export function shieldBlocks(raisedTicks: number, raiseTicks: number, lookX: num
 export function shieldWear(dmg: number, min = 3): number {
   return dmg >= min ? Math.floor(dmg) + 1 : 0;
 }
+
+/** やさしいルール（56 章）：敵から受けるダメージを本家の「イージー」と同じにする（半分＋1、元より大きくはしない） */
+export function easyDamage(dmg: number): number {
+  return Math.min(dmg / 2 + 1, dmg);
+}

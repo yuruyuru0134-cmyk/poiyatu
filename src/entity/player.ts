@@ -166,7 +166,10 @@ export class Player {
     if (this.y < -20) this.y = 100; // 落ちすぎたら戻す（試作版のみ）
   }
 
+  /** ふっ飛ばされない（やさしいルール。56 章） */
+  noKnockback = false;
   push(fx: number, fy: number, fz: number) {
+    if (this.noKnockback) return;
     this.vx += fx;
     this.vy += fy;
     this.vz += fz;

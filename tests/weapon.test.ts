@@ -65,3 +65,12 @@ describe('ハルバードと和弓（55 の 3章）', () => {
     expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === 'iron_halberd')).toBe(true);
   });
 });
+
+import { easyDamage } from '../src/gameplay/weapon';
+describe('やさしいルール（56 章）', () => {
+  it('T-56-1：敵のダメージは本家イージーと同じ（半分＋1、元より大きくしない）', () => {
+    expect(easyDamage(13)).toBe(7.5);
+    expect(easyDamage(3)).toBe(2.5);
+    expect(easyDamage(1)).toBe(1);
+  });
+});

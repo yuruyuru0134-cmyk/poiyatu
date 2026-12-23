@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.38（ハルバードと和弓）",
+  "app.subtitle": "試作版 v0.38.1（やさしいルール）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -209,5 +209,7 @@
   "shield.broken": "盾が壊れた。修理台で直せる",
   "shield.disabled": "斧で盾がはじかれた！5秒使えない",
   "trident.riptideDry": "激流は 水の中か 雨の中でしか使えない",
-  "trident.lightning": "⚡ 雷が落ちた！"
+  "trident.lightning": "⚡ 雷が落ちた！",
+  "rules.easy": "ルール：やさしい（矢がへらない・ふっ飛ばされない・敵のこうげき弱め）",
+  "rules.normal": "ルール：ふつう（本家と同じ）"
 }

@@ -17,11 +17,11 @@ async def main():
           await new Promise(r=>setTimeout(r,800));
           g.slots[3]={key:'shield',count:1,dur:336}; g.hud.renderHotbar(); g.select(5);
           const e=c.matrixWorld.elements, fx=-e[8], fz=-e[10], l=Math.hypot(fx,fz);
-          g.input.guard=true; await new Promise(r=>setTimeout(r,400));
+          g.input.guard=true; await new Promise(r=>setTimeout(r,400)); setTimeout(()=>{g.input.guard=false;},1500);
           const m=g.mobs.add('masakari', p.x+fx/l*1.3, p.y, p.z+fz/l*1.3);
           const hp0=g.health.hp; let off=0;
           for(let i=0;i<40;i++){ await new Promise(r=>setTimeout(r,100)); off=Math.max(off,g.shieldOff); }
-          out.hp=hp0+'→'+g.health.hp; out.maxShieldOff=off; out.btnOff=document.querySelector('.pad.guard').classList.contains('off');
+          out.rules=g.settings.rules; out.hp=hp0+'→'+g.health.hp; out.maxShieldOff=off; out.btnOff=document.querySelector('.pad.guard').classList.contains('off');
           return out;})()""")
         print(json.dumps(r, ensure_ascii=False))
         await page.screenshot(path='/home/claude/qa/masakari.png')

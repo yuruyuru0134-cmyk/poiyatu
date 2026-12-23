@@ -101,13 +101,14 @@ export function setLastCharacter(id: string) {
 }
 
 // ---- 設定（視点・操作方式） ----
-export interface Settings { view: 'first' | 'third'; control: 'tap' | 'crosshair' }
+/** rules：やさしい（低学年向け。56 章）／ふつう（本家と同じ） */
+export interface Settings { view: 'first' | 'third'; control: 'tap' | 'crosshair'; rules: 'easy' | 'normal' }
 export function loadSettings(): Settings {
   try {
     const v = JSON.parse(localStorage.getItem('poi.settings') ?? '{}');
-    return { view: v.view === 'third' ? 'third' : 'first', control: v.control === 'crosshair' ? 'crosshair' : 'tap' };
+    return { view: v.view === 'third' ? 'third' : 'first', control: v.control === 'crosshair' ? 'crosshair' : 'tap', rules: v.rules === 'normal' ? 'normal' : 'easy' };
   } catch {
-    return { view: 'first', control: 'tap' };
+    return { view: 'first', control: 'tap', rules: 'easy' };
   }
 }
 export function saveSettings(s: Settings) {

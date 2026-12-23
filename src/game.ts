@@ -38,7 +38,7 @@ import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
-import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear } from './gameplay/weapon';
+import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear, easyDamage } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
@@ -229,6 +229,7 @@ export class Game {
     this.renderer.scene.add(this.avatar.root);
     this.viewModel = new ViewModel(this.renderer, character);
     this.hud = new Hud(this);
+    this.player.noKnockback = this.settings.rules !== 'normal'; // やさしいルール（56 章）
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
       breakButton: (down) => {
@@ -1465,14 +1466,14 @@ export class Game {
     if (this.guardTicks > 0) return true; // 盾を構えている間は撃てない（本家と同じ）
     if (this.bowCooldown > 0) return true;
     // 矢を1本使う（54 章）。クリエイティブは減らない
-    if (!this.creative && !takeAmmo(this.allSlots())) { this.hud.toast(t('ammo.none'), 1400); this.bowCooldown = 10; return true; }
+    if (!this.creative && !this.easy && !takeAmmo(this.allSlots())) { this.hud.toast(t('ammo.none'), 1400); this.bowCooldown = 10; return true; }
     this.hud.renderHotbar();
     this.bowCooldown = w.cooldownTicks ?? 12;
     const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction;
     const p = this.player;
-    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]), !this.creative);
+    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]), !this.creative && !this.easy);
     this.swing = 0.01;
     this.sfx.hit();
     this.wearTool(1);
@@ -1513,6 +1514,16 @@ export class Game {
     this.swing = 0.01;
     this.sfx.hit();
     return true;
+  }
+
+  /** やさしいルール（56 章）。設定で切りかえる。はじめは やさしい */
+  get easy(): boolean { return this.settings.rules !== 'normal'; }
+  /** 敵から受けるダメージ：やさしいルールでは本家の「イージー」と同じ（半分＋1） */
+  private enemyDmg(n: number): number { return this.easy ? easyDamage(n) : n; }
+  setRules(r: 'easy' | 'normal') {
+    this.settings.rules = r;
+    saveSettings(this.settings);
+    this.player.noKnockback = r !== 'normal';
   }
 
   /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
@@ -1566,7 +1577,7 @@ export class Game {
     if (d < G.slamRadius) {
       const l = Math.hypot(p.x - fx, p.z - fz) || 1;
       p.push(((p.x - fx) / l) * 9, 6, ((p.z - fz) / l) * 9);
-      this.hurtPlayer(G.slamDamage, `${MOB_NAMES.giant}に叩きつぶされた`);
+      this.hurtPlayer(this.enemyDmg(G.slamDamage), `${MOB_NAMES.giant}に叩きつぶされた`);
     }
     for (const o of [...this.mobs.list]) {
       if (o === m || Math.hypot(o.x - fx, o.z - fz) > G.slamRadius) continue;
@@ -1650,7 +1661,7 @@ export class Game {
         const dmg = f.water ? B.leviathan.spout : D.fireDamage;
         if (d < D.fireRadius) {
           const ryu = !f.water && this.armor[1]?.key === 'ryu_chest' ? B.pets.ryuFire : 1; // 竜のよろい（35 の 4章）
-          this.hurtPlayer(Math.max(1, Math.round(dmg * ryu * (1 - d / D.fireRadius * 0.6))), f.water ? t('levi.spout') : t('dragon.fire'));
+          this.hurtPlayer(this.enemyDmg(Math.max(1, Math.round(dmg * ryu * (1 - d / D.fireRadius * 0.6)))), f.water ? t('levi.spout') : t('dragon.fire'));
           if (f.water) { const l = d || 1; p.push(((p.x - f.x) / l) * 6, 4, ((p.z - f.z) / l) * 6); }
         }
         if (boss) { if (this.mobs.hurt(boss, B.kaiju.fireDamageToMob, f.x, f.z, 1)) this.killMob(boss); }
@@ -1758,12 +1769,12 @@ export class Game {
       hitPlayer: (m, dmg) => {
         if (this.tryBlock(m.x, m.z, dmg, m)) {
           // 斧の一撃は防いでも、盾が 5秒使えなくなる（55 章。本家と同じ）
-          if (ANIMAL_DEFS[m.kind]?.axe) { this.shieldOff = B.shield.axeDisableTicks; this.guardTicks = 0; this.hud.toast(t('shield.disabled'), 2000); }
+          if (ANIMAL_DEFS[m.kind]?.axe && !this.easy) { this.shieldOff = B.shield.axeDisableTicks; this.guardTicks = 0; this.hud.toast(t('shield.disabled'), 2000); }
           return; // 盾で防いだ（54 章）
         }
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
         if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
-        this.hurtPlayer(dmg, `${MOB_NAMES[m.kind]}に襲われた`);
+        this.hurtPlayer(this.enemyDmg(dmg), `${MOB_NAMES[m.kind]}に襲われた`);
       },
       explode: (m) => this.explodeAt(m.x, m.y + 0.6, m.z, B.mobs.bomb_mushroom.power, 'ボムキノコの爆発', B.mobs.mobExplosionBreaksTerrain),
       slam: (m) => this.giantSlam(m),

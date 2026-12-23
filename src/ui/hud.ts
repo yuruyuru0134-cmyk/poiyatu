@@ -90,6 +90,11 @@ export class Hud {
       ctlLabel();
     });
     ctlLabel();
+    // ルール（56 章）：やさしい（低学年向け）／ふつう（本家と同じ）
+    const rl = this.pauseEl.querySelector('[data-act="rules"]') as HTMLButtonElement;
+    const rlLabel = () => { rl.textContent = t(this.game.settings.rules === 'normal' ? 'rules.normal' : 'rules.easy'); };
+    rl.addEventListener('click', (e) => { e.stopPropagation(); this.game.setRules(this.game.settings.rules === 'normal' ? 'easy' : 'normal'); rlLabel(); });
+    rlLabel();
     // 全画面の切りかえ（26 章）
     const fs = this.pauseEl.querySelector('[data-act="fullscreen"]') as HTMLButtonElement;
     const fsLabel = () => { fs.textContent = !fullscreenSupported() ? t('fs.unsupported') : fullscreenWanted() ? t('fs.on') : t('fs.off'); fs.disabled = !fullscreenSupported(); };
@@ -313,7 +318,7 @@ export class Hud {
     hp.style.width = `${r * 100}%`;
     // 体力が減ると 緑 → 黄 → 赤（20 の 1章）
     hp.className = r > 0.5 ? '' : r > 0.25 ? 'mid' : 'low';
-    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${h.hp} / ${h.maxHp}` + (h.absorb > 0 ? ` +${h.absorb}` : '');
+    document.getElementById('v-hpn')!.textContent = g.creative ? 'CREATIVE' : `${Math.ceil(h.hp)} / ${h.maxHp}` + (h.absorb > 0 ? ` +${h.absorb}` : '');
     document.getElementById('v-lv')!.textContent = `Lv.${lv.level}`;
     document.getElementById('v-name')!.textContent = g.character.name;
     (document.getElementById('v-xp') as HTMLElement).style.width = `${lv.ratio * 100}%`;
