@@ -1280,7 +1280,15 @@
     "roundRatio": 0.2,
     "roundMax": 0.06,
     "roundMin": 0.05,
-    "texSmooth": false
+    "texSmooth": false,
+    "auto": {
+      "_note": "78 章。はじめて開いたとき、強いスマホは「高」。重いと見える距離を 4 にもどす",
+      "highCores": 8,
+      "highCoresWithMem": 6,
+      "highMem": 6,
+      "slowFps": 28,
+      "slowSeconds": 8
+    }
   },
   "warn": {
     "range": 8,
@@ -1714,7 +1722,28 @@
   "look": {
     "_note": "44 の 2章。色の味つけ（日なた・日かげ）",
     "sunTint": "1.05, 1.0, 0.92",
-    "shadeTint": "0.9, 0.95, 1.08"
+    "shadeTint": "0.9, 0.95, 1.08",
+    "env": {
+      "_note": "78 章。空の光の色。朝夕・夜・雨",
+      "dusk": [
+        1.0,
+        0.78,
+        0.6
+      ],
+      "duskMix": 0.85,
+      "night": [
+        0.78,
+        0.86,
+        1.12
+      ],
+      "nightMix": 0.8,
+      "rain": [
+        0.88,
+        0.9,
+        0.95
+      ],
+      "rainMix": 0.6
+    }
   },
   "bridge": {
     "_note": "47 章",

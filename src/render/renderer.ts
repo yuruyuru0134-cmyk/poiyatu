@@ -137,15 +137,20 @@ export class Renderer {
   private readonly dayUniform = { value: 1 };
   /** いちばん暗い時の明るさ（ネザーは少し明るくする。75 章） */
   private readonly minUniform = { value: B.light.minBrightness };
+  /** 空の光の色（78 章） */
+  private readonly envUniform = { value: new THREE.Color(1, 1, 1) };
   private addLighting(m: THREE.MeshBasicMaterial) {
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uDay = this.dayUniform;
       sh.uniforms.uMinB = this.minUniform;
+      sh.uniforms.uTime = this.timeUniform;
+      sh.uniforms.uEnv = this.envUniform;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nvarying vec2 vLightLv;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightLv = light;');
+        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nattribute float sway;\nuniform float uTime;\nvarying vec2 vLightLv;')
+        // 風（78 章）：場所ごとに少しずれた ゆれ。同じ頂点は同じだけ動くので すき間はできない
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightLv = light;\nif (sway > 0.0) { float ph = uTime * 1.7 + position.x * 0.6 + position.z * 0.45; transformed.x += sin(ph) * 0.07 * sway; transformed.z += cos(ph * 0.8) * 0.05 * sway; }');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform float uMinB;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
+        .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform float uMinB;\nuniform vec3 uEnv;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -156,7 +161,10 @@ export class Renderer {
           diffuseColor.rgb *= pow(max(max(sk, bk), uMinB), 2.2) * tint;
           // 色の味つけ（44 の 2章）：日なたは少しあたたかく、日かげは少し青く
           float sunny = clamp(sk * 1.4 - 0.2, 0.0, 1.0) * step(bk, sk + 0.05);
-          diffuseColor.rgb *= mix(vec3(${B.look.shadeTint}), vec3(${B.look.sunTint}), sunny);`,
+          diffuseColor.rgb *= mix(vec3(${B.look.shadeTint}), vec3(${B.look.sunTint}), sunny);
+          // 空の光の色（78 章）：朝夕は だいだい、夜は青、雨は 灰色。空が見える所だけ
+          float openSky = clamp(vLightLv.x * 1.4 - 0.2, 0.0, 1.0) * step(bk, sk + 0.05);
+          diffuseColor.rgb *= mix(vec3(1.0), uEnv, openSky);`,
         );
     };
   }
@@ -277,6 +285,9 @@ export class Renderer {
     return [side, side, top, bottom, side, side];
   }
 
+  /** 見える距離が変わったら 霧を合わせる（78 章） */
+  refreshFog() { const fog = this.scene.fog as THREE.Fog; fog.near = CHUNK * (QUALITY.renderDistance - 1.5); fog.far = CHUNK * (QUALITY.renderDistance + 0.2); }
+
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -313,6 +324,7 @@ export class Renderer {
 
   /** ネザー（75 章）：空が無い。赤いきり、少し明るめの暗さ */
   setNether(on: boolean) {
+    this.envUniform.value.setRGB(1, 1, 1);
     this.dimMin = 0.36;
     this.minUniform.value = on ? 0.36 : B.light.minBrightness;
     this.sky.visible = !on; this.sunMesh.visible = this.moonMesh.visible = !on; this.stars.visible = !on;
@@ -347,6 +359,11 @@ export class Renderer {
     }
     this.itemMat.color.setScalar(light);
     this.dayUniform.value = light;
+    const L = B.look.env;
+    const env = this.envUniform.value.setRGB(1, 1, 1);
+    env.lerp(new THREE.Color(...(L.night as [number, number, number])), Math.max(0, 1 - Math.max(0, Math.min(1, k))) * L.nightMix * (1 - dusk));
+    env.lerp(new THREE.Color(...(L.dusk as [number, number, number])), dusk * L.duskMix);
+    env.lerp(new THREE.Color(...(L.rain as [number, number, number])), rain * L.rainMix);
     this.hemi.intensity = 2.0 * light;
     this.sunLight.intensity = 1.1 * light;
     // 太陽は東（+x）から昇って西に沈む。月はその反対
@@ -452,6 +469,7 @@ export class Renderer {
     g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
     g.setAttribute('light', new THREE.BufferAttribute(data.light, 2));
     if (data.flow) g.setAttribute('flow', new THREE.BufferAttribute(data.flow, 3));
+    if (data.sway?.length) g.setAttribute('sway', new THREE.BufferAttribute(data.sway, 1));
     g.setIndex(new THREE.BufferAttribute(data.indices, 1));
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat);

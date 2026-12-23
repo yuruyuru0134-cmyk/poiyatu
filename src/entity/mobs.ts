@@ -134,6 +134,9 @@ export interface Mob {
   vx: number; vy: number; vz: number;
   yaw: number;
   hp: number;
+  /** 足もとの影と、最後に地面にいた高さ（78 章） */
+  shadow?: THREE.Mesh;
+  groundY?: number;
   onGround: boolean;
   invuln: number;
   cooldown: number;
@@ -362,6 +365,16 @@ function buildChicken(mats: THREE.MeshLambertMaterial[]) {
 }
 
 /** データの部品から動物を組み立てる（29 の 2章）。足は付け根でぶら下げ、前後で交互に振る */
+/** 足もとの影の形（78 章）：ふちが ぼけた 黒い丸 */
+const SHADOW_GEO = (() => { const g = new THREE.CircleGeometry(0.5, 16); g.userData.shared = true; return g; })();
+let SHADOW_M: THREE.MeshBasicMaterial | null = null;
+const shadowMat = () => SHADOW_M ??= (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d');
+  if (x) { const gr = x.createRadialGradient(16, 16, 2, 16, 16, 16); gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }
+  return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+})();
+
 function buildFromParts(def: AnimalDef, mats: THREE.MeshLambertMaterial[]) {
   const root = new THREE.Group();
   const legs: THREE.Object3D[] = [];
@@ -369,6 +382,7 @@ function buildFromParts(def: AnimalDef, mats: THREE.MeshLambertMaterial[]) {
   let body: THREE.Object3D = root;
   let tail: THREE.Object3D | undefined;
   const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
   for (const pt of def.parts) {
     const col = parseInt(pt.c.slice(1), 16);
     if (pt.r === 'wing') {
@@ -399,6 +413,10 @@ function buildFromParts(def: AnimalDef, mats: THREE.MeshLambertMaterial[]) {
         const e = new THREE.Mesh(rbox(Math.max(0.04, pt.s[0] * 0.12), Math.max(0.04, pt.s[0] * 0.12), 0.02), eye);
         e.position.set(pt.o[0] + ex, pt.o[1] + pt.s[1] * 0.15, pt.o[2] - pt.s[2] / 2 - 0.01);
         root.add(e);
+        // 目の光（78 章）：小さな白い点で 生き生きと
+        const gl = new THREE.Mesh(rbox(Math.max(0.015, pt.s[0] * 0.04), Math.max(0.015, pt.s[0] * 0.04), 0.01), glint);
+        gl.position.set(e.position.x + pt.s[0] * 0.025, e.position.y + pt.s[0] * 0.03, e.position.z - 0.012);
+        root.add(gl);
       }
     }
   }
@@ -503,6 +521,14 @@ export class Mobs {
       kind, x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, yaw: 0, hp: stat(kind).hp, onGround: false, invuln: 0, cooldown: 0, swell: 0,
       wander: { dx: 0, dz: 0, t: 0 }, walk: 0, attackAnim: 0, slam: 0, smash: 0, flee: 0, angry: 0, root: built.root, parts: built.parts, mats,
     };
+    // 足もとの丸い影（78 章）。泳ぐ・飛ぶ・大きなボスには つけない
+    const mv = ANIMAL_DEFS[kind]?.move;
+    if (typeof document !== 'undefined' && mv !== 'swim' && mv !== 'fly' && kind !== 'tomaragon' && kind !== 'kurotatsu' && kind !== 'leviathan') {
+      m.shadow = new THREE.Mesh(SHADOW_GEO, shadowMat());
+      m.shadow.rotation.x = -Math.PI / 2;
+      m.shadow.renderOrder = 1;
+      this.scene.add(m.shadow);
+    }
     this.list.push(m);
     return m;
   }
@@ -535,6 +561,7 @@ export class Mobs {
 
   remove(m: Mob) {
     this.scene.remove(m.root);
+    if (m.shadow) this.scene.remove(m.shadow);
     if (m.nameSprite) { this.scene.remove(m.nameSprite); m.nameSprite.material.map?.dispose(); m.nameSprite.material.dispose(); }
     for (const sg of m.parts.segs ?? []) { this.scene.remove(sg); sg.traverse((o) => { if (o instanceof THREE.Mesh) if (!o.geometry.userData.shared) o.geometry.dispose(); }); }
     for (const o of this.list) if (o.rival === m) o.rival = undefined;
@@ -1238,6 +1265,15 @@ export class Mobs {
       const x = m.px + (m.x - m.px) * alpha, y = m.py + (m.y - m.py) * alpha, z = m.pz + (m.z - m.pz) * alpha;
       m.root.position.set(x, y, z);
       m.root.rotation.y = m.yaw;
+      // 足もとの丸い影（78 章）：地面にいた高さに置き、はなれるほど うすく小さく
+      if (m.shadow) {
+        if (m.onGround) m.groundY = m.y;
+        const gy = m.groundY ?? y, up = Math.max(0, y - gy);
+        m.shadow.visible = up < 6 && m.root.visible;
+        const w = stat(m.kind).width * (1.25 - Math.min(0.6, up * 0.1));
+        m.shadow.position.set(x, gy + 0.03, z);
+        m.shadow.scale.set(w, w, 1);
+      }
       if (m.nameSprite) m.nameSprite.position.set(x, y + stat(m.kind).height + 0.45, z);
       const sw = Math.sin(m.walk * 3) * 0.6;
       if (m.parts.wings) {

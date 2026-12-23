@@ -171,6 +171,7 @@ export class Game {
   private fpsFrames = 0;
   private fpsTime = 0;
   fps = 0;
+  private farSlow = 0;
   private lowFpsTime = 0;
   settings: Settings = loadSettings();
   avatar: CharacterParts;
@@ -3374,6 +3375,8 @@ export class Game {
       this.fpsTime = 0;
       this.hud.setFps(this.fps);
       if (this.fps < 26) this.lowFpsTime++; else this.lowFpsTime = 0;
+      // 遠くまで見えて重いときは、まず 見える距離を 4 にもどす（78 章）
+      if (this.fps < B.graphics.auto.slowFps && QUALITY.renderDistance > 4) { if (++this.farSlow >= B.graphics.auto.slowSeconds) { QUALITY.renderDistance = 4; this.renderer.refreshFog(); this.hud.toast(t('gfx.nearer'), 2600); this.farSlow = 0; } } else this.farSlow = 0;
       if (this.lowFpsTime >= 2 && this.renderer.pixelRatio > 0.6) {
         this.renderer.setPixelRatio(Math.max(0.6, this.renderer.pixelRatio - 0.2));
         this.effects.quality = Math.max(0.3, this.effects.quality - 0.2);

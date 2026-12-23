@@ -254,11 +254,12 @@ function paint(name: string, p: Painter, r: Rand) {
       const a = tileNoise(r, 3), b = tileNoise(r, 2);
       p.fill((x, y) => {
         const v = a(x, y) * 0.6 + b(x, y) * 0.4;
-        if (v < 0.3 && r() < 0.75) return [0, 0, 0, 0];
+        if (v < 0.36 && r() < 0.82) return [0, 0, 0, 0]; // すき間を 本家なみに 多く（78 章）
+        const nearHole = a(x, y + 1) * 0.6 + b(x, y + 1) * 0.4 < 0.36 ? -0.12 : 0; // すき間の上は 影で こく
         // 葉のかたまりを丸くふくらんで見せる（45 の 2章）：まん中が明るく、まわりが暗い
         const lit = a(x - 1, y - 1) < a(x, y) ? 0.1 : -0.05;
         const puff = 0.12 - (Math.hypot(x - 7.5, y - 7.5) / 10.6) * 0.24;
-        return pal(['#2f6b23', '#37792b', '#3f8a30', '#4a9737', '#57a840'], Math.max(0, Math.min(0.99, v * 0.7 + 0.15 + lit + puff + (r() - 0.5) * 0.06)));
+        return pal(['#285f1e', '#2f6b23', '#37792b', '#3f8a30', '#4a9737', '#57a840', '#66b84a'], Math.max(0, Math.min(0.99, v * 0.7 + 0.15 + lit + puff + nearHole + (r() - 0.5) * 0.08)));
       });
       break;
     }

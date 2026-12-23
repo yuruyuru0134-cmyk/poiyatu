@@ -16,6 +16,8 @@ export interface MeshData {
   light: Float32Array;
   /** 水の見た目の流れ（x, 下向き, z）。水のメッシュだけ（42 の 3章） */
   flow?: Float32Array;
+  /** 風でゆれる強さ（0〜1）。草花の上の頂点と葉っぱ（78 章） */
+  sway: Float32Array;
   indices: Uint32Array;
 }
 
@@ -92,12 +94,15 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         const buf = isWater ? out.water : def.light > 0 ? out.glow : out.opaque;
         if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
         // となりとつながる形（59 章）
+        // 草花・作物（78 章）：本家と同じく ななめに交わる2まいの板。上のはしが 風でゆれる
+        if (def.plant || def.crop !== undefined || def.key === 'sugar_cane' || def.key.startsWith('nether_wart')) { crossPlant(buf, id, x, y, z, cx, cz, L.at(x, y, z), def.key === 'sugar_cane' ? 0.25 : 1); continue; }
         if (def.connect) { for (const bx of visualBoxes(at, x, y, z, id)) shapedOne(buf, bx.map((v) => v / 16), id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
         // 水面の高さ（15 の 2章）。上も水なら上までつなげる
         const lv = def.lava;
         // 溶岩の面の高さ（51 の 7章）：上も溶岩ならつなげる。源 0.9、流れは段階ごとに低く
         const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : lv ? (block(at(x, y + 1, z))?.lava ? 1 : lv.falling || lv.level === 0 ? 0.9 : (4 - lv.level) / 4.5) : 1;
         const flow = isWater ? waterFlow(world, at, id, x, y, z, cx * CHUNK + x, cz * CHUNK + z) : null;
+        const leafSway = def.key.endsWith('leaves') ? 0.35 : 0; // 葉っぱは 少しだけ ゆれる
         for (let fi = 0; fi < 6; fi++) {
           const f = FACES[fi];
           const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
@@ -120,6 +125,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
             const c = f.c[k];
             const vx = x + c[0], vy = y + c[1], vz = z + c[2];
             buf.pos.push(cx * CHUNK + vx, (isWater || lv) && c[1] === 1 ? y + top : vy, cz * CHUNK + vz);
+            buf.sw.push(leafSway);
             const uv = UVCORNER[k];
             buf.uv.push(uv[0] ? u1 : u0, uv[1] ? v1 : v0);
             // 角の影：その角に接する3つのマスを調べる
@@ -229,6 +235,7 @@ function shapedOne(buf: ReturnType<typeof newBuf>, b: number[], id: number, x: n
       const c = f.c[k];
       const p = [0, 1, 2].map((i) => (c[i] ? b[i + 3] : b[i]));
       buf.pos.push(cx * CHUNK + x + p[0], y + p[1], cz * CHUNK + z + p[2]);
+      buf.sw.push(0);
       // 横の面：u は横、v は高さ。上下の面：u は x、v は z
       const fu = f.n[1] !== 0 ? p[0] : f.n[0] !== 0 ? p[2] : p[0];
       const fv = f.n[1] !== 0 ? p[2] : p[1];
@@ -240,8 +247,21 @@ function shapedOne(buf: ReturnType<typeof newBuf>, b: number[], id: number, x: n
   }
 }
 
+/** 草花：ななめの板2まい（表と裏）。sway は 上のはしの ゆれの強さ */
+function crossPlant(buf: ReturnType<typeof newBuf>, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number], sway: number) {
+  const [u0, v0, u1, v1] = tileUV(faceTiles[id][0]);
+  const X = cx * CHUNK + x, Z = cz * CHUNK + z, a = 0.15, b = 0.85;
+  for (const [x0, z0, x1, z1] of [[a, a, b, b], [a, b, b, a]]) for (const back of [false, true]) {
+    const base = buf.pos.length / 3;
+    for (const [px, py, pz, u, v] of [[x0, 0, z0, u0, v0], [x1, 0, z1, u1, v0], [x1, 1, z1, u1, v1], [x0, 1, z0, u0, v1]]) {
+      buf.pos.push(X + px, y + py, Z + pz); buf.uv.push(u, v); buf.col.push(0.92, 0.92, 0.92); buf.lt.push(light[0] / 15, light[1] / 15); buf.sw.push(py * sway);
+    }
+    if (back) buf.idx.push(base, base + 2, base + 1, base, base + 3, base + 2); else buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+}
+
 function newBuf() {
-  return { pos: [] as number[], uv: [] as number[], col: [] as number[], lt: [] as number[], idx: [] as number[], fl: [] as number[] };
+  return { pos: [] as number[], uv: [] as number[], col: [] as number[], lt: [] as number[], idx: [] as number[], fl: [] as number[], sw: [] as number[] };
 }
 function finish(b: ReturnType<typeof newBuf>): MeshData {
   return {
@@ -249,6 +269,7 @@ function finish(b: ReturnType<typeof newBuf>): MeshData {
     uvs: new Float32Array(b.uv),
     colors: new Float32Array(b.col),
     light: new Float32Array(b.lt),
+    sway: new Float32Array(b.sw),
     indices: new Uint32Array(b.idx),
     ...(b.fl.length ? { flow: new Float32Array(b.fl) } : {}),
   };
