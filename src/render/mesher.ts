@@ -190,7 +190,9 @@ const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: 
   sign_n: [[7, 0, 7, 9, 8, 9], [0, 8, 7, 16, 16, 9]], sign_s: [[7, 0, 7, 9, 8, 9], [0, 8, 7, 16, 16, 9]],
   sign_e: [[7, 0, 7, 9, 8, 9], [7, 8, 0, 9, 16, 16]], sign_w: [[7, 0, 7, 9, 8, 9], [7, 8, 0, 9, 16, 16]],
   // サボテン（62 章）：少し細い
-  cactus: [1, 0, 1, 15, 16, 15] } as const;
+  cactus: [1, 0, 1, 15, 16, 15],
+  // スイレンの葉（63 章）：水面にうすい板
+  lily: [0, 0, 0, 16, 0.5, 16] } as const;
 
 /** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
 function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof SHAPES }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {

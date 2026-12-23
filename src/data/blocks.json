@@ -4754,5 +4754,38 @@
       ]
     ],
     "thorny": 1
+  },
+  {
+    "id": 184,
+    "key": "lily_pad",
+    "name": "スイレンの葉",
+    "textures": {
+      "all": "lily_pad"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "lily_pad",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "lily",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        1.5,
+        16
+      ]
+    ]
   }
 ]

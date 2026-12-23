@@ -28,7 +28,7 @@ export const TILE_NAMES = [
   'wata_red', 'wata_orange', 'wata_yellow', 'wata_green', 'wata_blue', 'wata_purple', 'wata_black',
   'terracotta', 'terracotta_white', 'terracotta_red', 'terracotta_orange', 'terracotta_yellow', 'terracotta_green', 'terracotta_blue', 'terracotta_purple', 'terracotta_black',
   'birch_log_side', 'birch_log_top', 'birch_planks', 'birch_leaves', 'spruce_log_side', 'spruce_log_top', 'spruce_planks', 'spruce_leaves',
-  'snow', 'snowy_grass_side', 'ice', 'cactus_side', 'cactus_top',
+  'snow', 'snowy_grass_side', 'ice', 'cactus_side', 'cactus_top', 'lily_pad',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -424,6 +424,8 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'ice': p.fill((x, y) => vary(hex(((x + y * 2) % 11 === 0) ? '#e8f6ff' : (x * 3 - y) % 13 === 0 ? '#8ab8e0' : '#a8d0f0'), r, 0.03)); break;
     case 'cactus_side': p.fill((x, y) => (x === 0 || x === 15 ? null : ((x % 4 === 1) && (y % 4 === 2)) ? hex('#e8e8c0') : vary(hex(x % 4 === 0 ? '#2e6a24' : '#3e8a30'), r, 0.04))); break;
     case 'cactus_top': p.fill((x, y) => (x === 0 || x === 15 || y === 0 || y === 15 ? null : vary(hex(Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 5 ? '#2e6a24' : '#4e9a3a'), r, 0.04))); break;
+    // スイレンの葉（63 章）：丸い葉に切れこみ
+    case 'lily_pad': p.fill((x, y) => { const dx = x - 7.5, dy = y - 7.5; if (dx * dx + dy * dy > 52) return null; if (dx > 0 && Math.abs(dy) < Math.max(0.6, dx * 0.35)) return null; return vary(hex((Math.abs(Math.atan2(dy, dx) * 3) % 1) < 0.15 ? '#3e7a2a' : '#4e9a34'), r, 0.04); }); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));
@@ -471,7 +473,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // 細かい絵（28 の 2章、42 の 1章）：16×16 の絵を「Scale2x」で 2倍ずつ広げる（k＝2 なら 32、4 なら 64）。
 // Scale2x はドットの形を見て、ななめのふちをなめらかにする広げ方（ぼかさないのでドットの感じは残る）。
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
-const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+const NO_BEVEL = new Set<string>(['ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
 const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name.endsWith('leaves');
 

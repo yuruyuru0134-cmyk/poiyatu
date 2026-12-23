@@ -362,6 +362,9 @@ for (const [c, h] of [['white', '#f4f4f0'], ['red', '#b83228'], ['orange', '#e87
   };
 }
 
+// 雪玉（63 章）
+ICONS.snowball = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d < 6 && x < 8 && y < 8 ? '#ffffff' : (x + y) % 5 === 0 ? '#d0dcea' : '#eef4fb'); } };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

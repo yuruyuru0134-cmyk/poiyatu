@@ -5,7 +5,7 @@ import { B } from '../core/balance';
 import type { World } from '../world/world';
 import type { Mob, Mobs } from './mobs';
 
-export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number }
+export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident' | 'snowball'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number }
 
 export class Arrows {
   list: Arrow[] = [];
@@ -14,6 +14,7 @@ export class Arrows {
   private feather = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 });
   private boneMat = new THREE.MeshLambertMaterial({ color: 0xeee6d2 });
   private prong = new THREE.MeshLambertMaterial({ color: 0x4fb8a8 });
+  private snowMat = new THREE.MeshLambertMaterial({ color: 0xf4f8ff });
 
   /** 忠誠のトライデントがもどる先（プレイヤーの胸。毎ティック ゲーム側で合わせる） */
   home = { x: 0, y: 0, z: 0 };
@@ -62,6 +63,14 @@ export class Arrows {
     this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'trident', damage, gravity: B.arrow.gravity, extra, ...opt });
   }
 
+  /** 雪玉を投げる（63 章）。当たるか ぶつかると くだける */
+  throwSnowball(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number) {
+    const m = new THREE.Group();
+    m.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), this.snowMat));
+    this.scene.add(m);
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: m, kind: 'snowball', damage: 0, gravity: B.arrow.gravity });
+  }
+
   private remove(a: Arrow) {
     this.scene.remove(a.mesh);
     a.mesh.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
@@ -102,6 +111,7 @@ export class Arrows {
         // 骨は刺さらずに落ちて、拾える物になる
         // 拾える矢（54 章）とトライデントも、刺さった所で拾える物になる
         if (a.kind === 'trident' && a.loyal) { this.startReturn(a); continue; }
+        if (a.kind === 'snowball') { land(a); this.remove(a); continue; } // 雪玉は ぶつかると くだける
         if (a.kind === 'bone' || a.kind === 'trident' || a.pickup) { land({ ...a, x: a.x - dx * 0.3, y: a.y - dy * 0.3 + 0.2, z: a.z - dz * 0.3 }); this.remove(a); continue; }
         a.stuck = 1;
       } else { a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; }

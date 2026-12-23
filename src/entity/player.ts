@@ -1,6 +1,6 @@
 // プレイヤーの体と動き（当たり判定は 幅0.6×高さ1.8 の箱）
 import { B } from '../core/balance';
-import { isClimbable, isLiquid } from '../core/registry';
+import { block, isClimbable, isLiquid } from '../core/registry';
 import { collisionBoxesAt } from '../world/connect';
 import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
@@ -103,7 +103,9 @@ export class Player {
     if (len > 1) { mx /= len; mz /= len; }
     const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul;
     // 地上はすぐ止まる、空中は少し流れる
-    const k = this.onGround || this.inWater ? 1 : 0.15;
+    // 氷の上は すべる（本家と同じ。63 章）：止まるのも曲がるのも ゆっくり
+    const onIce = this.onGround && !!block(world.get(Math.floor(this.x), Math.floor(this.y - 0.05), Math.floor(this.z)))?.ice;
+    const k = onIce ? B.ice.grip : this.onGround || this.inWater ? 1 : 0.15;
     const cs = B.water.currentSpeed;
     const cx = this.current ? this.current[0] * cs : 0, cz = this.current ? this.current[2] * cs : 0;
     this.vx += (mx * s + cx - this.vx) * Math.min(1, k * dt * 20);

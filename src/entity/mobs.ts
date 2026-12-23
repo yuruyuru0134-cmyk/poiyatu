@@ -12,7 +12,7 @@ const SNOWY_GRASS_ID = blockId('snowy_grass');
 
 /** 地形に合う動物を重みで1つ選ぶ。モコブタ・コケドリは草原と森の草の上 */
 /** 新しい地形（62 章）は、動物の決まりでは近い地形として扱う：シラカバの森→森、トウヒの森・雪原→山、砂漠→浜 */
-export const animalBiome = (b: string) => (b === 'birch_forest' ? 'forest' : b === 'taiga' || b === 'snowy' ? 'mountain' : b === 'desert' ? 'beach' : b);
+export const animalBiome = (b: string) => (b === 'birch_forest' || b === 'swamp' ? 'forest' : b === 'taiga' || b === 'snowy' ? 'mountain' : b === 'desert' ? 'beach' : b);
 
 function pickAnimal(biome: string, onGrass: boolean, rand: () => number): string | null {
   biome = animalBiome(biome);

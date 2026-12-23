@@ -22,6 +22,7 @@ const ID = {
   ice: blockId('ice'),
   cactus: blockId('cactus'),
   sandstone: blockId('sandstone'),
+  lily: blockId('lily_pad'),
   tallGrass: blockId('tall_grass'),
   copper: blockId('copper_ore'),
   gold: blockId('gold_ore'),
@@ -48,7 +49,7 @@ const ID = {
   hihiirokane: blockId('hihiirokane_ore'),
 };
 
-export type Biome = 'plains' | 'forest' | 'beach' | 'ocean' | 'mountain' | 'birch_forest' | 'taiga' | 'snowy' | 'desert';
+export type Biome = 'plains' | 'forest' | 'beach' | 'ocean' | 'mountain' | 'birch_forest' | 'taiga' | 'snowy' | 'desert' | 'swamp';
 
 /** 小数を決まった桁で丸めて、端末による計算の差を消す（09 の 1章） */
 function q(v: number): number {
@@ -130,6 +131,8 @@ export class TerrainGenerator {
     if (temp < -0.45) return 'snowy';
     if (temp < -0.2) return 'taiga';
     if (temp > 0.4 && wet < 0) return 'desert';
+    // 沼（63 章）：とても しめっていて、海に近い低い土地
+    if (wet > B.swamp.wet && h <= SEA + B.swamp.maxAboveSea) return 'swamp';
     if (wet > 0.1) return temp > 0.2 ? 'birch_forest' : 'forest';
     return 'plains';
   }
@@ -186,6 +189,12 @@ export class TerrainGenerator {
             else id = ID.grass;
           } else if (y <= SEA) id = y === SEA && biome === 'snowy' ? ID.ice : ID.water; // 雪原の水面は こおる
           c.set(lx, y, lz, id);
+        }
+        // 沼の水たまり（63 章）：底は粘土、水面は海と同じ高さ、ところどころスイレンの葉（本家の沼と同じ考え）
+        if (biome === 'swamp' && q(this.cave(wx / 14 + 300, 7, wz / 14)) > B.swamp.pondNoise) {
+          for (let y = SEA - 1; y <= h; y++) c.set(lx, y, lz, y === SEA - 1 ? ID.clay : y === SEA ? ID.water : AIR);
+          if (((wx * 31 + wz * 17) >>> 0) % 100 < B.swamp.lilyChance * 100) c.set(lx, SEA + 1, lz, ID.lily);
+          heights[lz * CHUNK + lx] = SEA - 1;
         }
       }
     }
@@ -286,7 +295,7 @@ export class TerrainGenerator {
       const lz = randInt(tr, 2, CHUNK - 3);
       const roll = tr();
       const biome = biomes[lz * CHUNK + lx];
-      const chance = biome === 'forest' || biome === 'birch_forest' ? 0.55 : biome === 'taiga' ? 0.5 : biome === 'plains' ? 0.06 : biome === 'mountain' ? 0.08 : biome === 'snowy' ? 0.05 : biome === 'desert' ? 0.12 : 0;
+      const chance = biome === 'swamp' ? 0.2 : biome === 'forest' || biome === 'birch_forest' ? 0.55 : biome === 'taiga' ? 0.5 : biome === 'plains' ? 0.06 : biome === 'mountain' ? 0.08 : biome === 'snowy' ? 0.05 : biome === 'desert' ? 0.12 : 0;
       if (roll < chance) {
         const h = heights[lz * CHUNK + lx];
         const ground = c.get(lx, h, lz);

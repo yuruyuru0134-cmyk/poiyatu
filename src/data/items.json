@@ -1779,6 +1779,9 @@
   {
     "key": "snowball",
     "name": "雪玉",
-    "maxStack": 16
+    "maxStack": 16,
+    "weapon": {
+      "thrown": 0
+    }
   }
 ]

@@ -450,6 +450,12 @@ export class Game {
     this.world.set(px, py, pz, blockId(key + dir)); this.sfx.place(); this.useOne();
   }
 
+  private placeLily(sx: number, sy: number) {
+    const f = this.pickFluid(sx, sy);
+    if (!f || f.id !== SOURCE_WATER || this.world.get(f.x, f.y + 1, f.z) !== AIR) { this.hud.toast(t('lily.water'), 1400); return; }
+    this.world.set(f.x, f.y + 1, f.z, blockId('lily_pad')); this.sfx.place(); this.useOne();
+  }
+
   /** 看板を置く（61 章）：文字がプレイヤーの方を向く。置いたら文字を書く画面を出す */
   private placeSign(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }) {
     const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
@@ -858,6 +864,8 @@ export class Game {
     if (def?.key === 'wooden_door') { this.placeDoor(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz); return; }
     // はしごを置く（39 の 2章）：かべにはりつける
     if (def?.key === 'ladder') { this.placeLadder(hit); return; }
+    // スイレンの葉（63 章）：水の上にだけ置ける（本家と同じ）
+    if (def?.placeBlock === 'lily_pad') return void this.placeLily(sx, sy);
     // 柵の門・トラップドア（59 章）：プレイヤーの向きで置く向きが決まる
     if (def?.placeBlock === 'fence_gate' || def?.placeBlock === 'trapdoor') {
       const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
@@ -1561,6 +1569,18 @@ export class Game {
     }
     const w = key ? item(key)?.weapon : undefined;
     if (key === 'trident' && w?.thrown) return this.throwTrident(sx, sy, w);
+    if (key === 'snowball') {
+      // 雪玉を投げる（63 章）：1つ使う
+      if (this.bowCooldown > 0) return true;
+      this.bowCooldown = B.snowball.cooldownTicks;
+      const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+      this.raycaster.setFromCamera(ndc, this.renderer.camera);
+      const d = this.raycaster.ray.direction, p = this.player;
+      this.arrows.throwSnowball(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, B.snowball.speed);
+      if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
+      this.swing = 0.01;
+      return true;
+    }
     if (!w?.arrow) return false;
     if (this.guardTicks > 0) return true; // 盾を構えている間は撃てない（本家と同じ）
     if (this.bowCooldown > 0) return true;
@@ -1941,6 +1961,12 @@ export class Game {
     this.arrows.tick(this.world, this.mobs, (m, a) => {
       // 投げたトライデントは、当たった敵の足もとに落ちる（拾えばもどる。54 章）
       if (a.kind === 'trident' && !a.loyal) this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });
+      if (a.kind === 'snowball') { // ダメージ 0、ふっ飛ばすだけ（本家と同じ。63 章）
+        const l = Math.hypot(a.vx, a.vz) || 1;
+        m.vx += (a.vx / l) * B.snowball.knock; m.vz += (a.vz / l) * B.snowball.knock;
+        this.effects.blockBreak(blockId('snow_block'), m.x - 0.5, m.y + 0.8, m.z - 0.5);
+        return;
+      }
       if (m.invuln > 0) return;
       let strike = false;
       // 串刺し：水の生き物に +2.5×段階、召雷：雨の中、空の下の敵に雷（55 の 2章）
@@ -1956,6 +1982,7 @@ export class Game {
       if (a.kind === 'bone' && Math.random() < B.bone.recoverOnHit) this.entities.dropItem('bone', 1, m.x, m.y + 1, m.z, 0.3);
     }, (a) => {
       // 外れた骨は地面に落ちて、拾える物になる
+      if (a.kind === 'snowball') { this.effects.blockBreak(blockId('snow_block'), a.x - 0.5, a.y - 0.5, a.z - 0.5); return; }
       if (a.kind === 'bone') this.entities.dropItem('bone', 1, a.x, a.y, a.z, 0.2);
       else if (a.kind === 'trident') this.entities.dropItem('trident', 1, a.x, a.y, a.z, 0.1, { extra: a.extra });
       else if (a.pickup) this.entities.dropItem('arrow', 1, a.x, a.y, a.z, 0.1);
