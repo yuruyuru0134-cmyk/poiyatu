@@ -32,7 +32,13 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w';
+  /** ぶつかる箱（1/16 マス単位の [x0,y0,z0,x1,y1,z1] の並び）。無ければ 1マスまるごと（58 章） */
+  boxes?: number[][];
+  /** 向き・上下ちがいの仲間（持ち物にはならない。こわすと元の物が出る。58 章） */
+  variantOf?: string;
+  /** ハーフ・階段の元のブロック（ハーフ2枚で元のブロックになる。58 章） */
+  half?: string;
   /** はしご：上り下りできる（39 の 3章） */
   climb?: boolean;
   /** ドア（23 の 2章）。open＝開いている、toggle＝タップで変わる先 */
@@ -80,7 +86,7 @@ const items = new Map<string, ItemDef>();
 for (const i of itemsJson as ItemDef[]) items.set(i.key, i);
 // ブロックはすべて、同じ key の「置くためのアイテム」を自動で持つ（08 データ仕様書 2章）
 for (const b of blocks) {
-  if (b.liquid || b.lava) continue; // 水・溶岩は持ち物にならない
+  if (b.liquid || b.lava || b.variantOf) continue; // 水・溶岩・向きちがいの仲間は持ち物にならない
   if (!items.has(b.key)) items.set(b.key, { key: b.key, name: b.name, maxStack: 64, placeBlock: b.key });
 }
 
@@ -140,3 +146,11 @@ export function isPlant(id: number): boolean {
   const b = byId[id];
   return !!b && (!!b.plant || b.crop !== undefined);
 }
+
+/** ぶつかる箱（マス内 0〜1）。boxes が無い固いブロックは 1マスまるごと（58 章） */
+export function collisionBoxes(id: number): number[][] | null {
+  const b = byId[id];
+  if (!b || !b.solid) return null;
+  return b.boxes ? b.boxes.map((v) => v.map((n) => n / 16)) : FULL_BOX;
+}
+const FULL_BOX = [[0, 0, 0, 1, 1, 1]];

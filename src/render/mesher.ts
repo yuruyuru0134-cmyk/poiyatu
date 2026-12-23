@@ -178,11 +178,19 @@ function waterFlow(world: World, at: (x: number, y: number, z: number) => number
 // 箱でない形の大きさ（16分の1マス単位）：[x0,y0,z0,x1,y1,z1]
 const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: [0, 0, 0, 16, 16, 3], door_z: [0, 0, 0, 3, 16, 16],
   // はしご（39 の 2章）：はりつくかべの側に うすい板。n＝北（-z）のかべ、s＝南、e＝東（+x）、w＝西
-  ladder_n: [0, 0, 0, 16, 16, 1.5], ladder_s: [0, 0, 14.5, 16, 16, 16], ladder_e: [14.5, 0, 0, 16, 16, 16], ladder_w: [0, 0, 0, 1.5, 16, 16] } as const;
+  ladder_n: [0, 0, 0, 16, 16, 1.5], ladder_s: [0, 0, 14.5, 16, 16, 16], ladder_e: [14.5, 0, 0, 16, 16, 16], ladder_w: [0, 0, 0, 1.5, 16, 16],
+  // ハーフブロックと階段（58 章）。階段は「高い側」が向きの方（n＝北 -z）
+  slab_bottom: [0, 0, 0, 16, 8, 16], slab_top: [0, 8, 0, 16, 16, 16],
+  stairs_n: [[0, 0, 0, 16, 8, 16], [0, 8, 0, 16, 16, 8]], stairs_s: [[0, 0, 0, 16, 8, 16], [0, 8, 8, 16, 16, 16]],
+  stairs_e: [[0, 0, 0, 16, 8, 16], [8, 8, 0, 16, 16, 16]], stairs_w: [[0, 0, 0, 16, 8, 16], [0, 8, 0, 8, 16, 16]] } as const;
 
 /** たいまつ・ベッドのような小さな箱を描く（22 の 2章）。タイルは箱の大きさに合わせて切り取る */
 function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof SHAPES }, id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
-  const b = SHAPES[def.shape!].map((v) => v / 16);
+  const sh = SHAPES[def.shape!] as readonly (number | readonly number[])[];
+  const list = (typeof sh[0] === 'number' ? [sh] : sh) as readonly (readonly number[])[];
+  for (const bx of list) shapedOne(buf, bx.map((v) => v / 16), id, x, y, z, cx, cz, light);
+}
+function shapedOne(buf: ReturnType<typeof newBuf>, b: number[], id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
   for (const f of FACES) {
     const [u0, v0, u1, v1] = tileUV(faceTiles[id][f.tile]);
     const base = buf.pos.length / 3;

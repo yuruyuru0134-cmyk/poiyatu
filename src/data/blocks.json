@@ -2031,5 +2031,1457 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 0.8
+  },
+  {
+    "id": 95,
+    "key": "planks_slab",
+    "name": "木のハーフブロック",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "slab_bottom",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ]
+    ],
+    "half": "planks"
+  },
+  {
+    "id": 96,
+    "key": "planks_slab_top",
+    "name": "木のハーフブロック（上）",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "slab_top",
+    "boxes": [
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "planks",
+    "variantOf": "planks_slab"
+  },
+  {
+    "id": 97,
+    "key": "planks_stairs",
+    "name": "木の階段",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "stairs_n",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        8
+      ]
+    ],
+    "half": "planks"
+  },
+  {
+    "id": 98,
+    "key": "planks_stairs_s",
+    "name": "木の階段",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "stairs_s",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        8,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "planks",
+    "variantOf": "planks_stairs"
+  },
+  {
+    "id": 99,
+    "key": "planks_stairs_e",
+    "name": "木の階段",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "stairs_e",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        8,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "planks",
+    "variantOf": "planks_stairs"
+  },
+  {
+    "id": 100,
+    "key": "planks_stairs_w",
+    "name": "木の階段",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "planks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "stairs_w",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        8,
+        16,
+        16
+      ]
+    ],
+    "half": "planks",
+    "variantOf": "planks_stairs"
+  },
+  {
+    "id": 101,
+    "key": "cobblestone_slab",
+    "name": "丸石のハーフブロック",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_bottom",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ]
+    ],
+    "half": "cobblestone"
+  },
+  {
+    "id": 102,
+    "key": "cobblestone_slab_top",
+    "name": "丸石のハーフブロック（上）",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_top",
+    "boxes": [
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "cobblestone",
+    "variantOf": "cobblestone_slab"
+  },
+  {
+    "id": 103,
+    "key": "cobblestone_stairs",
+    "name": "丸石の階段",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_n",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        8
+      ]
+    ],
+    "half": "cobblestone"
+  },
+  {
+    "id": 104,
+    "key": "cobblestone_stairs_s",
+    "name": "丸石の階段",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_s",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        8,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "cobblestone",
+    "variantOf": "cobblestone_stairs"
+  },
+  {
+    "id": 105,
+    "key": "cobblestone_stairs_e",
+    "name": "丸石の階段",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_e",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        8,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "cobblestone",
+    "variantOf": "cobblestone_stairs"
+  },
+  {
+    "id": 106,
+    "key": "cobblestone_stairs_w",
+    "name": "丸石の階段",
+    "textures": {
+      "all": "cobblestone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cobblestone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_w",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        8,
+        16,
+        16
+      ]
+    ],
+    "half": "cobblestone",
+    "variantOf": "cobblestone_stairs"
+  },
+  {
+    "id": 107,
+    "key": "stone_slab",
+    "name": "石のハーフブロック",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_bottom",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ]
+    ],
+    "half": "stone"
+  },
+  {
+    "id": 108,
+    "key": "stone_slab_top",
+    "name": "石のハーフブロック（上）",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_top",
+    "boxes": [
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "stone",
+    "variantOf": "stone_slab"
+  },
+  {
+    "id": 109,
+    "key": "stone_stairs",
+    "name": "石の階段",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_n",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        8
+      ]
+    ],
+    "half": "stone"
+  },
+  {
+    "id": 110,
+    "key": "stone_stairs_s",
+    "name": "石の階段",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_s",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        8,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "stone",
+    "variantOf": "stone_stairs"
+  },
+  {
+    "id": 111,
+    "key": "stone_stairs_e",
+    "name": "石の階段",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_e",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        8,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "stone",
+    "variantOf": "stone_stairs"
+  },
+  {
+    "id": 112,
+    "key": "stone_stairs_w",
+    "name": "石の階段",
+    "textures": {
+      "all": "stone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_w",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        8,
+        16,
+        16
+      ]
+    ],
+    "half": "stone",
+    "variantOf": "stone_stairs"
+  },
+  {
+    "id": 113,
+    "key": "stone_bricks_slab",
+    "name": "石レンガのハーフブロック",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_bottom",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ]
+    ],
+    "half": "stone_bricks"
+  },
+  {
+    "id": 114,
+    "key": "stone_bricks_slab_top",
+    "name": "石レンガのハーフブロック（上）",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_top",
+    "boxes": [
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "stone_bricks",
+    "variantOf": "stone_bricks_slab"
+  },
+  {
+    "id": 115,
+    "key": "stone_bricks_stairs",
+    "name": "石レンガの階段",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_n",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        8
+      ]
+    ],
+    "half": "stone_bricks"
+  },
+  {
+    "id": 116,
+    "key": "stone_bricks_stairs_s",
+    "name": "石レンガの階段",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_s",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        8,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "stone_bricks",
+    "variantOf": "stone_bricks_stairs"
+  },
+  {
+    "id": 117,
+    "key": "stone_bricks_stairs_e",
+    "name": "石レンガの階段",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_e",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        8,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "stone_bricks",
+    "variantOf": "stone_bricks_stairs"
+  },
+  {
+    "id": 118,
+    "key": "stone_bricks_stairs_w",
+    "name": "石レンガの階段",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_w",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        8,
+        16,
+        16
+      ]
+    ],
+    "half": "stone_bricks",
+    "variantOf": "stone_bricks_stairs"
+  },
+  {
+    "id": 119,
+    "key": "bricks_slab",
+    "name": "レンガのハーフブロック",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_bottom",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ]
+    ],
+    "half": "bricks"
+  },
+  {
+    "id": 120,
+    "key": "bricks_slab_top",
+    "name": "レンガのハーフブロック（上）",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "slab_top",
+    "boxes": [
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "bricks",
+    "variantOf": "bricks_slab"
+  },
+  {
+    "id": 121,
+    "key": "bricks_stairs",
+    "name": "レンガの階段",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_n",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        8
+      ]
+    ],
+    "half": "bricks"
+  },
+  {
+    "id": 122,
+    "key": "bricks_stairs_s",
+    "name": "レンガの階段",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_s",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        8,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "bricks",
+    "variantOf": "bricks_stairs"
+  },
+  {
+    "id": 123,
+    "key": "bricks_stairs_e",
+    "name": "レンガの階段",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_e",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        8,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "bricks",
+    "variantOf": "bricks_stairs"
+  },
+  {
+    "id": 124,
+    "key": "bricks_stairs_w",
+    "name": "レンガの階段",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stairs_w",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        8,
+        16,
+        16
+      ]
+    ],
+    "half": "bricks",
+    "variantOf": "bricks_stairs"
+  },
+  {
+    "id": 125,
+    "key": "sandstone_slab",
+    "name": "砂岩のハーフブロック",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8,
+    "shape": "slab_bottom",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ]
+    ],
+    "half": "sandstone"
+  },
+  {
+    "id": 126,
+    "key": "sandstone_slab_top",
+    "name": "砂岩のハーフブロック（上）",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone_slab",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8,
+    "shape": "slab_top",
+    "boxes": [
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "sandstone",
+    "variantOf": "sandstone_slab"
+  },
+  {
+    "id": 127,
+    "key": "sandstone_stairs",
+    "name": "砂岩の階段",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8,
+    "shape": "stairs_n",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        16,
+        16,
+        8
+      ]
+    ],
+    "half": "sandstone"
+  },
+  {
+    "id": 128,
+    "key": "sandstone_stairs_s",
+    "name": "砂岩の階段",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8,
+    "shape": "stairs_s",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        8,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "sandstone",
+    "variantOf": "sandstone_stairs"
+  },
+  {
+    "id": 129,
+    "key": "sandstone_stairs_e",
+    "name": "砂岩の階段",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8,
+    "shape": "stairs_e",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        8,
+        8,
+        0,
+        16,
+        16,
+        16
+      ]
+    ],
+    "half": "sandstone",
+    "variantOf": "sandstone_stairs"
+  },
+  {
+    "id": 130,
+    "key": "sandstone_stairs_w",
+    "name": "砂岩の階段",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone_stairs",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8,
+    "shape": "stairs_w",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        8,
+        16
+      ],
+      [
+        0,
+        8,
+        0,
+        8,
+        16,
+        16
+      ]
+    ],
+    "half": "sandstone",
+    "variantOf": "sandstone_stairs"
   }
 ]

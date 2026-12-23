@@ -2356,5 +2356,185 @@
       "count": 1
     },
     "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM"
+    ],
+    "keys": {
+      "M": "planks"
+    },
+    "result": {
+      "item": "planks_slab",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M  ",
+      "MM ",
+      "MMM"
+    ],
+    "keys": {
+      "M": "planks"
+    },
+    "result": {
+      "item": "planks_stairs",
+      "count": 4
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM"
+    ],
+    "keys": {
+      "M": "cobblestone"
+    },
+    "result": {
+      "item": "cobblestone_slab",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M  ",
+      "MM ",
+      "MMM"
+    ],
+    "keys": {
+      "M": "cobblestone"
+    },
+    "result": {
+      "item": "cobblestone_stairs",
+      "count": 4
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM"
+    ],
+    "keys": {
+      "M": "stone"
+    },
+    "result": {
+      "item": "stone_slab",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M  ",
+      "MM ",
+      "MMM"
+    ],
+    "keys": {
+      "M": "stone"
+    },
+    "result": {
+      "item": "stone_stairs",
+      "count": 4
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM"
+    ],
+    "keys": {
+      "M": "stone_bricks"
+    },
+    "result": {
+      "item": "stone_bricks_slab",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M  ",
+      "MM ",
+      "MMM"
+    ],
+    "keys": {
+      "M": "stone_bricks"
+    },
+    "result": {
+      "item": "stone_bricks_stairs",
+      "count": 4
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM"
+    ],
+    "keys": {
+      "M": "bricks"
+    },
+    "result": {
+      "item": "bricks_slab",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M  ",
+      "MM ",
+      "MMM"
+    ],
+    "keys": {
+      "M": "bricks"
+    },
+    "result": {
+      "item": "bricks_stairs",
+      "count": 4
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM"
+    ],
+    "keys": {
+      "M": "sandstone"
+    },
+    "result": {
+      "item": "sandstone_slab",
+      "count": 6
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M  ",
+      "MM ",
+      "MMM"
+    ],
+    "keys": {
+      "M": "sandstone"
+    },
+    "result": {
+      "item": "sandstone_stairs",
+      "count": 4
+    },
+    "level": 2
   }
 ]

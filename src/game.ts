@@ -405,6 +405,40 @@ export class Game {
     this.useOne();
   }
 
+  /** ハーフブロックと階段を置く（58 章。本家と同じ置き方）
+   *  ハーフ：ブロックの下の面か、横の面の上半分に置くと「上のハーフ」。同じハーフに重ねると元のブロックになる
+   *  階段：高い側が、プレイヤーの向いている方になる */
+  private placeShaped(key: string, hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number; id: number; dist: number }) {
+    const o = this.renderer.camera.position, d = this.raycaster.ray.direction;
+    const fy = o.y + d.y * hit.dist - hit.y; // 当たった所の高さ（0〜1）
+    const hitDef = block(hit.id);
+    if (key.endsWith('_slab')) {
+      const base = key.slice(0, -5);
+      // 重ねる：下のハーフの上の面、上のハーフの下の面
+      if (hitDef?.half === base && ((hitDef.shape === 'slab_bottom' && hit.ny === 1) || (hitDef.shape === 'slab_top' && hit.ny === -1))) {
+        this.world.set(hit.x, hit.y, hit.z, blockId(base)); this.sfx.place(); this.useOne(); return;
+      }
+      const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
+      const cur = this.world.get(px, py, pz);
+      const cd = block(cur);
+      // となりのマスにハーフがあれば、それと合わせて元のブロックに
+      if (cd?.half === base && (cd.shape === 'slab_bottom' || cd.shape === 'slab_top')) { this.world.set(px, py, pz, blockId(base)); this.sfx.place(); this.useOne(); return; }
+      if (cur !== AIR && !isLiquid(cur) && !isPlant(cur)) return;
+      const top = hit.ny === -1 || (hit.ny === 0 && fy > 0.5);
+      const id = blockId(top ? `${key}_top` : key);
+      if (this.player.overlapsBlock(px, py, pz)) return;
+      this.world.set(px, py, pz, id); this.sfx.place(); this.useOne();
+      return;
+    }
+    const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
+    const cur = this.world.get(px, py, pz);
+    if (cur !== AIR && !isLiquid(cur) && !isPlant(cur)) return;
+    if (this.player.overlapsBlock(px, py, pz)) return;
+    const fx = -Math.sin(this.player.yaw), fz = -Math.cos(this.player.yaw);
+    const dir = Math.abs(fz) >= Math.abs(fx) ? (fz < 0 ? '' : '_s') : (fx > 0 ? '_e' : '_w');
+    this.world.set(px, py, pz, blockId(key + dir)); this.sfx.place(); this.useOne();
+  }
+
   private placeDoor(x: number, y: number, z: number) {
     const free = (yy: number) => { const id = this.world.get(x, yy, z); return id === AIR || isLiquid(id) || isPlant(id); };
     if (!free(y) || !free(y + 1) || !isSolid(this.world.get(x, y - 1, z))) { this.hud.toast(t('door.space'), 1800); return; }
@@ -785,6 +819,8 @@ export class Game {
     if (def?.key === 'wooden_door') { this.placeDoor(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz); return; }
     // はしごを置く（39 の 2章）：かべにはりつける
     if (def?.key === 'ladder') { this.placeLadder(hit); return; }
+    // ハーフブロック・階段（58 章）
+    if (def?.placeBlock && (def.placeBlock.endsWith('_slab') || def.placeBlock.endsWith('_stairs'))) { this.placeShaped(def.placeBlock, hit); return; }
     // わらのベッド（22 の 4章）：復活地点にする。夜なら眠って朝にする
     if (hit.id === BED) { this.sleep(hit.x, hit.y, hit.z); return; }
     // 作業台：3×3 が要る物も作れる画面（19 の 2章）

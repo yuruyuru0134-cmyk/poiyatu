@@ -1,6 +1,6 @@
 // プレイヤーの体と動き（当たり判定は 幅0.6×高さ1.8 の箱）
 import { B } from '../core/balance';
-import { isClimbable, isLiquid, isSolid } from '../core/registry';
+import { collisionBoxes, isClimbable, isLiquid } from '../core/registry';
 import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
@@ -66,9 +66,16 @@ export class Player {
     const x0 = Math.floor(x - hw), x1 = Math.floor(x + hw - 1e-6);
     const y0 = Math.floor(y), y1 = Math.floor(y + P.height - 1e-6);
     const z0 = Math.floor(z - hw), z1 = Math.floor(z + hw - 1e-6);
-    for (let by = y0; by <= y1; by++)
+    // 1マスより低いブロック（ハーフ・階段）は、その箱だけでぶつかる（58 章）。足もとの1段下も調べる
+    for (let by = y0 - 1; by <= y1; by++)
       for (let bz = z0; bz <= z1; bz++)
-        for (let bx = x0; bx <= x1; bx++) if (isSolid(world.get(bx, by, bz))) return true;
+        for (let bx = x0; bx <= x1; bx++) {
+          const boxes = collisionBoxes(world.get(bx, by, bz));
+          if (!boxes) continue;
+          for (const b of boxes) {
+            if (x + hw > bx + b[0] + 1e-6 && x - hw < bx + b[3] - 1e-6 && y + P.height > by + b[1] + 1e-6 && y < by + b[4] - 1e-6 && z + hw > bz + b[2] + 1e-6 && z - hw < bz + b[5] - 1e-6) return true;
+          }
+        }
     return false;
   }
 
@@ -138,12 +145,25 @@ export class Player {
       if (this.dash.t <= 0) { this.dash = null; this.carry = 0.1; } // 飛び終わったら勢いをほぼ止める
     }
     else if (this.carry) { this.vx *= this.carry; this.vz *= this.carry; this.vy = Math.min(this.vy, 2); this.carry = 0; }
-    // 軸ごとに動かしてぶつかったら止める
+    // 軸ごとに動かしてぶつかったら止める。半マスまでの段差（ハーフ・階段）は、歩くだけで上がる（本家と同じ。58 章）
+    const step = (tx: number, tz: number): boolean => {
+      if (!this.onGround) return false;
+      const up = this.y + P.stepHeight;
+      if (this.collides(world, tx, up, tz) || this.collides(world, this.x, up, this.z)) return false;
+      // 上がった先の高さまで下ろす
+      let ny = up;
+      for (let k = 0; k < 8 && !this.collides(world, tx, ny - 0.0625, tz); k++) ny -= 0.0625;
+      if (ny <= this.y + 1e-6) return false;
+      this.y = ny;
+      return true;
+    };
     const nx = this.x + this.vx * dt;
     if (!this.collides(world, nx, this.y, this.z) && !(input.sneak && this.onGround && !this.groundBelow(world, nx, this.z))) this.x = nx;
+    else if (step(nx, this.z)) this.x = nx;
     else this.vx = 0;
     const nz = this.z + this.vz * dt;
     if (!this.collides(world, this.x, this.y, nz) && !(input.sneak && this.onGround && !this.groundBelow(world, this.x, nz))) this.z = nz;
+    else if (step(this.x, nz)) this.z = nz;
     else this.vz = 0;
     const ny = this.y + this.vy * dt;
     if (this.inWater || this.vy >= 0) this.fallDistance = 0;
