@@ -4429,5 +4429,104 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 4.2
+  },
+  {
+    "id": 170,
+    "key": "sign",
+    "name": "看板",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sign",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "sign_s",
+    "sign": true
+  },
+  {
+    "id": 171,
+    "key": "sign_n",
+    "name": "看板",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sign",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "sign_n",
+    "sign": true,
+    "variantOf": "sign"
+  },
+  {
+    "id": 172,
+    "key": "sign_e",
+    "name": "看板",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sign",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "sign_e",
+    "sign": true,
+    "variantOf": "sign"
+  },
+  {
+    "id": 173,
+    "key": "sign_w",
+    "name": "看板",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sign",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "sign_w",
+    "sign": true,
+    "variantOf": "sign"
   }
 ]

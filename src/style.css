@@ -523,3 +523,12 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
   background: radial-gradient(ellipse at center, transparent 55%, rgba(255,90,0,.45) 100%); }
 #burn.on { opacity: 1; animation: burnflick .5s infinite alternate; }
 @keyframes burnflick { from { opacity: .75 } to { opacity: 1 } }
+
+/* 看板に書く画面（61 章） */
+#sign-editor { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding-top: 6vh; background: rgba(0,0,0,.35); }
+#sign-editor[hidden] { display: none; }
+#sign-editor .se-card { background: #6b4a2c; border: 3px solid #3a2a18; border-radius: 10px; padding: 12px; width: min(360px, 90vw); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+#sign-editor .se-title { color: #fff3dc; font-weight: bold; margin-bottom: 6px; }
+#sign-editor textarea { width: 100%; box-sizing: border-box; font-size: 18px; line-height: 1.4; background: #c8a06a; color: #2a1a0a; border: 2px solid #3a2a18; border-radius: 6px; padding: 6px; resize: none; text-align: center; }
+#sign-editor .se-hint { color: #f0dcc0; font-size: 12px; margin: 4px 0 8px; }
+#sign-editor .se-row { display: flex; gap: 8px; justify-content: flex-end; }

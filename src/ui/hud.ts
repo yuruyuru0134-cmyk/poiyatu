@@ -1,4 +1,5 @@
 // 画面の表示（HUD・ポーズ・拾った物の一覧）。文言は ja.json から（03 UI設計書）
+import { SignEditor } from './signEditor';
 import { block, blockId, item } from '../core/registry';
 import { t } from '../core/i18n';
 import { fullscreenSupported, fullscreenWanted, setFullscreenWanted } from './fullscreen';
@@ -60,11 +61,13 @@ export class Hud {
   zukan: ZukanScreen;
   map: MapScreen;
   mquiz: MomentQuiz;
+  /** 看板に書く画面（61 章） */
+  signEd = new SignEditor();
   private bgmLabel: () => void = () => {};
 
   /** 持ち物・話す・図鑑・地図・ポーズのどれかが開いているか */
   anyScreenOpen(): boolean {
-    return this.inv.isOpen || this.map.isOpen || this.mquiz.isOpen || !document.getElementById('zukan')!.hidden || !this.pauseEl.hidden;
+    return this.inv.isOpen || this.map.isOpen || this.mquiz.isOpen || this.signEd.isOpen || !document.getElementById('zukan')!.hidden || !this.pauseEl.hidden;
   }
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;

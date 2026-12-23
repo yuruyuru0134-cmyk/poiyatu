@@ -86,6 +86,9 @@ export class TouchInput {
 
     // キーボード（PC での確認用。正式対応はしない）
     window.addEventListener('keydown', (e) => {
+      // 文字を打っている間（看板。61 章）は、ゲームの操作にしない
+      const tg = e.target as HTMLElement | null;
+      if (tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT')) return;
       this.keys.add(e.code);
       if (/^Digit[1-9]$/.test(e.code)) cb.selectSlot(Number(e.code.slice(5)) - 1);
       if (e.code === 'KeyE') cb.openInventory();

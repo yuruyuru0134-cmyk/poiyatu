@@ -32,7 +32,9 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w';
+  /** 看板（61 章）：タップで文字を書く */
+  sign?: boolean;
   /** ぶつかる箱（1/16 マス単位の [x0,y0,z0,x1,y1,z1] の並び）。無ければ 1マスまるごと（58 章） */
   boxes?: number[][];
   /** 向き・上下ちがいの仲間（持ち物にはならない。こわすと元の物が出る。58 章） */
@@ -141,7 +143,7 @@ export function liquidHeight(id: number): number {
 /** 草や作物（狙えるが、ぶつからない。下が無くなると一緒に消える） */
 /** 通り抜けられるが、タップで狙える物（草・作物・たいまつ・開いたドア） */
 export function isPickable(id: number): boolean {
-  return isPlant(id) || !!byId[id]?.door;
+  return isPlant(id) || !!byId[id]?.door || !!byId[id]?.sign;
 }
 /** はしごか（39 の 3章） */
 export function isClimbable(id: number): boolean {

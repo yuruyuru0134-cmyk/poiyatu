@@ -2969,5 +2969,22 @@
       "count": 8
     },
     "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "PPP",
+      " S "
+    ],
+    "keys": {
+      "P": "planks",
+      "S": "stick"
+    },
+    "result": {
+      "item": "sign",
+      "count": 3
+    },
+    "level": 2
   }
 ]

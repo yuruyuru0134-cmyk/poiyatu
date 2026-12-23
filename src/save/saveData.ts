@@ -29,6 +29,8 @@ export interface WorldInfo {
   /** チェストの中身とかまど（19 の 3〜4章） */
   chests?: Record<string, SavedSlot[]>;
   furnaces?: Record<string, unknown>;
+  /** 看板の文字（61 章）。"x,y,z" → 文字 */
+  signs?: Record<string, string>;
   /** 植えた作物（21 の 3章） */
   crops?: Record<string, number>;
   /** 天気（23 の 4章） */

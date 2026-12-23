@@ -38,6 +38,7 @@ import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
+import { SignTexts } from './render/signs';
 import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear, easyDamage } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
@@ -92,6 +93,9 @@ export class Game {
   storage: Slot[];
   /** チェストの中身（"x,y,z" → 27枠）とかまど（19 の 3〜4章） */
   chests = new Map<string, Slot[]>();
+  /** 看板の文字（61 章） */
+  signs = new Map<string, string>();
+  signTexts!: SignTexts;
   furnaces = new Map<string, Furnace>();
   /** 経験値の合計（20 の 2章） */
   xp = 0;
@@ -184,6 +188,7 @@ export class Game {
       this.storage = Array.from({ length: B.crafting.invSize - 9 }, empty);
     }
     for (const [k, v] of Object.entries(info.chests ?? {})) this.chests.set(k, decodeSlots(v));
+    for (const [k, v] of Object.entries(info.signs ?? {})) this.signs.set(k, v);
     for (const [k, v] of Object.entries(info.crops ?? {})) this.crops.set(k, v);
     this.health.hunger = !this.creative;
     for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
@@ -204,6 +209,8 @@ export class Game {
       if (id === AIR) this.water.opened(x, y, z);
       this.fluid.touch(x, y, z);
       this.lava.touch(x, y, z);
+      // 看板がなくなったら文字も消す（61 章）
+      if (!block(id)?.sign) { const k = `${x},${y},${z}`; if (this.signs.delete(k)) this.signTexts?.remove(k); }
     };
     // チャンクを読み込んだら、湧き水と、隣のチャンクから流れ込んでいる水を流し始める（15 の 6章）
     this.world.onChunkLoaded = (c) => {
@@ -224,6 +231,8 @@ export class Game {
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
     this.mobs = new Mobs(this.renderer.scene);
+    this.signTexts = new SignTexts(this.renderer.scene);
+    for (const [k, v] of this.signs) { const [x, y, z] = k.split(',').map(Number); this.signTexts.set(x, y, z, this.world.get(x, y, z), v); }
     this.arrows = new Arrows(this.renderer.scene);
     this.avatar = buildCharacter(character);
     this.renderer.scene.add(this.avatar.root);
@@ -439,6 +448,30 @@ export class Game {
     const fx = -Math.sin(this.player.yaw), fz = -Math.cos(this.player.yaw);
     const dir = Math.abs(fz) >= Math.abs(fx) ? (fz < 0 ? '' : '_s') : (fx > 0 ? '_e' : '_w');
     this.world.set(px, py, pz, blockId(key + dir)); this.sfx.place(); this.useOne();
+  }
+
+  /** 看板を置く（61 章）：文字がプレイヤーの方を向く。置いたら文字を書く画面を出す */
+  private placeSign(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }) {
+    const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
+    const cur = this.world.get(px, py, pz);
+    if ((cur !== AIR && !isPlant(cur)) || !isSolid(this.world.get(px, py - 1, pz))) { this.hud.toast(t('sign.ground'), 1600); return; }
+    const fx = -Math.sin(this.player.yaw), fz = -Math.cos(this.player.yaw);
+    const face = Math.abs(fz) >= Math.abs(fx) ? (fz < 0 ? 's' : 'n') : (fx > 0 ? 'w' : 'e');
+    this.world.set(px, py, pz, blockId(face === 's' ? 'sign' : `sign_${face}`));
+    this.sfx.place();
+    this.useOne();
+    this.editSign(px, py, pz);
+  }
+
+  /** 看板の文字を書く画面を出す */
+  private editSign(x: number, y: number, z: number) {
+    const k = `${x},${y},${z}`;
+    this.cancelHold();
+    this.hud.signEd.open(this.signs.get(k) ?? '', (text) => {
+      if (text === null || !block(this.world.get(x, y, z))?.sign) return;
+      if (text) this.signs.set(k, text); else this.signs.delete(k);
+      this.signTexts.set(x, y, z, this.world.get(x, y, z), text);
+    });
   }
 
   private placeDoor(x: number, y: number, z: number) {
@@ -693,6 +726,7 @@ export class Game {
     this.info.time = this.time;
     this.info.weather = { raining: this.weather.raining, left: this.weather.left };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
+    this.info.signs = Object.fromEntries(this.signs);
     this.info.furnaces = Object.fromEntries(this.furnaces);
     this.info.crops = Object.fromEntries(this.crops);
     try {
@@ -815,6 +849,9 @@ export class Game {
       this.hud.inv.open('chest', bkey);
       return;
     }
+    // 看板（61 章）：タップで文字を書きかえる
+    if (target?.sign) { this.editSign(hit.x, hit.y, hit.z); return; }
+    if (def?.key === 'sign') { this.placeSign(hit); return; }
     // ドア（23 の 2章）：タップで開け閉め（上下2マスいっしょに）
     if (target?.door) { this.toggleDoor(hit.x, hit.y, hit.z); return; }
     // ドアを置く：2マスの空きと、下に固いブロックが要る
@@ -1936,6 +1973,8 @@ export class Game {
       if (hot && !this.heldKey()?.startsWith('hihiirokane_')) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
     this.lavaTick();
+    // 読みこんだばかりの場所の看板に、文字を出す（61 章）
+    if (this.tickCount % 40 === 0) for (const [k, v] of this.signs) if (!this.signTexts.has(k)) { const [x, y, z] = k.split(',').map(Number); const id = this.world.get(x, y, z); if (block(id)?.sign) this.signTexts.set(x, y, z, id, v); }
     this.revealMap();
     if (this.tickCount % B.bgm.checkEveryTicks === 0) this.updateMusic();
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count, extra) => {

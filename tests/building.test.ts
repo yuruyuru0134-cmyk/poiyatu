@@ -132,3 +132,13 @@ describe('花・染料・色のブロック（60 章）', () => {
     expect(count('flower-test')).toBe(a);
   });
 });
+
+import { fitSignText } from '../src/render/signs';
+describe('看板（61 章）', () => {
+  it('T-61-1：板材6＋棒1で3つ（本家と同じ）。4行・1行12文字にそろえる', () => {
+    expect(find('sign')?.result.count).toBe(3);
+    expect(fitSignText('あいうえおかきくけこさしすせそ\n2\n3\n4\n5')).toBe('あいうえおかきくけこさし\n2\n3\n4');
+    expect(fitSignText('  ')).toBe('');
+    expect(item('sign_e')).toBeUndefined();
+  });
+});
