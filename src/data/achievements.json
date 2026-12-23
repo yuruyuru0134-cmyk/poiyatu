@@ -181,5 +181,25 @@
     "name": "いちばん かたい",
     "desc": "ネザライトの道具か防具を作る",
     "on": "netherite"
+  },
+  {
+    "key": "the_end",
+    "name": "さいはての世界",
+    "desc": "ジ・エンドに行く",
+    "on": "dim",
+    "match": "end"
+  },
+  {
+    "key": "free_end",
+    "name": "エンドを すくった",
+    "desc": "ハテノリュウを たおす",
+    "on": "kill",
+    "match": "kurotatsu"
+  },
+  {
+    "key": "eye_spy",
+    "name": "目で さがす",
+    "desc": "エンダーアイで 要塞をさがす",
+    "on": "eye"
   }
 ]

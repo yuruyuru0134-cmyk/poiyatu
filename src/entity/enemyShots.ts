@@ -5,12 +5,12 @@ import type { World } from '../world/world';
 import { isSolid } from '../core/registry';
 import type { Mob } from './mobs';
 
-export type ShotKind = 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small';
+export type ShotKind = 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet';
 export type PotionKind = 'harm' | 'poison' | 'slow';
 export interface Shot { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; kind: ShotKind; potion?: PotionKind; damage: number; from: Mob; mesh: THREE.Object3D; gravity: number }
 
 /** 本家の重さ：矢と トライデント 20、薬 16（マス/秒²）くらい */
-const GRAV: Record<ShotKind, number> = { arrow: 20, potion: 16, trident: 20, fireball: 0, fireball_small: 0 };
+const GRAV: Record<ShotKind, number> = { arrow: 20, potion: 16, trident: 20, fireball: 0, fireball_small: 0, bullet: 0 };
 
 /** 山なりの撃ち方：目当てまでの時間を見て、重力のぶん上に向ける。error＝むずかしさのぶれ（本家：やさしい10・ふつう6・むずかしい2） */
 export function aimShot(fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, speed: number, gravity: number, error: number, rand: () => number) {
@@ -40,6 +40,7 @@ export class EnemyShots {
     slow: new THREE.MeshLambertMaterial({ color: 0x5a6a8a }),
     trident: new THREE.MeshLambertMaterial({ color: 0x4fb8a8 }),
     fire: new THREE.MeshBasicMaterial({ color: 0xff8a20 }),
+    bullet: new THREE.MeshBasicMaterial({ color: 0xf4ecff }),
   };
   constructor(private scene: THREE.Scene) {}
 
@@ -49,6 +50,7 @@ export class EnemyShots {
     const { vx, vy, vz } = aimShot(fx, fy, fz, tx, ty, tz, speed, g, error, Math.random);
     let mesh: THREE.Object3D;
     if (kind === 'potion') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22), this.mats[potion ?? 'harm']);
+    else if (kind === 'bullet') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), this.mats.bullet);
     else if (kind === 'fireball' || kind === 'fireball_small') mesh = new THREE.Mesh(new THREE.BoxGeometry(kind === 'fireball' ? 0.9 : 0.35, kind === 'fireball' ? 0.9 : 0.35, kind === 'fireball' ? 0.9 : 0.35), this.mats.fire);
     else mesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, kind === 'trident' ? 1.1 : 0.7), kind === 'trident' ? this.mats.trident : this.mats.arrow);
     mesh.position.set(fx, fy, fz);
@@ -68,7 +70,9 @@ export class EnemyShots {
   tick(world: World, px: number, py: number, pz: number, hit: (s: Shot) => void) {
     const dt = 1 / B.ticksPerSecond;
     for (const s of [...this.list]) {
-      if (++s.age > 100) { this.remove(s); continue; }
+      if (++s.age > (s.kind === 'bullet' ? 200 : 100)) { this.remove(s); continue; }
+      // カラガイの弾（77 章）：プレイヤーを ゆっくり 追いかける（本家と同じ）
+      if (s.kind === 'bullet') { const dx = px - s.x, dy = py + 1 - s.y, dz = pz - s.z, l = Math.hypot(dx, dy, dz) || 1, sp = Math.hypot(s.vx, s.vy, s.vz) || 6; s.vx += (dx / l * sp - s.vx) * 0.08; s.vy += (dy / l * sp - s.vy) * 0.08; s.vz += (dz / l * sp - s.vz) * 0.08; }
       s.vy -= s.gravity * dt;
       const steps = 4;
       let done = false;
@@ -83,7 +87,7 @@ export class EnemyShots {
       }
       if (done) { this.remove(s); continue; }
       s.mesh.position.set(s.x, s.y, s.z);
-      if (s.kind === 'potion' || s.kind === 'fireball' || s.kind === 'fireball_small') s.mesh.rotation.x += 0.3;
+      if (s.kind === 'potion' || s.kind === 'fireball' || s.kind === 'fireball_small' || s.kind === 'bullet') s.mesh.rotation.x += 0.3;
       else s.mesh.lookAt(s.x - s.vx, s.y - s.vy, s.z - s.vz);
     }
   }

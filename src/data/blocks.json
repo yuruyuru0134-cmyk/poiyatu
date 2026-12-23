@@ -9136,5 +9136,320 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 2.5
+  },
+  {
+    "id": 345,
+    "key": "end_stone",
+    "name": "エンドストーン",
+    "textures": {
+      "all": "end_stone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "end_stone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 9
+  },
+  {
+    "id": 346,
+    "key": "end_stone_bricks",
+    "name": "エンドストーンレンガ",
+    "textures": {
+      "all": "end_stone_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "end_stone_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 9
+  },
+  {
+    "id": 347,
+    "key": "purpur_block",
+    "name": "プルパーブロック",
+    "textures": {
+      "all": "purpur"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "purpur_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 348,
+    "key": "end_rod",
+    "name": "エンドロッド",
+    "textures": {
+      "all": "end_rod"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "end_rod",
+        "count": 1
+      }
+    ],
+    "light": 14,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "end_rod",
+    "plant": true
+  },
+  {
+    "id": 349,
+    "key": "end_portal_frame",
+    "name": "エンドポータルのわく",
+    "textures": {
+      "top": "frame_top",
+      "bottom": "end_stone",
+      "side": "frame_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3600000,
+    "shape": "frame",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        13,
+        16
+      ]
+    ]
+  },
+  {
+    "id": 350,
+    "key": "end_portal_frame_eye",
+    "name": "エンドポータルのわく",
+    "textures": {
+      "top": "frame_top_eye",
+      "bottom": "end_stone",
+      "side": "frame_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3600000,
+    "shape": "frame_eye",
+    "variantOf": "end_portal_frame",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        13,
+        16
+      ]
+    ]
+  },
+  {
+    "id": 351,
+    "key": "end_portal",
+    "name": "エンドポータル",
+    "textures": {
+      "all": "end_portal"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 3600000,
+    "shape": "end_portal",
+    "endPortal": true
+  },
+  {
+    "id": 352,
+    "key": "end_gateway",
+    "name": "エンドゲートウェイ",
+    "textures": {
+      "all": "end_portal"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 3600000,
+    "gateway": true
+  },
+  {
+    "id": 353,
+    "key": "end_crystal",
+    "name": "エンドクリスタル",
+    "textures": {
+      "all": "crystal_glow"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "crystal",
+    "crystal": true
+  },
+  {
+    "id": 354,
+    "key": "dragon_egg",
+    "name": "ドラゴンのたまご",
+    "textures": {
+      "all": "dragon_egg"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dragon_egg",
+        "count": 1
+      }
+    ],
+    "light": 1,
+    "gravity": false,
+    "blastResistance": 9,
+    "shape": "egg",
+    "boxes": [
+      [
+        2,
+        0,
+        2,
+        14,
+        15,
+        14
+      ]
+    ]
+  },
+  {
+    "id": 355,
+    "key": "chorus_plant",
+    "name": "コーラスプラント",
+    "textures": {
+      "all": "chorus"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.4,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "chorus_fruit",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "shape": "chorus",
+    "boxes": [
+      [
+        4,
+        0,
+        4,
+        12,
+        16,
+        12
+      ]
+    ]
+  },
+  {
+    "id": 356,
+    "key": "shulker_box",
+    "name": "シュルカーボックス",
+    "textures": {
+      "top": "shulker_top",
+      "bottom": "shulker_top",
+      "side": "shulker_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2,
+    "container": true
+  },
+  {
+    "id": 357,
+    "key": "mossy_stone_bricks",
+    "name": "苔むした石レンガ",
+    "textures": {
+      "all": "mossy_stone_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "mossy_stone_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
   }
 ]

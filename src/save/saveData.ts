@@ -28,6 +28,10 @@ export interface WorldInfo {
   mode?: 'survival' | 'creative' | 'hardcore';
   /** ハードコアで倒れた（68 章）。このあとは見て回るだけ */
   hardcoreOver?: boolean;
+  /** ハテノリュウを倒した（77 章） */
+  dragonDead?: boolean;
+  /** 作った ゲートウェイの数（77 章） */
+  gateways?: number;
   /** チェストの中身とかまど（19 の 3〜4章） */
   chests?: Record<string, SavedSlot[]>;
   furnaces?: Record<string, unknown>;
@@ -51,7 +55,7 @@ export interface WorldInfo {
   character?: CharacterDef;
 }
 
-export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean; ench?: Partial<Record<string, number>> }
+export interface SavedSlot { key: string; count: number; dur?: number; broken?: boolean; ench?: Partial<Record<string, number>>; box?: string }
 
 export interface PlayerSave {
   x: number; y: number; z: number; yaw: number; pitch: number;

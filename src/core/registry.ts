@@ -59,6 +59,10 @@ export interface BlockDef {
   rs?: string;
   /** ネザーの門（75 章） */
   portal?: boolean;
+  /** エンドポータル・ゲートウェイ・エンドクリスタル（77 章） */
+  endPortal?: boolean;
+  gateway?: boolean;
+  crystal?: boolean;
   /** ソウルサンド：上を歩くと おそい */
   soulSand?: boolean;
   /** ネザーウォートの段階 */

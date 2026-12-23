@@ -2,10 +2,11 @@
 // 矢はブロックに刺さって少しあとで消え、骨は地面に落ちて拾える物になる
 import * as THREE from 'three';
 import { B } from '../core/balance';
+import { block } from '../core/registry';
 import type { World } from '../world/world';
 import type { Mob, Mobs } from './mobs';
 
-export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident' | 'snowball' | 'warp' | 'splash'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number; /** 投げるくすりの中身（76 章） */ potion?: string }
+export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident' | 'snowball' | 'warp' | 'splash' | 'crystal'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number; /** 投げるくすりの中身（76 章） */ potion?: string }
 
 export class Arrows {
   list: Arrow[] = [];
@@ -114,6 +115,13 @@ export class Arrows {
       const dx = (a.vx * dt) / len, dy = (a.vy * dt) / len, dz = (a.vz * dt) / len;
       const m = mobs.pick(a.x, a.y, a.z, dx, dy, dz, len);
       const b = world.raycast(a.x, a.y, a.z, dx, dy, dz, len);
+      // エンドクリスタルに当たると こわれる（77 章）。クリスタルは さわれないブロックなので 道すじを しらべる
+      let cr: [number, number, number] | null = null;
+      for (let t = 0; t <= len && !cr; t += 0.25) {
+        const cx = Math.floor(a.x + dx * t), cy = Math.floor(a.y + dy * t), cz = Math.floor(a.z + dz * t);
+        if (block(world.get(cx, cy, cz))?.crystal) cr = [cx, cy, cz];
+      }
+      if (cr) { land({ ...a, kind: 'crystal', x: cr[0], y: cr[1], z: cr[2] }); this.remove(a); continue; }
       if (m && (!b || m.dist < b.dist)) { hit(m.mob, a); if (a.kind === 'trident' && a.loyal) { this.startReturn(a); a.vx = -a.vx; } else this.remove(a); continue; }
       if (b) {
         a.x += dx * b.dist; a.y += dy * b.dist; a.z += dz * b.dist;

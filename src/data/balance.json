@@ -700,6 +700,88 @@
         "max": 36,
         "chance": 0.05
       }
+    ],
+    "city_chest": [
+      {
+        "item": "diamond",
+        "min": 2,
+        "max": 7,
+        "chance": 0.4
+      },
+      {
+        "item": "iron_ingot",
+        "min": 4,
+        "max": 8,
+        "chance": 0.6
+      },
+      {
+        "item": "gold_ingot",
+        "min": 2,
+        "max": 7,
+        "chance": 0.6
+      },
+      {
+        "item": "emerald",
+        "min": 2,
+        "max": 6,
+        "chance": 0.4
+      },
+      {
+        "item": "diamond_sword",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "diamond_chestplate",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "kura",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      }
+    ],
+    "stronghold_chest": [
+      {
+        "item": "ender_eye",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      },
+      {
+        "item": "bread",
+        "min": 1,
+        "max": 3,
+        "chance": 0.6
+      },
+      {
+        "item": "iron_ingot",
+        "min": 1,
+        "max": 5,
+        "chance": 0.5
+      },
+      {
+        "item": "redstone",
+        "min": 4,
+        "max": 9,
+        "chance": 0.4
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "warp_dama",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      }
     ]
   },
   "health": {
@@ -1039,7 +1121,8 @@
       "shadow": 3,
       "giant": 50,
       "pig": 2,
-      "chicken": 2
+      "chicken": 2,
+      "kurotatsu": 12000
     },
     "block": {
       "coal_ore": 1,
@@ -2014,5 +2097,39 @@
     "maxHostile": 10,
     "wartStageTicks": 2400,
     "soulSandSpeed": 0.4
+  },
+  "end": {
+    "_note": "77 章。本家：エンドの島はまん中、黒曜石の柱10本（半径43）の上にエンドクリスタル、ドラゴンは体力200、はじめて倒すと経験値12000（あとは500）、出口の門と ゲートウェイ（R-177）",
+    "islandR": 100,
+    "pillars": 10,
+    "pillarR": 43,
+    "platform": [
+      100,
+      48,
+      0
+    ],
+    "outerR": 600,
+    "cityRegion": 160,
+    "cityChance": 0.5,
+    "dragonHp": 200,
+    "dragonXp": 12000,
+    "dragonXpAgain": 500,
+    "crystalHeal": 0.5,
+    "gatewayR": 96,
+    "levitateTicks": 200,
+    "eyeFlyTicks": 40,
+    "dragonSpawn": [
+      0,
+      80,
+      0
+    ]
+  },
+  "strongholds": {
+    "_note": "77 章。本家は 1280〜2816マスの輪に3つ。低学年向けに近くした",
+    "count": 3,
+    "minR": 640,
+    "maxR": 1152,
+    "y": 30,
+    "eyeBreak": 0.2
   }
 }

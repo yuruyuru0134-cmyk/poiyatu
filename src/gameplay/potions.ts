@@ -1,6 +1,6 @@
 // くすりと効き目（76 章）。作り方と時間は本家と同じ（R-175）
 // くすりの名前：potion_<種類>[_long|_strong]、投げるくすり：splash_<種類>[...]
-export type Effect = 'speed' | 'slowness' | 'strength' | 'weakness' | 'fire_res' | 'night_vision' | 'water_breathing' | 'jump' | 'invisibility' | 'regen' | 'poison' | 'healing' | 'harming';
+export type Effect = 'levitation' | 'speed' | 'slowness' | 'strength' | 'weakness' | 'fire_res' | 'night_vision' | 'water_breathing' | 'jump' | 'invisibility' | 'regen' | 'poison' | 'healing' | 'harming';
 export interface PotionKind { key: string; effect: Effect | null; level: number; ticks: number; instant?: boolean }
 
 const S = 20; // 1秒＝20ティック
@@ -66,11 +66,11 @@ export const FUEL_PER_POWDER = 20; // ブレイズパウダー1つで20回
 
 /** 効き目の名前 */
 export const EFFECT_NAME: Record<Effect, string> = {
-  speed: 'スピード', slowness: 'のろさ', strength: '力', weakness: '弱さ', fire_res: '火の耐性', night_vision: '暗視', water_breathing: '水中呼吸',
+  levitation: '浮遊', speed: 'スピード', slowness: 'のろさ', strength: '力', weakness: '弱さ', fire_res: '火の耐性', night_vision: '暗視', water_breathing: '水中呼吸',
   jump: '跳躍', invisibility: '透明', regen: '再生', poison: '毒', healing: '回復', harming: 'ダメージ',
 };
 export const EFFECT_COLOR: Record<Effect, string> = {
-  speed: '#7cc8ff', slowness: '#5a6a8a', strength: '#c83a3a', weakness: '#4a4a52', fire_res: '#f0902a', night_vision: '#3a4ad0', water_breathing: '#2a7ad0',
+  levitation: '#e8e0f8', speed: '#7cc8ff', slowness: '#5a6a8a', strength: '#c83a3a', weakness: '#4a4a52', fire_res: '#f0902a', night_vision: '#3a4ad0', water_breathing: '#2a7ad0',
   jump: '#8aff6a', invisibility: '#c8c8d0', regen: '#f07ab0', poison: '#4e8a2a', healing: '#f84a4a', harming: '#6a1a3a',
 };
 

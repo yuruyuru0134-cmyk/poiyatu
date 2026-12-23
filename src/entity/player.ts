@@ -55,6 +55,8 @@ export class Player {
   elytra = false;
   gliding = false;
   boost = 0;
+  /** 浮遊（カラガイの弾。77 章）の段階 */
+  levitate = 0;
   private prevJump = false;
   private glideT = 0;
   jumpMul = 1;
@@ -138,6 +140,9 @@ export class Player {
         this.vy = Math.max(this.vy, -B.gear.floatFall);
       }
     }
+
+    // 浮遊（77 章）：本家と同じく 1段で 毎秒0.9マス 上がる
+    if (this.levitate > 0) { this.vy += (0.9 * this.levitate - this.vy) * Math.min(1, dt * 10); this.fallDistance = 0; }
 
     // はしご（39 の 3章）：ジャンプか前で上る、しゃがむと止まる、何もしないとゆっくり下りる
     if (this.onLadder) {

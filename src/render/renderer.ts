@@ -299,10 +299,21 @@ export class Renderer {
 
   /** 時刻に合わせて、空・明るさ・太陽と月を変える（17 の 1章） */
   /** 暗視のくすり（76 章） */
-  setNightVision(on: boolean, nether: boolean) { this.minUniform.value = on ? 0.75 : nether ? 0.36 : B.light.minBrightness; }
+  setNightVision(on: boolean, nether: boolean) { this.minUniform.value = on ? 0.75 : nether ? this.dimMin : B.light.minBrightness; }
+  private dimMin = 0.36;
+  /** ジ・エンド（77 章）：むらさきの空、星なし */
+  setEnd(on: boolean) {
+    this.setNether(on);
+    if (!on) return;
+    this.dimMin = 0.5; this.minUniform.value = 0.5;
+    const c = new THREE.Color('#140a1e');
+    (this.scene.background as THREE.Color).copy(c);
+    (this.scene.fog as THREE.Fog).color.copy(c);
+  }
 
   /** ネザー（75 章）：空が無い。赤いきり、少し明るめの暗さ */
   setNether(on: boolean) {
+    this.dimMin = 0.36;
     this.minUniform.value = on ? 0.36 : B.light.minBrightness;
     this.sky.visible = !on; this.sunMesh.visible = this.moonMesh.visible = !on; this.stars.visible = !on;
     this.clouds.visible = !on;

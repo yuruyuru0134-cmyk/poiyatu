@@ -77,7 +77,7 @@ export interface AnimalDef {
   /** 本家の敵（69 章）：暗い所に出る重み。slime＝沼か深い所だけ、water＝夜の海の底 */
   dark?: { weight: number; slime?: boolean; water?: boolean };
   /** 離れて撃つ：矢・薬・トライデント。every＝何ティックごと、keep＝この距離までは近づく、chance＝この道具を持って出る確率 */
-  ranged?: { kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small'; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
+  ranged?: { kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet'; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
   /** 昼の空の下で燃える */
   sunBurn?: boolean;
   /** 壁をのぼる（ヤツアシ） */
@@ -105,7 +105,7 @@ export interface AnimalDef {
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
-  zombie: 'ゾンビ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ', pig: 'モコブタ', chicken: 'コケドリ', tomaragon: 'トマラゴン', leviathan: 'リバイアサン',
+  zombie: 'ゾンビ', kurotatsu: 'ハテノリュウ', bomb_mushroom: 'ボムキノコ', shadow: 'カゲノコ', giant: 'イワオオヌシ', pig: 'モコブタ', chicken: 'コケドリ', tomaragon: 'トマラゴン', leviathan: 'リバイアサン',
   ...Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a.name])),
 };
 /** おとなしい動物（21 の 2章）：襲ってこない。叩くと逃げる */
@@ -125,7 +125,7 @@ export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in A
 const A = B.animals;
 const PE = B.pets;
 /** 種類ごとの数値（敵は B.mobs、動物は B.animals） */
-const stat = (k: MobKind) => (k in ANIMAL_DEFS ? ANIMAL_DEFS[k] : k === 'tomaragon' ? B.dragon : k === 'leviathan' ? B.leviathan : isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
+const stat = (k: MobKind) => (k in ANIMAL_DEFS ? ANIMAL_DEFS[k] : k === 'tomaragon' || k === 'kurotatsu' ? B.dragon : k === 'leviathan' ? B.leviathan : isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
 
 export interface Mob {
   kind: MobKind;
@@ -185,7 +185,7 @@ export interface Mob {
 
 export interface MobEvents {
   /** 離れて撃つ敵（69 章）：矢・薬・トライデントを投げた */
-  shoot?(m: Mob, kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small', damage: number, speed: number): void;
+  shoot?(m: Mob, kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet', damage: number, speed: number): void;
   /** プレイヤーを殴った */
   hitPlayer(m: Mob, damage: number): void;
   /** ボムキノコが爆発した */
@@ -496,7 +496,7 @@ export class Mobs {
 
   add(kind: MobKind, x: number, y: number, z: number): Mob {
     const mats: THREE.MeshLambertMaterial[] = [];
-    const built = kind in ANIMAL_DEFS ? buildFromParts(ANIMAL_DEFS[kind], mats) : kind === 'tomaragon' ? buildDragon(mats) : kind === 'leviathan' ? buildLeviathan(mats, this.scene) : kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : kind === 'pig' ? buildPig(mats) : kind === 'chicken' ? buildChicken(mats) : buildMushroom(mats);
+    const built = kind in ANIMAL_DEFS ? buildFromParts(ANIMAL_DEFS[kind], mats) : kind === 'tomaragon' || kind === 'kurotatsu' ? buildDragon(mats) : kind === 'leviathan' ? buildLeviathan(mats, this.scene) : kind === 'zombie' ? buildZombie(mats) : kind === 'shadow' ? buildShadow(mats) : kind === 'giant' ? buildGiant(mats) : kind === 'pig' ? buildPig(mats) : kind === 'chicken' ? buildChicken(mats) : buildMushroom(mats);
     built.root.position.set(x, y, z);
     this.scene.add(built.root);
     const m: Mob = {
@@ -504,6 +504,15 @@ export class Mobs {
       wander: { dx: 0, dz: 0, t: 0 }, walk: 0, attackAnim: 0, slam: 0, smash: 0, flee: 0, angry: 0, root: built.root, parts: built.parts, mats,
     };
     this.list.push(m);
+    return m;
+  }
+
+  /** ハテノリュウ（77 章）：エンドの島の上に出す。黒と むらさき */
+  spawnEndDragon(x: number, y: number, z: number): Mob {
+    const m = this.add('kurotatsu', x, y, z);
+    m.dragon = { mode: 'orbit', t: 100, ang: 0, shots: 0, hidden: 0 };
+    m.hp = B.end.dragonHp;
+    for (const mt of m.mats) { mt.color.multiplyScalar(0.22).add(new THREE.Color(0.12, 0.02, 0.18)); }
     return m;
   }
 
@@ -696,7 +705,7 @@ export class Mobs {
 
   /** 属性を付ける。長い方を残す */
   addStatus(m: Mob, kind: 'burn' | 'freeze' | 'slow', ticks: number) {
-    if (m.kind === 'tomaragon' || m.kind === 'leviathan' || ANIMAL_DEFS[m.kind]?.npc) return; // ボスと住人には効かない
+    if (m.kind === 'tomaragon' || m.kind === 'kurotatsu' || m.kind === 'leviathan' || ANIMAL_DEFS[m.kind]?.npc) return; // ボスと住人には効かない
     if (kind === 'freeze' && m.kind === 'giant') ticks = Math.round(ticks * B.element.giantFreezeMul);
     m[kind] = Math.max(m[kind] ?? 0, ticks);
   }
@@ -759,7 +768,7 @@ export class Mobs {
       const dx = px - m.x, dz = pz - m.z;
       const dist = Math.hypot(dx, dz);
       const dist3 = Math.hypot(dx, py - m.y, dz);
-      if (m.kind === 'tomaragon') { if (m.invuln > 0) m.invuln--; this.tickDragon(m, world, px, py, pz, rand, ev); continue; }
+      if (m.kind === 'tomaragon' || m.kind === 'kurotatsu') { if (m.invuln > 0) m.invuln--; this.tickDragon(m, world, px, py, pz, rand, ev); continue; }
       if (m.kind === 'leviathan') { if (m.invuln > 0) m.invuln--; this.tickLeviathan(m, world, px, py, pz, ev); continue; }
       // 乗られている動物は、自分では動かない（位置はゲーム側で合わせる。35 の 1章）
       if (m.ridden) { if (m.invuln > 0) m.invuln--; continue; }
@@ -1139,7 +1148,7 @@ export class Mobs {
     const covered = !rv && world.surfaceY(Math.floor(px), Math.floor(pz)) > py + 1.5;
     st.hidden = covered ? st.hidden + 1 : Math.max(0, st.hidden - 2);
     const far = !rv && Math.hypot(px - m.x, pz - m.z) > D.leaveDist;
-    if ((st.hidden > D.loseTicks || far) && st.mode !== 'leave') { st.mode = 'leave'; st.t = 120; }
+    if ((st.hidden > D.loseTicks || far) && st.mode !== 'leave' && m.kind !== 'kurotatsu') { st.mode = 'leave'; st.t = 120; } // ハテノリュウは にげない（77 章）
     let tx: number, ty: number, tz: number;
     if (m.cooldown > 0) m.cooldown--;
     if (m.attackAnim > 0) m.attackAnim--;
@@ -1180,7 +1189,7 @@ export class Mobs {
     m.vy += ((ay / l) * sp - m.vy) * 0.08;
     m.vz += ((az / l) * sp - m.vz) * 0.08;
     m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
-    const ground = Math.max(world.surfaceY(Math.floor(m.x), Math.floor(m.z)), SEA) + 1.5;
+    const ground = Math.max(world.surfaceY(Math.floor(m.x), Math.floor(m.z)), m.kind === 'kurotatsu' ? 0 : SEA) + 1.5;
     if (m.y < ground) { m.y = ground; m.vy = Math.max(0, m.vy); }
     if (Math.hypot(m.vx, m.vz) > 0.5) m.yaw = Math.atan2(-m.vx, -m.vz);
   }

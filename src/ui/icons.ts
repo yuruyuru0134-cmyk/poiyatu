@@ -521,3 +521,9 @@ ICONS.fermented_yatsume = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4
 armorSet('netherite', P4, '#4a3e44', '#2a2228', (_i, px) => { px(6, 4, '#7a6a72'); });
 ICONS.netherite_pickaxe = recolor('diamond_pickaxe', '#4a3e44', '#2a2228');
 ICONS.netherite_sword = recolor('diamond_sword', '#4a3e44', '#2a2228');
+
+// 77 章：ジ・エンドの物
+ICONS.ender_eye = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d < 13) px(x, y, d < 3 ? '#1a3a24' : d < 7 ? '#5ad08a' : '#2f9a64'); } };
+ICONS.chorus_fruit = (px) => { for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 8) ** 2 < 11) px(x, y, (x + y) % 3 ? '#8a5aa0' : '#c8a0d8'); };
+ICONS.popped_chorus_fruit = (px) => { for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 8) ** 2 < 11) px(x, y, (x * y) % 4 ? '#b88ac8' : '#e8d0f0'); };
+ICONS.shulker_shell = (px) => { for (let y = 5; y <= 11; y++) for (let x = 3; x <= 12; x++) if ((x - 7.5) ** 2 / 20 + (y - 11) ** 2 / 36 < 1 && y <= 11) px(x, y, y === 11 ? '#5a3a6a' : (x + y) % 2 ? '#9a6ab0' : '#8a5aa0'); };

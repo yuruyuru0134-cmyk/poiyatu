@@ -2,7 +2,7 @@ import tagsData from '../data/tags.json';
 // 持ち物の出し入れ（19 の 1章）。数に限りがあり、同じ物は重ねられる（道具は1つずつ）
 import { item } from '../core/registry';
 
-export interface Slot { key: string; count: number; dur?: number; broken?: boolean; /** 強化（27 の 2章） */ ench?: Partial<Record<string, number>> }
+export interface Slot { key: string; count: number; dur?: number; broken?: boolean; /** 強化（27 の 2章） */ ench?: Partial<Record<string, number>>; /** シュルカーボックスの中身（77 章。JSON） */ box?: string }
 
 export const empty = (): Slot => ({ key: '', count: 0 });
 export const isEmpty = (s: Slot) => !s.key || s.count <= 0;
@@ -37,7 +37,7 @@ export function countOf(slots: Slot[], key: string): number {
  * 入りきらなかった数を返す。slots の中身（オブジェクト）を直接書きかえる
  */
 /** 道具の丈夫さ・こわれ・強化（落とし物になっても覚えておく。38 の 3章） */
-export type ItemExtra = Pick<Slot, 'dur' | 'broken' | 'ench'>;
+export type ItemExtra = Pick<Slot, 'dur' | 'broken' | 'ench' | 'box'>;
 
 export function addItem(slots: Slot[], key: string, count: number, extra?: ItemExtra): number {
   const max = maxStack(key);
@@ -58,6 +58,7 @@ export function addItem(slots: Slot[], key: string, count: number, extra?: ItemE
     Object.assign(s, newStack(key, k), { count: k }, extra ?? {});
     if (!extra?.broken) delete s.broken;
     if (!extra?.ench) delete s.ench;
+    if (!extra?.box) delete s.box;
     left -= k;
   }
   return left;

@@ -24,6 +24,8 @@ export interface Slot {
   broken?: boolean;
   /** 強化（27 の 2章） */
   ench?: Partial<Record<string, number>>;
+  /** シュルカーボックスの中身（77 章） */
+  box?: string;
 }
 
 const iconCache = new Map<string, string>();

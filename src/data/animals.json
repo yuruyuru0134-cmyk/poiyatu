@@ -10127,5 +10127,91 @@
         "c": "#7a7a80"
       }
     ]
+  },
+  {
+    "key": "karagai",
+    "name": "カラガイ",
+    "replaces": "シュルカー",
+    "hp": 30,
+    "speed": 0,
+    "width": 1,
+    "height": 1,
+    "biomes": [],
+    "weight": 0,
+    "group": [
+      1,
+      1
+    ],
+    "move": "walk",
+    "xp": 5,
+    "dim": "end",
+    "hostile": {
+      "sight": 16
+    },
+    "neutral": {
+      "attack": 4,
+      "reach": 1.2
+    },
+    "ranged": {
+      "kind": "bullet",
+      "range": 16,
+      "every": 40,
+      "keep": 99,
+      "damage": 4,
+      "speed": 8
+    },
+    "levitate": 200,
+    "drops": [
+      {
+        "item": "shulker_shell",
+        "min": 0,
+        "max": 1,
+        "chance": 0.5
+      }
+    ],
+    "parts": [
+      {
+        "r": "body",
+        "s": [
+          0.98,
+          0.5,
+          0.98
+        ],
+        "o": [
+          0,
+          0.25,
+          0
+        ],
+        "c": "#a878b0"
+      },
+      {
+        "r": "head",
+        "s": [
+          0.6,
+          0.4,
+          0.6
+        ],
+        "o": [
+          0,
+          0.6,
+          0
+        ],
+        "c": "#f0e070"
+      },
+      {
+        "r": "deco",
+        "s": [
+          0.98,
+          0.3,
+          0.98
+        ],
+        "o": [
+          0,
+          0.75,
+          0
+        ],
+        "c": "#a878b0"
+      }
+    ]
   }
 ]

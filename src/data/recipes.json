@@ -3926,5 +3926,84 @@
       "item": "smithing_table",
       "count": 1
     }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "warp_dama",
+      "blaze_powder"
+    ],
+    "result": {
+      "item": "ender_eye",
+      "count": 1
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "chorus_fruit",
+    "result": {
+      "item": "popped_chorus_fruit",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PP",
+      "PP"
+    ],
+    "keys": {
+      "P": "popped_chorus_fruit"
+    },
+    "result": {
+      "item": "purpur_block",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "B",
+      "P"
+    ],
+    "keys": {
+      "B": "blaze_rod",
+      "P": "popped_chorus_fruit"
+    },
+    "result": {
+      "item": "end_rod",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "EE",
+      "EE"
+    ],
+    "keys": {
+      "E": "end_stone"
+    },
+    "result": {
+      "item": "end_stone_bricks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "S",
+      "C",
+      "S"
+    ],
+    "keys": {
+      "S": "shulker_shell",
+      "C": "chest"
+    },
+    "result": {
+      "item": "shulker_box",
+      "count": 1
+    }
   }
 ]

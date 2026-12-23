@@ -37,6 +37,7 @@ export const TILE_NAMES = [
   'redstone_ore', 'wire_off', 'wire_on', 'lever_off', 'lever_on', 'rtorch_on', 'rtorch_top_on', 'rtorch_off', 'rtorch_top_off', 'repeater_off', 'repeater_on', 'redstone_block', 'lamp_off', 'lamp_on',
   'piston_side', 'piston_face', 'sticky_face', 'piston_back', 'piston_inner', 'observer_side', 'observer_face', 'observer_back', 'hopper', 'dispenser_face', 'dropper_face',
   'netherrack', 'soul_sand', 'nether_quartz_ore', 'nether_gold_ore', 'debris_top', 'debris_side', 'nether_bricks', 'portal', 'wart_0', 'wart_1', 'wart_2', 'wart_3', 'brewing', 'smithing_top', 'smithing_side',
+  'end_stone', 'end_stone_bricks', 'purpur', 'end_rod', 'frame_top', 'frame_top_eye', 'frame_side', 'end_portal', 'crystal_glow', 'dragon_egg', 'chorus', 'shulker_top', 'shulker_side', 'mossy_stone_bricks',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -510,6 +511,20 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'brewing': p.fill((x, y) => (y < 3 ? vary(hex('#6a6a70'), r, 0.05) : x === 7 || x === 8 ? hex('#f2c040') : vary(hex('#9a9aa2'), r, 0.05))); break;
     case 'smithing_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#2a2a30') : vary(hex('#4a4a52'), r, 0.06))); break;
     case 'smithing_side': p.fill((x, y) => (y < 4 ? hex('#3a3a42') : y === 9 ? hex('#2a2a30') : vary(hex('#8a5c30'), r, 0.06))); break;
+    // 77 章：ジ・エンド（オリジナルの絵）
+    case 'end_stone': p.fill((x, y) => vary(hex((x * 7 + y * 3) % 11 < 2 ? '#c8c48a' : '#e4e0a8'), r, 0.06)); break;
+    case 'end_stone_bricks': p.fill((x, y) => { const row = y >> 3, off = row % 2 ? 4 : 0; return (y % 8 === 7 || (x + off) % 8 === 7) ? hex('#a8a470') : vary(hex('#e4e0a8'), r, 0.04); }); break;
+    case 'purpur': p.fill((x, y) => (x % 8 === 0 || y % 8 === 0 ? hex('#8a5a8a') : vary(hex('#b888b8'), r, 0.05))); break;
+    case 'end_rod': p.fill((x, y) => (x >= 7 && x <= 8 ? hex('#fff8f0') : null)); break;
+    case 'frame_top': case 'frame_top_eye': p.fill((x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return name === 'frame_top_eye' && d < 3 ? hex(d < 1.5 ? '#1a3a2a' : '#3ad08a') : d < 4 ? hex('#1a4a3a') : vary(hex('#4a7a68'), r, 0.06); }); break;
+    case 'frame_side': p.fill((x, y) => (y < 4 ? vary(hex('#4a7a68'), r, 0.05) : vary(hex('#e4e0a8'), r, 0.05))); break;
+    case 'end_portal': p.fill((x, y) => hex((x * 13 + y * 7) % 17 === 0 ? '#9af0ff' : (x * 5 + y * 11) % 23 === 0 ? '#ffffff' : '#0a1020')); break;
+    case 'crystal_glow': p.fill((x, y) => hex((x + y) % 4 === 0 ? '#ffffff' : (x * y) % 3 === 0 ? '#f0a0ff' : '#c060f0')); break;
+    case 'dragon_egg': p.fill((x, y) => vary(hex((x * 3 + y) % 7 === 0 ? '#5a2a7a' : '#1a0a24'), r, 0.06)); break;
+    case 'chorus': p.fill((x, y) => vary(hex((x + y) % 4 === 0 ? '#8a6a9a' : '#5a3a6a'), r, 0.08)); break;
+    case 'shulker_top': p.fill((x, y) => (x < 1 || y < 1 || x > 14 || y > 14 ? hex('#6a4a7a') : vary(hex('#a878b0'), r, 0.05))); break;
+    case 'shulker_side': p.fill((x, y) => (y === 6 || y === 7 ? hex('#5a3a6a') : vary(hex('#a878b0'), r, 0.05))); break;
+    case 'mossy_stone_bricks': paint('stone_bricks', p, r); p.fill((x, y) => ((x * 3 + y * 5) % 7 < 2 ? vary(hex('#5a7a3a'), r, 0.1) : null)); break;
     case 'emerald_ore': paint('stone', p, r); p.fill((x, y) => ((x * 7 + y * 3) % 11 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#3ae08a' : '#1a9a5a') : null)); break;
     case 'bookshelf': p.fill((x, y) => { if (y < 2 || y > 13 || y === 7 || y === 8) return vary(hex('#a3733d'), r, 0.05); const cols = ['#a83a3a', '#3a6aa8', '#3a8a4a', '#c8a03a', '#7a4aa0']; return x % 3 === 2 ? hex('#3a2714') : hex(cols[((x / 3) | 0) % 5 + (y > 8 ? 1 : 0) - (y > 8 && ((x / 3) | 0) % 5 === 4 ? 5 : 0)]); }); break;
     case 'painting_back': p.fill((x, y) => vary(hex('#8a6436'), r, 0.06)); break;
