@@ -30,6 +30,7 @@ const FUELS = new Map((fuelsData as { item: string; burnTime: number }[]).map((f
 
 /** 燃料なら燃える時間（ティック）、燃料でなければ 0 */
 export const burnTime = (key: string) => FUELS.get(key) ?? 0;
+const FUEL_LEAVES = new Map((fuelsData as { item: string; leaves?: string }[]).filter((f) => f.leaves).map((f) => [f.item, f.leaves!]));
 /** かまどで焼けるなら、そのレシピ */
 export const smeltOf = (key: string) => SMELT_RECIPES.find((r) => r.input === key);
 
@@ -84,8 +85,9 @@ export function furnaceTick(f: Furnace, speed: (out: string) => number = () => 1
     // 燃料を1つ入れる
     const bt = f.fuel.count > 0 ? burnTime(f.fuel.key) : 0;
     if (!bt) { f.progress = Math.max(0, f.progress - 2); return false; }
+    const back = FUEL_LEAVES.get(f.fuel.key); // 溶岩バケツは、燃えたあと空のバケツが残る（51 の 6章）
     f.fuel.count--;
-    if (f.fuel.count <= 0) f.fuel = { key: '', count: 0 };
+    if (f.fuel.count <= 0) f.fuel = back ? { key: back, count: 1 } : { key: '', count: 0 };
     f.burn = f.burnMax = bt;
   }
   f.progress += speed(r.result.item);

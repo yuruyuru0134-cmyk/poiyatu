@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { B } from '../core/balance';
 import { block, blockId, isLiquid, isSolid, item } from '../core/registry';
 import { flowAt } from '../gameplay/fluid';
+import { isLava } from '../gameplay/lava';
 import type { ItemExtra } from '../gameplay/inventory';
 import type { Renderer } from '../render/renderer';
 import type { World } from '../world/world';
@@ -155,7 +156,8 @@ export class Entities {
         this.items.splice(i, 1);
         continue;
       }
-      if (it.age > D.despawnTicks) {
+      // 溶岩に落ちた物は燃えてなくなる（51 の 4章。本家と同じ）
+      if (it.age > D.despawnTicks || isLava(world.get(Math.floor(it.x), Math.floor(it.y + 0.1), Math.floor(it.z)))) {
         this.r.scene.remove(it.mesh);
         this.items.splice(i, 1);
       }

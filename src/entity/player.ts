@@ -25,6 +25,8 @@ export class Player {
   pitch = 0; // 上下の向き
   onGround = false;
   inWater = false;
+  /** 溶岩の中（51 の 4章）。動きが遅くなる */
+  inLava = false;
   /** はしごにつかまっているか（39 の 3章） */
   onLadder = false;
   /** 落ちている距離（16 の 2章。水に入ると 0） */
@@ -86,7 +88,7 @@ export class Player {
     let mz = -cos * input.forward - sin * input.strafe;
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const s = (this.inWater ? speed * 0.5 : speed) * this.speedMul;
+    const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul;
     // 地上はすぐ止まる、空中は少し流れる
     const k = this.onGround || this.inWater ? 1 : 0.15;
     const cs = B.water.currentSpeed;
@@ -94,7 +96,7 @@ export class Player {
     this.vx += (mx * s + cx - this.vx) * Math.min(1, k * dt * 20);
     this.vz += (mz * s + cz - this.vz) * Math.min(1, k * dt * 20);
 
-    if (this.inWater) {
+    if (this.inWater || this.inLava) {
       this.vy -= P.gravity * 0.25 * dt;
       if (input.jump) this.vy = Math.min(this.vy + 30 * dt, 3);
       this.vy = Math.max(this.vy, -3);

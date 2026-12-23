@@ -510,3 +510,9 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 #mquiz .mq-row { display: flex; gap: 8px; margin-top: 6px; }
 #mquiz .mq-prize { margin: 4px 0; font-size: 15px; font-weight: 700; color: #ffd24a; }
 #mquiz .mq-again { margin: 0 0 4px; font-size: 13px; color: #ffb36b; font-weight: 700; }
+
+/* 燃えている（51 の 4章） */
+#burn { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(255,90,0,.45) 100%); }
+#burn.on { opacity: 1; animation: burnflick .5s infinite alternate; }
+@keyframes burnflick { from { opacity: .75 } to { opacity: 1 } }

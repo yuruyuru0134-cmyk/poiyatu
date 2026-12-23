@@ -331,6 +331,18 @@ export class Hud {
   }
 
   /** ダメージを受けた：画面のふちが赤くなり、ゲージが揺れる（03 の 4章） */
+  private burnEl: HTMLDivElement | null = null;
+  /** 燃えている間、画面のふちを赤く（51 の 4章） */
+  setBurning(on: boolean) {
+    if (!this.burnEl) {
+      if (!on) return;
+      this.burnEl = document.createElement('div');
+      this.burnEl.id = 'burn';
+      document.body.appendChild(this.burnEl);
+    }
+    this.burnEl.classList.toggle('on', on);
+  }
+
   hurt() {
     this.renderStatus();
     this.hurtEl.classList.add('on');

@@ -22,6 +22,7 @@ function pickAnimal(biome: string, onGrass: boolean, rand: () => number): string
 }
 import type { Rand } from '../core/rng';
 import { flowAt } from '../gameplay/fluid';
+import { isLava } from '../gameplay/lava';
 import type { World } from '../world/world';
 
 const M = B.mobs;
@@ -692,6 +693,10 @@ export class Mobs {
       if (!this.collides(world, m.kind, m.x, ny, m.z)) { m.y = ny; m.onGround = false; }
       else { if (m.vy < 0) { m.onGround = true; m.y = Math.ceil(ny - 1e-6); while (this.collides(world, m.kind, m.x, m.y, m.z)) m.y += 0.05; } m.vy = 0; }
       if (m.y < -10) { this.remove(m); continue; }
+      // 溶岩に入るとやけど（51 の 4章）。0.5秒ごとに 4。岩の巨人は平気
+      if (m.kind !== 'giant' && m.invuln === 0 && isLava(world.get(Math.floor(m.x), Math.floor(m.y + 0.1), Math.floor(m.z)))) {
+        if (this.hurt(m, B.lava.damage, m.x, m.z, 0)) { ev.killed(m); continue; }
+      }
       // マグマブロックの上ではやけど（17 の 5章）。岩の巨人は平気
       if (m.onGround && m.kind !== 'giant' && m.invuln === 0) {
         const hot = block(world.get(Math.floor(m.x), Math.floor(m.y - 0.05), Math.floor(m.z)))?.hot;

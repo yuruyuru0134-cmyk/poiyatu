@@ -22,6 +22,8 @@ export interface BlockDef {
   explosive?: { power: number; fuseTicks: number };
   /** 水（15 の 2章）。level 0＝水源、1〜7＝流れる水、falling＝落ちる水 */
   liquid?: { level: number; falling?: boolean };
+  /** 溶岩（51章）。level 0=源 1..3=流れ */
+  lava?: { level: number; falling?: boolean };
   /** 上に乗るとやけどする（マグマブロック、17 の 5章）。0.5秒ごとのダメージ */
   hot?: number;
   /** 作物の育ち具合（0〜7。21 の 3章） */
@@ -70,7 +72,7 @@ const items = new Map<string, ItemDef>();
 for (const i of itemsJson as ItemDef[]) items.set(i.key, i);
 // ブロックはすべて、同じ key の「置くためのアイテム」を自動で持つ（08 データ仕様書 2章）
 for (const b of blocks) {
-  if (b.liquid) continue; // 水は持ち物にならない
+  if (b.liquid || b.lava) continue; // 水・溶岩は持ち物にならない
   if (!items.has(b.key)) items.set(b.key, { key: b.key, name: b.name, maxStack: 64, placeBlock: b.key });
 }
 

@@ -1772,5 +1772,128 @@
     "blastResistance": 0.4,
     "shape": "ladder_w",
     "climb": true
+  },
+  {
+    "id": 83,
+    "key": "lava",
+    "name": "溶岩",
+    "textures": {
+      "all": "lava"
+    },
+    "solid": false,
+    "transparent": false,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 100,
+    "lava": {
+      "level": 0
+    }
+  },
+  {
+    "id": 84,
+    "key": "flowing_lava_1",
+    "name": "流れる溶岩",
+    "textures": {
+      "all": "lava"
+    },
+    "solid": false,
+    "transparent": false,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 100,
+    "lava": {
+      "level": 1
+    }
+  },
+  {
+    "id": 85,
+    "key": "flowing_lava_2",
+    "name": "流れる溶岩",
+    "textures": {
+      "all": "lava"
+    },
+    "solid": false,
+    "transparent": false,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 100,
+    "lava": {
+      "level": 2
+    }
+  },
+  {
+    "id": 86,
+    "key": "flowing_lava_3",
+    "name": "流れる溶岩",
+    "textures": {
+      "all": "lava"
+    },
+    "solid": false,
+    "transparent": false,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 100,
+    "lava": {
+      "level": 3
+    }
+  },
+  {
+    "id": 87,
+    "key": "falling_lava",
+    "name": "落ちる溶岩",
+    "textures": {
+      "all": "lava"
+    },
+    "solid": false,
+    "transparent": false,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 100,
+    "lava": {
+      "level": 0,
+      "falling": true
+    }
+  },
+  {
+    "id": 88,
+    "key": "obsidian",
+    "name": "黒曜石",
+    "textures": {
+      "all": "obsidian"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "obsidian",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1200
   }
 ]

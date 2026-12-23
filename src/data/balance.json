@@ -1316,5 +1316,17 @@
   "bridge": {
     "_note": "47 章",
     "reach": 2
+  },
+  "lava": {
+    "_note": "51 章。本家と同じ値（R-138）",
+    "flowDelayTicks": 30,
+    "maxLevel": 3,
+    "flowChecksPerTick": 32,
+    "damage": 4,
+    "damageEveryTicks": 10,
+    "fireTicks": 300,
+    "fireDamageEveryTicks": 20,
+    "moveMul": 0.5,
+    "levelY": 10
   }
 }

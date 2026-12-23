@@ -12,6 +12,7 @@ const ID = {
   dirt: blockId('dirt'),
   stone: blockId('stone'),
   magma: blockId('magma_block'),
+  lava: blockId('lava'),
   tallGrass: blockId('tall_grass'),
   copper: blockId('copper_ore'),
   gold: blockId('gold_ore'),
@@ -188,6 +189,12 @@ export class TerrainGenerator {
         }
       }
     }
+
+    // 5.4：地下の溶岩だまり（51 の 5章）。深い洞窟（y ≦ lava.levelY）の空きは溶岩で満たす（本家の旧地形と同じ）
+    const LV = B.lava.levelY;
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++)
+        for (let y = 1; y <= LV; y++) if (c.get(lx, y, lz) === AIR) c.set(lx, y, lz, ID.lava);
 
     // 5.5：マグマブロック（17 の 5章）。地下の深い洞窟の床に、ところどころ固まりで
     const MG = B.magma;

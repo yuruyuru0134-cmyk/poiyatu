@@ -1057,5 +1057,15 @@
       "heal": 4,
       "leaves": "glass_bottle"
     }
+  },
+  {
+    "key": "water_bucket",
+    "name": "水入りバケツ",
+    "maxStack": 1
+  },
+  {
+    "key": "lava_bucket",
+    "name": "溶岩入りバケツ",
+    "maxStack": 1
   }
 ]

@@ -37,6 +37,8 @@ import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
+import { LavaSim, isLava, LAVA } from './gameplay/lava';
+import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
@@ -140,6 +142,9 @@ export class Game {
   private drillTipAt = -999;
   private water: WaterFlow;
   fluid: FluidSim;
+  lava: LavaSim;
+  /** 燃えている残りティック（51 の 4章） */
+  fireTicks = 0;
   health = new Health();
   mobs: Mobs;
   arrows: Arrows;
@@ -186,10 +191,12 @@ export class Game {
     if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left);
     this.water = new WaterFlow(this.world, WATER);
     this.fluid = new FluidSim(this.world, SEA, B.water.flowDelayTicks, (x, y, z) => this.water.opened(x, y, z));
+    this.lava = new LavaSim(this.world, B.lava.flowDelayTicks, B.lava.maxLevel);
     // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
     this.world.onChange = (x, y, z, _old, id) => {
       if (id === AIR) this.water.opened(x, y, z);
       this.fluid.touch(x, y, z);
+      this.lava.touch(x, y, z);
     };
     // チャンクを読み込んだら、湧き水と、隣のチャンクから流れ込んでいる水を流し始める（15 の 6章）
     this.world.onChunkLoaded = (c) => {
@@ -719,6 +726,8 @@ export class Game {
     // 防具を持ってタップ → 身に着ける（23 の 3章）
     const held = this.heldKey();
     if (held && item(held)?.armor && !this.creative) { this.equipArmor(this.slots, this.selected); return; }
+    // バケツ（51 の 6章）：水源・溶岩源をくむ／水・溶岩を流す
+    if (held === 'bucket' || held === 'water_bucket' || held === 'lava_bucket') { if (this.useBucket(sx, sy, held)) return; }
     // 食べ物を持ってタップ → どこをタップしても食べる（空でもよい。生肉もそのまま食べられる。21 の 1章）
     const hit = this.pick(sx, sy);
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
@@ -823,6 +832,55 @@ export class Game {
       this.sfx.place();
       this.useOne(); // サバイバルでは置いた分だけ減る（19 の 1章）
     }
+  }
+
+  /** 指の先で、最初に当たる液体か固いブロックを探す（バケツ用。51 の 6章） */
+  private pickFluid(sx: number, sy: number): { x: number; y: number; z: number; id: number; prev: [number, number, number] | null } | null {
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const d = this.raycaster.ray.direction, o = this.renderer.camera.position, p = this.player;
+    let prev: [number, number, number] | null = null;
+    for (let t = 0; t < 12; t += 0.1) {
+      const x = Math.floor(o.x + d.x * t), y = Math.floor(o.y + d.y * t), z = Math.floor(o.z + d.z * t);
+      if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.eyeY(), z + 0.5 - p.z) > B.player.reach + 0.87) {
+        if (t > 3) break; else continue;
+      }
+      const id = this.world.get(x, y, z);
+      if (id !== AIR && (isLiquid(id) || isLava(id) || isSolid(id))) return { x, y, z, id, prev };
+      if (!prev || prev[0] !== x || prev[1] !== y || prev[2] !== z) prev = [x, y, z];
+    }
+    return null;
+  }
+
+  /** バケツを使う。使えたら true */
+  private useBucket(sx: number, sy: number, held: string): boolean {
+    const f = this.pickFluid(sx, sy);
+    if (!f) return false;
+    const sl = this.slots[this.selected];
+    if (held === 'bucket') {
+      const got = f.id === SOURCE_WATER ? 'water_bucket' : f.id === LAVA ? 'lava_bucket' : null;
+      if (!got) return false; // 流れている所はくめない（本家と同じ）
+      this.world.set(f.x, f.y, f.z, AIR);
+      if (!this.creative) {
+        if (sl.count <= 1) this.slots[this.selected] = { key: got, count: 1 };
+        else { this.useOne(); const left = addItem(this.allSlots(), got, 1); if (left) this.entities.dropItem(got, left, this.player.x, this.player.y + 1, this.player.z, 0.3); }
+      }
+      this.hud.renderHotbar();
+      this.sfx.place();
+      this.hud.toast(t(got === 'water_bucket' ? 'lava.scoopWater' : 'lava.scoop'), 1200);
+      return true;
+    }
+    // 流す：液体のマスならそこに、固いブロックなら手前のマスに
+    const at = isSolid(f.id) ? f.prev : [f.x, f.y, f.z] as [number, number, number];
+    if (!at) return false;
+    const cur = this.world.get(at[0], at[1], at[2]);
+    if (cur !== AIR && !isLiquid(cur) && !isLava(cur) && !isPlant(cur)) return false;
+    this.world.set(at[0], at[1], at[2], held === 'water_bucket' ? SOURCE_WATER : LAVA);
+    if (!this.creative) this.slots[this.selected] = { key: 'bucket', count: 1 };
+    this.hud.renderHotbar();
+    this.sfx.place();
+    this.hud.toast(t(held === 'water_bucket' ? 'lava.pourWater' : 'lava.pour'), 1200);
+    return true;
   }
 
   /** 足場を横にのばす（47 章）。置けたら true */
@@ -1071,6 +1129,23 @@ export class Game {
   }
 
   /** プレイヤーがダメージを受ける（16 の 2章） */
+  /** 溶岩と火（51 の 4章）。溶岩の中は 0.5秒ごとに 4、出たあとも 15秒燃えて 1秒ごとに 1。水に入れば消える */
+  private lavaTick() {
+    const p = this.player;
+    const L = B.lava;
+    const inLava = [0.1, 1.0].some((dy) => isLava(this.world.get(Math.floor(p.x), Math.floor(p.y + dy), Math.floor(p.z))));
+    p.inLava = inLava;
+    if (inLava) {
+      this.fireTicks = L.fireTicks;
+      if (this.tickCount % L.damageEveryTicks === 0) this.hurtPlayer(L.damage, t('lava.burn'));
+    } else if (this.fireTicks > 0) {
+      if (p.inWater) { this.fireTicks = 0; this.hud.setBurning(false); return; }
+      this.fireTicks--;
+      if (this.tickCount % L.fireDamageEveryTicks === 0) this.hurtPlayer(1, t('lava.fire'));
+    }
+    this.hud.setBurning(this.fireTicks > 0);
+  }
+
   hurtPlayer(n: number, cause: string, bypassArmor = false) {
     if (this.creative) return; // クリエイティブはダメージなし（02 の 12章）
     const raw = n;
@@ -1601,6 +1676,7 @@ export class Game {
       // ヒヒイロカネの道具を持っていると、やけどしない（32 の 3章）
       if (hot && !this.heldKey()?.startsWith('hihiirokane_')) this.hurtPlayer(hot, 'マグマブロックでやけど');
     }
+    this.lavaTick();
     this.revealMap();
     if (this.tickCount % B.bgm.checkEveryTicks === 0) this.updateMusic();
     const boom = this.entities.tick(this.world, p.x, p.y, p.z, (key, count, extra) => {
@@ -1618,6 +1694,7 @@ export class Game {
     this.processBlasts();
     this.water.step(B.water.flowPerTick);
     this.fluid.step(B.water.flowChecksPerTick);
+    this.lava.step(B.lava.flowChecksPerTick);
 
     // 長押し中：狙ったブロックを壊し続ける（13 の 2.1、2.2）
     if (this.breakDelay > 0) this.breakDelay--;

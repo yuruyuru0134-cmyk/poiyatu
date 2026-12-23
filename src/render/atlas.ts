@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 5;
+export const ROWS = 6;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -22,6 +22,7 @@ export const TILE_NAMES = [
   'tin_ore', 'zinc_ore', 'quartz_ore', 'diamond_ore', 'mithril_ore', 'kureria_ore', 'orichalcum_ore', 'hihiirokane_ore',
   'sea_brick', 'sky_brick', 'cloud_stone', 'kureria_block',
   'tower_brick', 'kinoko_stem', 'kinoko_cap', 'ladder',
+  'lava', 'obsidian',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -335,6 +336,13 @@ function paint(name: string, p: Painter, r: Rand) {
       const crack = (x * 7 + y * 3) % 11 === 0 || (x + y * 5) % 13 === 0 || r() < 0.08;
       return vary(hex(crack ? (r() < 0.5 ? '#ffb02e' : '#ff6a1a') : r() < 0.3 ? '#5a1d10' : '#3a1a14'), r, 0.08);
     }); break;
+    // 溶岩（51 の 7章）：明るい橙のうねりに、黄色い明るい筋（オリジナル）
+    case 'lava': p.fill((x, y) => {
+      const w = Math.sin((x + Math.sin(y * 0.7) * 2.2) * 0.8) + Math.sin((y + Math.cos(x * 0.6) * 2) * 0.9);
+      return vary(hex(w > 1.1 ? '#ffd23a' : w > 0.2 ? '#ff9a1e' : w > -0.8 ? '#e8651a' : '#b8401a'), r, 0.04);
+    }); break;
+    // 黒曜石：黒むらさきの石に、すこし明るいむらさきの欠け（オリジナル）
+    case 'obsidian': p.fill(() => vary(hex(r() < 0.1 ? '#3d2a5c' : r() < 0.35 ? '#1a1226' : '#0f0b17'), r, 0.06)); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));

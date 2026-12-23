@@ -22,5 +22,10 @@
  {
   "item": "chest",
   "burnTime": 300
+ },
+ {
+  "item": "lava_bucket",
+  "burnTime": 20000,
+  "leaves": "bucket"
  }
 ]

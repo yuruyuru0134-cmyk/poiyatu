@@ -85,7 +85,9 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         const buf = isWater ? out.water : def.light > 0 ? out.glow : out.opaque;
         if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
         // 水面の高さ（15 の 2章）。上も水なら上までつなげる
-        const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : 1;
+        const lv = def.lava;
+        // 溶岩の面の高さ（51 の 7章）：上も溶岩ならつなげる。源 0.9、流れは段階ごとに低く
+        const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : lv ? (block(at(x, y + 1, z))?.lava ? 1 : lv.falling || lv.level === 0 ? 0.9 : (4 - lv.level) / 4.5) : 1;
         const flow = isWater ? waterFlow(world, at, id, x, y, z, cx * CHUNK + x, cz * CHUNK + z) : null;
         for (const f of FACES) {
           const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
@@ -107,7 +109,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
           for (let k = 0; k < 4; k++) {
             const c = f.c[k];
             const vx = x + c[0], vy = y + c[1], vz = z + c[2];
-            buf.pos.push(cx * CHUNK + vx, isWater && c[1] === 1 ? y + top : vy, cz * CHUNK + vz);
+            buf.pos.push(cx * CHUNK + vx, (isWater || lv) && c[1] === 1 ? y + top : vy, cz * CHUNK + vz);
             const uv = UVCORNER[k];
             buf.uv.push(uv[0] ? u1 : u0, uv[1] ? v1 : v0);
             // 角の影：その角に接する3つのマスを調べる

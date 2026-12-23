@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.30（正解するまでクイズ）",
+  "app.subtitle": "試作版 v0.31（溶岩と黒曜石）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -185,5 +185,12 @@
   "mq.close": "ぼうけんへ",
   "mq.prize": "ごほうび：{name}×{n}",
   "mq.again": "ことばを かえて もう一回！（{n}回目）",
-  "mq.wrong": "❌ ざんねん……ことばを かえて もう一回 出すよ"
+  "mq.wrong": "❌ ざんねん……ことばを かえて もう一回 出すよ",
+  "lava.burn": "溶岩でやけど",
+  "lava.fire": "燃えてしまった",
+  "lava.scoop": "溶岩をくんだ",
+  "lava.pour": "溶岩を流した",
+  "lava.scoopWater": "水をくんだ",
+  "lava.pourWater": "水を流した",
+  "lava.noWater": "ここには水を流せない"
 }
