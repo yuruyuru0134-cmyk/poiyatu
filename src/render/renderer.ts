@@ -298,6 +298,9 @@ export class Renderer {
   }
 
   /** 時刻に合わせて、空・明るさ・太陽と月を変える（17 の 1章） */
+  /** 暗視のくすり（76 章） */
+  setNightVision(on: boolean, nether: boolean) { this.minUniform.value = on ? 0.75 : nether ? 0.36 : B.light.minBrightness; }
+
   /** ネザー（75 章）：空が無い。赤いきり、少し明るめの暗さ */
   setNether(on: boolean) {
     this.minUniform.value = on ? 0.36 : B.light.minBrightness;

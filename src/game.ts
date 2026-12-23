@@ -39,6 +39,8 @@ import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repa
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
 import { Decor } from './render/decor';
+import { BREW_TICKS, EFFECT_COLOR, EFFECT_NAME, Effects as PotionEffects, FUEL_PER_POWDER, brew, potionKind } from './gameplay/potions';
+export interface Brew { bottles: Slot[]; ing: Slot; fuel: number; t: number }
 import { FV, Redstone, placeFacing, type Face, type RsHost } from './gameplay/redstone';
 import type { Dim } from './world/world';
 interface DimState { dim: Dim; world: World; water: WaterFlow; fluid: FluidSim; lava: LavaSim; rs: Redstone }
@@ -139,6 +141,10 @@ export class Game {
   enemyShots!: EnemyShots;
   /** のろさの残りティック（69 章） */
   slowLeft = 0;
+  /** くすりの効き目（76 章） */
+  pfx = new PotionEffects();
+  /** 醸造台（76 章） */
+  brews = new Map<string, Brew>();
   /** 最後にねむってからのティック（ヨゾラエイ。69 章） */
   restTicks = 0;
   private lastWalk = { x: 0, z: 0 };
@@ -236,6 +242,7 @@ export class Game {
     for (const [k, v] of Object.entries(info.chests ?? {})) this.chests.set(k, decodeSlots(v));
     for (const [k, v] of Object.entries(info.signs ?? {})) this.signs.set(k, v);
     for (const [k, v] of Object.entries(info.frames ?? {})) this.frames.set(k, v);
+    for (const [k, v] of Object.entries(info.brews ?? {})) this.brews.set(k, { bottles: decodeSlots(v.bottles), ing: decodeSlots([v.ing])[0], fuel: v.fuel, t: v.t });
     for (const [k, v] of Object.entries(info.canes ?? {})) this.canes.set(k, v);
     for (const [k, v] of Object.entries(info.crops ?? {})) this.crops.set(k, v);
     this.health.hunger = !this.creative;
@@ -629,7 +636,9 @@ export class Game {
   /** 回復薬を飲む（43 の 3章）。すぐ体力が 4 もどり、ガラスびんが残る */
   drink(key: string) {
     const pt = item(key)?.potion;
-    if (!pt || this.creative) return;
+    if (!pt) return;
+    if (pt.kind) { this.usePotion(key, pt.kind, !!pt.splash); return; } // 76 章のくすり
+    if (this.creative) return;
     if (this.health.hp >= this.health.maxHp) { this.hud.toast(t('potion.full'), 1400); return; }
     this.health.heal(pt.heal);
     this.useOne();
@@ -879,6 +888,7 @@ export class Game {
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
     this.info.frames = Object.fromEntries(this.frames);
+    this.info.brews = Object.fromEntries([...this.brews].map(([k, v]) => [k, { bottles: encodeSlots(v.bottles), ing: encodeSlots([v.ing])[0], fuel: v.fuel, t: v.t }]));
     this.info.repeaters = Object.fromEntries(this.dims.over!.rs.delays);
     this.info.vehicles = this.vehicles.list.map((v) => ({ kind: v.kind, x: v.x, y: v.y, z: v.z, yaw: v.yaw }));
     this.info.canes = Object.fromEntries(this.canes);
@@ -975,6 +985,8 @@ export class Game {
     if (held && item(held)?.armor && !this.creative) { this.equipArmor(this.slots, this.selected); return; }
     // バケツ（51 の 6章）：水源・溶岩源をくむ／水・溶岩を流す
     if (held === 'bucket' || held === 'water_bucket' || held === 'lava_bucket') { if (this.useBucket(sx, sy, held)) return; }
+    // ガラスびんで水をくむ → 水のびん（76 章）
+    if (held === 'glass_bottle') { const f = this.pickFluid(sx, sy); if (f && f.id === SOURCE_WATER) { this.useOne(); const left = this.give('potion_water', 1); if (left) this.entities.dropItem('potion_water', 1, this.player.x, this.player.y + 1, this.player.z); this.sfx.place(); this.hud.toast(t('potion.water'), 1200); return; } }
     // 食べ物を持ってタップ → どこをタップしても食べる（空でもよい。生肉もそのまま食べられる。21 の 1章）
     const hit = this.pick(sx, sy);
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
@@ -1059,6 +1071,8 @@ export class Game {
     if (hit.id === BARREL) { this.chest(bkey); this.hud.inv.open('chest', bkey); return; } // 樽：上がふさがっていても開く（70 章）
     // かまど（19 の 4章）
     if (hit.id === FURNACE) { this.hud.inv.open('furnace', bkey); return; }
+    if (target?.key === 'brewing_stand') { this.brew(bkey); this.hud.inv.open('brew', bkey); return; } // 醸造台（76 章）
+    if (target?.key === 'smithing_table') { this.hud.inv.open('smith'); return; } // 鍛冶台（76 章）
     // 修理台：持っている道具を直す（02 の 8.1）
     if (hit.id === REPAIR) {
       this.repairAtTable();
@@ -1438,11 +1452,11 @@ export class Game {
     p.inLava = inLava;
     if (inLava) {
       this.fireTicks = L.fireTicks;
-      if (this.tickCount % L.damageEveryTicks === 0) this.hurtPlayer(L.damage, t('lava.burn'));
+      if (this.tickCount % L.damageEveryTicks === 0 && !this.fireRes()) this.hurtPlayer(L.damage, t('lava.burn'));
     } else if (this.fireTicks > 0) {
       if (p.inWater) { this.fireTicks = 0; this.hud.setBurning(false); return; }
       this.fireTicks--;
-      if (this.tickCount % L.fireDamageEveryTicks === 0) this.hurtPlayer(1, t('lava.fire'));
+      if (this.tickCount % L.fireDamageEveryTicks === 0 && !this.fireRes()) this.hurtPlayer(1, t('lava.fire'));
     }
     this.hud.setBurning(this.fireTicks > 0);
   }
@@ -1501,7 +1515,7 @@ export class Game {
     p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = -0.15;
     p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.landedFall = 0;
     this.health.reset();
-    this.restTicks = 0; this.slowLeft = 0; p.effectMul = 1;
+    this.restTicks = 0; this.slowLeft = 0; p.effectMul = 1; this.pfx.clear();
     // 戻った場所のすぐ近くの敵は消す（戻った瞬間にまたやられないように）
     for (const m of [...this.mobs.list]) if (Math.hypot(m.x - s.x, m.z - s.z) < 16) this.mobs.remove(m);
     this.dead = false;
@@ -1733,6 +1747,7 @@ export class Game {
     this.swing = 0.01;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
     let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack')) + this.armorAttack();
+    dmg = Math.max(0, dmg + this.pfx.attackAdd()); // 力・弱さのくすり（76 章）
     if (m.invuln > 0) return true;
     this.attackCd = weapon?.cooldownTicks ?? 0;
     // クレリアの剣：魔物（襲ってくる敵）には威力が上がる（52 の 3章）
@@ -2208,7 +2223,116 @@ export class Game {
   }
 
   /** 火が平気か（火の耐性の薬。76 章で使う） */
-  fireRes(): boolean { return false; }
+  fireRes(): boolean { return this.pfx.level('fire_res') > 0; }
+
+  /** くすりの効き目を 毎ティック当てはめる（76 章） */
+  private tickEffects() {
+    const e = this.pfx, p = this.player;
+    e.tick();
+    p.effectMul = e.speedMul();
+    if (e.level('regen') && this.tickCount % Math.max(1, 50 >> (e.level('regen') - 1)) === 0) this.health.heal(1);
+    if (e.level('water_breathing')) this.health.air = Math.max(this.health.air, B.health.airTicks - 1);
+    this.mobs.playerInvisible = e.level('invisibility') > 0;
+    const nv = e.level('night_vision') > 0;
+    if (nv !== this.nvOn) { this.nvOn = nv; this.renderer.setNightVision(nv, this.dim === 'nether'); }
+    if (this.tickCount % 10 === 0) this.hud.renderEffects([...e.list].map(([k, v]) => ({ name: EFFECT_NAME[k] + (v.level > 1 ? ' ' + ['', 'I', 'II', 'III', 'IV'][v.level] : ''), left: Math.ceil(v.ticks / 20), color: EFFECT_COLOR[k] })));
+  }
+  private nvOn = false;
+
+  /** くすりを飲む・投げる（76 章） */
+  private usePotion(key: string, kind: string, splash: boolean) {
+    const pk = potionKind(kind);
+    if (!pk) return;
+    if (splash) {
+      const d = new THREE.Vector3(); this.renderer.camera.getWorldDirection(d);
+      const p = this.player;
+      this.arrows.throwSplash(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, 14, kind, parseInt((pk.effect ? EFFECT_COLOR[pk.effect] : '#3a6ad0').slice(1), 16));
+      if (!this.creative) this.useOne();
+      this.hud.renderHotbar();
+      return;
+    }
+    this.applyPotion(kind, 1);
+    if (!this.creative) { this.useOne(); const left = this.give('glass_bottle', 1); if (left > 0) this.entities.dropItem('glass_bottle', left, this.player.x, this.player.y + 1, this.player.z); }
+    this.sfx.place();
+    this.hud.toast(t('potion.drank', { name: item(key)!.name }), 1200);
+    this.hud.renderHotbar(); this.hud.renderStatus();
+  }
+
+  /** くすりを自分に（f＝効き目の割合。投げた時は近いほど強い） */
+  private applyPotion(kind: string, f: number) {
+    const pk = potionKind(kind);
+    if (!pk?.effect) return;
+    if (pk.effect === 'healing') { this.health.heal(Math.round(4 * pk.level * f)); return; }
+    if (pk.effect === 'harming') { this.hurtPlayer(Math.round(6 * pk.level * f), t('potion.harm'), true); return; }
+    const ticks = Math.round(pk.ticks * f);
+    if (pk.effect === 'poison') { this.health.poisonLeft = Math.max(this.health.poisonLeft, ticks); return; }
+    this.pfx.add(pk.effect, pk.level, ticks);
+  }
+
+  /** 投げたくすりが割れた：4マス以内（本家と同じ。投げるくすりは 時間が 3/4） */
+  private splashAt(x: number, y: number, z: number, kind: string) {
+    const pk = potionKind(kind);
+    this.effects.poof(x, y, z, parseInt((pk?.effect ? EFFECT_COLOR[pk.effect] : '#3a6ad0').slice(1), 16));
+    const p = this.player, d = Math.hypot(p.x - x, p.y + 0.9 - y, p.z - z);
+    if (d < 4) this.applyPotion(kind, (1 - d / 4) * 0.75 + (pk?.instant ? 0.25 : 0));
+    for (const m of [...this.mobs.list]) {
+      const md = Math.hypot(m.x - x, m.y - y, m.z - z);
+      if (md >= 4 || !pk?.effect) continue;
+      const f = 1 - md / 4;
+      if (pk.effect === 'harming') { if (this.mobs.hurt(m, 6 * pk.level * f, x, z, 0)) this.killMob(m); }
+      else if (pk.effect === 'healing') m.hp = Math.min(m.hp + 4 * pk.level * f, ANIMAL_DEFS[m.kind]?.hp ?? m.hp);
+      else if (pk.effect === 'slowness') this.mobs.addStatus(m, 'slow', Math.round(pk.ticks * 0.75 * f));
+      else if (pk.effect === 'poison') { if (this.mobs.hurt(m, 2 * pk.level, x, z, 0)) this.killMob(m); }
+    }
+    this.sfx.breakBlock();
+  }
+
+  /** 醸造台（76 章） */
+  brew(key: string): Brew {
+    let b = this.brews.get(key);
+    if (!b) { b = { bottles: [empty(), empty(), empty()], ing: empty(), fuel: 0, t: 0 }; this.brews.set(key, b); }
+    return b;
+  }
+  /** 持ち物の物を醸造台へ：くすり・水のびんは下の3つ、ブレイズパウダーは燃料、ほかは材料 */
+  brewInsert(key: string, i: number) {
+    const all = this.allSlots(), s = all[i], b = this.brew(key);
+    if (isEmpty(s)) return;
+    if (s.key === 'blaze_powder' && b.fuel < 20) { b.fuel += FUEL_PER_POWDER; s.count--; if (s.count <= 0) all[i] = empty(); return; }
+    if (item(s.key)?.potion?.kind) { const j = b.bottles.findIndex((x) => isEmpty(x)); if (j < 0) return; b.bottles[j] = { key: s.key, count: 1 }; s.count--; if (s.count <= 0) all[i] = empty(); return; }
+    if (!isEmpty(b.ing) && b.ing.key !== s.key) return;
+    if (isEmpty(b.ing)) b.ing = { key: s.key, count: 0 };
+    b.ing.count++; s.count--; if (s.count <= 0) all[i] = empty();
+  }
+  brewTake(key: string, which: number) {
+    const b = this.brew(key);
+    const s = which < 3 ? b.bottles[which] : b.ing;
+    if (isEmpty(s)) return;
+    const left = this.give(s.key, s.count);
+    if (left) s.count = left; else if (which < 3) b.bottles[which] = empty(); else b.ing = empty();
+  }
+  /** 醸造台が1ティック進む：20秒で 材料1つを使って3本まで変える */
+  private tickBrews() {
+    for (const [, b] of this.brews) {
+      const can = !isEmpty(b.ing) && b.fuel > 0 && b.bottles.some((x) => !isEmpty(x) && brew(x.key, b.ing.key));
+      if (!can) { b.t = 0; continue; }
+      if (++b.t < BREW_TICKS) continue;
+      b.t = 0; b.fuel--;
+      for (let i = 0; i < 3; i++) { const x = b.bottles[i]; if (isEmpty(x)) continue; const to = brew(x.key, b.ing.key); if (to) b.bottles[i] = { key: to, count: 1 }; }
+      b.ing.count--; if (b.ing.count <= 0) b.ing = empty();
+      this.achieve(this.ach.event('brew'));
+    }
+  }
+
+  /** 鍛冶台（76 章）：ダイヤの道具・防具＋ネザライトインゴット → ネザライト（強化は そのまま） */
+  smithOptions(i: number): { label: string; cost: string; ok: boolean; why?: string; run: () => void }[] {
+    const all = this.allSlots(), s = all[i];
+    if (!s || isEmpty(s) || !s.key.startsWith('diamond_')) return [];
+    const to = s.key.replace('diamond_', 'netherite_');
+    if (!item(to)) return [];
+    const have = countOf(all, 'netherite_ingot');
+    return [{ label: t('smith.up', { name: item(to)!.name }), cost: t('smith.cost'), ok: have > 0 || this.creative, why: t('smith.need'),
+      run: () => { if (!this.creative) removeItem(all, 'netherite_ingot', 1); const max = maxDur(to), was = maxDur(s.key); s.key = to; if (s.dur !== undefined) s.dur = Math.round(max * (s.dur / Math.max(1, was))); this.sfx.place(); this.hud.toast(t('smith.done', { name: item(to)!.name }), 1800); this.hud.renderHotbar(); this.achieve(this.ach.event('netherite')); } }];
+  }
 
   /** 入れ物などの場所の名前（75 章）：ネザーは頭に N| を付ける */
   pk(x: number, y: number, z: number): string { return `${DIM_PREFIX[this.dim]}${x},${y},${z}`; }
@@ -2495,7 +2619,7 @@ export class Game {
     if (this.spectator) return;
     const p = this.player;
     const err = (B.potionFx.aimError as Record<string, number>)[this.diff] ?? 6;
-    const potion = kind === 'potion' ? pickPotion(Math.hypot(p.x - m.x, p.z - m.z), this.health.hp, this.slowLeft > 0, this.health.poisonLeft > 0) : undefined;
+    const potion = kind === 'potion' ? pickPotion(Math.hypot(p.x - m.x, p.z - m.z), this.health.hp, this.pfx.level('slowness') > 0, this.health.poisonLeft > 0) : undefined;
     this.enemyShots.fire(m, kind, dmg, speed, p.x, p.y + 1.1, p.z, err, potion);
     // ヒノコ精は 小さい火の玉を3つ続けて撃つ（本家と同じ）
     if (kind === 'fireball_small') for (const d of [6, 12]) setTimeout(() => { if (this.mobs.list.includes(m)) this.enemyShots.fire(m, kind, dmg, speed, this.player.x, this.player.y + 1.1, this.player.z, err); }, d * 50);
@@ -2506,7 +2630,7 @@ export class Game {
   private shotHit(s: Shot) {
     const p = this.player, name = MOB_NAMES[s.from.kind] ?? '';
     if (s.kind === 'potion') {
-      if (s.potion === 'slow') { this.slowLeft = B.potionFx.witchSlowTicks; p.effectMul = B.potionFx.slowMul; this.hud.toast(t('fx.slow'), 1600); }
+      if (s.potion === 'slow') { this.pfx.add('slowness', 1, B.potionFx.witchSlowTicks); this.hud.toast(t('fx.slow'), 1600); }
       else if (s.potion === 'poison') { this.health.poisonLeft = Math.max(this.health.poisonLeft, B.potionFx.witchPoisonTicks); this.hud.toast(t('fx.poison'), 1600); }
       else this.hurtPlayer(B.potionFx.harmDamage, t('fx.harm', { name }), true);
       return;
@@ -2740,7 +2864,7 @@ export class Game {
     // ペット（35 の 2章）：保存から戻す・ネコのそばでは体力の回復が速い・くつの効果
     this.restorePets();
     if (this.tickCount % 100 === 0 && this.health.hp < this.health.maxHp && !this.dead && this.mobs.list.some((m) => m.tamed && m.kind === 'noranyan' && Math.hypot(m.x - p.x, m.z - p.z) < 8)) { this.health.hp = Math.min(this.health.maxHp, this.health.hp + B.pets.catHealBonus); this.hud.renderStatus(); }
-    if (!this.riding) p.jumpMul = this.armor[3]?.key === 'pyon_boots' ? B.pets.pyonJump : 1;
+    if (!this.riding) p.jumpMul = (this.armor[3]?.key === 'pyon_boots' ? B.pets.pyonJump : 1) * this.pfx.jumpMul();
     // 図鑑・豆知識（32 の 5〜6章）
     if (this.tickCount % B.learn.discoverEveryTicks === 0) this.checkDiscoveries();
     // 理科のはかせ：スポーンの小屋の前にいる（32 の 7章）
@@ -2828,6 +2952,7 @@ export class Game {
       if (a.kind === 'trident' && !a.loyal) this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });
       if (ANIMAL_DEFS[m.kind]?.blink) { this.mobs.teleport(m, this.world, Math.random); return; } // ノッポカゲは飛んでくる物をよけてワープ（69 章）
       if (a.kind === 'warp') { this.warpTo(m.x, m.y + 0.5, m.z); return; }
+      if (a.kind === 'splash') { this.splashAt(a.x, a.y, a.z, a.potion!); return; }
       if (a.kind === 'snowball') { // ダメージ 0、ふっ飛ばすだけ（本家と同じ。63 章）
         const l = Math.hypot(a.vx, a.vz) || 1;
         m.vx += (a.vx / l) * B.snowball.knock; m.vz += (a.vz / l) * B.snowball.knock;
@@ -2851,6 +2976,7 @@ export class Game {
       // 外れた骨は地面に落ちて、拾える物になる
       if (a.kind === 'snowball') { this.effects.blockBreak(blockId('snow_block'), a.x - 0.5, a.y - 0.5, a.z - 0.5); return; }
       if (a.kind === 'warp') { this.warpTo(a.x, a.y, a.z); return; }
+      if (a.kind === 'splash') { this.splashAt(a.x, a.y, a.z, a.potion!); return; }
       if (a.kind === 'bone') this.entities.dropItem('bone', 1, a.x, a.y, a.z, 0.2);
       else if (a.kind === 'trident') this.entities.dropItem('trident', 1, a.x, a.y, a.z, 0.1, { extra: a.extra });
       else if (a.pickup) this.entities.dropItem('arrow', 1, a.x, a.y, a.z, 0.1);
@@ -2862,7 +2988,7 @@ export class Game {
     });
     this.enemyShots.tick(this.world, p.x, p.y, p.z, (s) => this.shotHit(s));
     // のろさ（69 章）
-    if (this.slowLeft > 0 && --this.slowLeft === 0) p.effectMul = 1;
+    this.tickEffects();
     // ねむらない日がつづくと ヨゾラエイが来る（69 章）
     if (!this.spectator) { this.restTicks++; if (this.dim === 'over') this.trySpawnPhantom(); }
     // ノッポカゲの目を見ると怒る（69 章）
@@ -2910,6 +3036,7 @@ export class Game {
     this.processBlasts();
     this.water.step(B.water.flowPerTick);
     this.rs.tick(); // レッドストーン（74 章）
+    this.tickBrews(); // 醸造台（76 章）
     this.fluid.step(B.water.flowChecksPerTick);
     this.lava.step(B.lava.flowChecksPerTick);
 

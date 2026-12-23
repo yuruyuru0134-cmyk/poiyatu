@@ -35,6 +35,8 @@ export interface WorldInfo {
   signs?: Record<string, string>;
   /** 額縁の中身（71 章） */
   frames?: Record<string, string>;
+  /** 醸造台（76 章） */
+  brews?: Record<string, { bottles: SavedSlot[]; ing: SavedSlot; fuel: number; t: number }>;
   /** リピーターの遅れ（74 章） */
   repeaters?: Record<string, number>;
   /** 置いたボート・トロッコ（73 章） */

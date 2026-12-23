@@ -2129,5 +2129,789 @@
     "key": "wither_skull",
     "name": "クロホネのずがい",
     "maxStack": 64
+  },
+  {
+    "key": "potion_water",
+    "name": "水のびん",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "water",
+      "splash": false
+    }
+  },
+  {
+    "key": "potion_awkward",
+    "name": "へんなくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "awkward",
+      "splash": false
+    }
+  },
+  {
+    "key": "potion_speed",
+    "name": "スピードのくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "speed",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_speed",
+    "name": "スピードのくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "speed",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_speed_long",
+    "name": "スピードのくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "speed_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_speed_long",
+    "name": "スピードのくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "speed_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_speed_strong",
+    "name": "スピードのくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "speed_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_speed_strong",
+    "name": "スピードのくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "speed_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_slowness",
+    "name": "のろさのくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "slowness",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_slowness",
+    "name": "のろさのくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "slowness",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_slowness_long",
+    "name": "のろさのくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "slowness_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_slowness_long",
+    "name": "のろさのくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "slowness_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_slowness_strong",
+    "name": "のろさのくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "slowness_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_slowness_strong",
+    "name": "のろさのくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "slowness_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_strength",
+    "name": "力のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "strength",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_strength",
+    "name": "力のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "strength",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_strength_long",
+    "name": "力のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "strength_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_strength_long",
+    "name": "力のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "strength_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_strength_strong",
+    "name": "力のくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "strength_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_strength_strong",
+    "name": "力のくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "strength_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_weakness",
+    "name": "弱さのくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "weakness",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_weakness",
+    "name": "弱さのくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "weakness",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_weakness_long",
+    "name": "弱さのくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "weakness_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_weakness_long",
+    "name": "弱さのくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "weakness_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_fire_res",
+    "name": "火の耐性のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "fire_res",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_fire_res",
+    "name": "火の耐性のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "fire_res",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_fire_res_long",
+    "name": "火の耐性のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "fire_res_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_fire_res_long",
+    "name": "火の耐性のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "fire_res_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_night_vision",
+    "name": "暗視のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "night_vision",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_night_vision",
+    "name": "暗視のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "night_vision",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_night_vision_long",
+    "name": "暗視のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "night_vision_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_night_vision_long",
+    "name": "暗視のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "night_vision_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_water_breathing",
+    "name": "水中呼吸のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "water_breathing",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_water_breathing",
+    "name": "水中呼吸のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "water_breathing",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_water_breathing_long",
+    "name": "水中呼吸のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "water_breathing_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_water_breathing_long",
+    "name": "水中呼吸のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "water_breathing_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_jump",
+    "name": "跳躍のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "jump",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_jump",
+    "name": "跳躍のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "jump",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_jump_long",
+    "name": "跳躍のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "jump_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_jump_long",
+    "name": "跳躍のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "jump_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_jump_strong",
+    "name": "跳躍のくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "jump_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_jump_strong",
+    "name": "跳躍のくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "jump_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_invisibility",
+    "name": "透明のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "invisibility",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_invisibility",
+    "name": "透明のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "invisibility",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_invisibility_long",
+    "name": "透明のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "invisibility_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_invisibility_long",
+    "name": "透明のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "invisibility_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_regen",
+    "name": "再生のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "regen",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_regen",
+    "name": "再生のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "regen",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_regen_long",
+    "name": "再生のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "regen_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_regen_long",
+    "name": "再生のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "regen_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_regen_strong",
+    "name": "再生のくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "regen_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_regen_strong",
+    "name": "再生のくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "regen_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_poison",
+    "name": "毒のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "poison",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_poison",
+    "name": "毒のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "poison",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_poison_long",
+    "name": "毒のくすり（長い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "poison_long",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_poison_long",
+    "name": "毒のくすり（長い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "poison_long",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_poison_strong",
+    "name": "毒のくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "poison_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_poison_strong",
+    "name": "毒のくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "poison_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_healing",
+    "name": "回復のくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "healing",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_healing",
+    "name": "回復のくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "healing",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_healing_strong",
+    "name": "回復のくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "healing_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_healing_strong",
+    "name": "回復のくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "healing_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_harming",
+    "name": "ダメージのくすり",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "harming",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_harming",
+    "name": "ダメージのくすり（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "harming",
+      "splash": true
+    }
+  },
+  {
+    "key": "potion_harming_strong",
+    "name": "ダメージのくすり（強い）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "leaves": "glass_bottle",
+      "kind": "harming_strong",
+      "splash": false
+    }
+  },
+  {
+    "key": "splash_harming_strong",
+    "name": "ダメージのくすり（強い）（投げる）",
+    "maxStack": 1,
+    "potion": {
+      "heal": 0,
+      "kind": "harming_strong",
+      "splash": true
+    }
+  },
+  {
+    "key": "golden_carrot",
+    "name": "金のニンジン",
+    "maxStack": 64,
+    "food": {
+      "hunger": 6,
+      "saturation": 14.4
+    }
+  },
+  {
+    "key": "glistering_apple",
+    "name": "きらきらリンゴ",
+    "maxStack": 64
+  },
+  {
+    "key": "fermented_yatsume",
+    "name": "発酵したヤツアシの目",
+    "maxStack": 64
+  },
+  {
+    "key": "netherite_helmet",
+    "name": "ネザライトのかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 407,
+      "toughness": 3
+    }
+  },
+  {
+    "key": "netherite_chestplate",
+    "name": "ネザライトのむねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 8,
+      "durability": 592,
+      "toughness": 3
+    }
+  },
+  {
+    "key": "netherite_leggings",
+    "name": "ネザライトのすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 6,
+      "durability": 555,
+      "toughness": 3
+    }
+  },
+  {
+    "key": "netherite_boots",
+    "name": "ネザライトのくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 3,
+      "durability": 481,
+      "toughness": 3
+    }
+  },
+  {
+    "key": "netherite_pickaxe",
+    "name": "ネザライトのつるはし",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "diamond",
+      "speed": 8.96,
+      "durability": 2031
+    }
+  },
+  {
+    "key": "netherite_sword",
+    "name": "ネザライトの剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.6800000000000002,
+      "durability": 2031
+    },
+    "weapon": {
+      "damage": 9,
+      "sweep": 3,
+      "sweepRadius": 1.5
+    }
   }
 ]

@@ -3852,5 +3852,79 @@
       "count": 1
     },
     "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "NNN",
+      "NCN",
+      "NNN"
+    ],
+    "keys": {
+      "N": "gold_nugget",
+      "C": "carrot"
+    },
+    "result": {
+      "item": "golden_carrot",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "NNN",
+      "NAN",
+      "NNN"
+    ],
+    "keys": {
+      "N": "gold_nugget",
+      "A": "apple"
+    },
+    "result": {
+      "item": "glistering_apple",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "yatsume",
+      "sugar"
+    ],
+    "result": {
+      "item": "fermented_yatsume",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " B ",
+      "CCC"
+    ],
+    "keys": {
+      "B": "blaze_rod",
+      "C": "cobblestone"
+    },
+    "result": {
+      "item": "brewing_stand",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "II",
+      "PP",
+      "PP"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "P": "planks"
+    },
+    "result": {
+      "item": "smithing_table",
+      "count": 1
+    }
   }
 ]

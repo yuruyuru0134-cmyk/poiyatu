@@ -169,5 +169,17 @@
     "desc": "ネザーに行く",
     "on": "dim",
     "match": "nether"
+  },
+  {
+    "key": "brew",
+    "name": "くすり屋さん",
+    "desc": "醸造台で くすりを作る",
+    "on": "brew"
+  },
+  {
+    "key": "netherite",
+    "name": "いちばん かたい",
+    "desc": "ネザライトの道具か防具を作る",
+    "on": "netherite"
   }
 ]

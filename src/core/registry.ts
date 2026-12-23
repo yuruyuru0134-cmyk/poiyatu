@@ -98,7 +98,7 @@ export interface ItemDef {
   /** 食べ物（21 の 1章）。hunger＝満腹度、saturation＝隠し満腹度 */
   food?: { hunger: number; saturation: number; /** 満腹でも食べられる */ always?: boolean; /** 再生 [強さ, ティック] */ regen?: [number, number]; /** 衝撃吸収 [量, ティック] */ absorb?: [number, number]; /** 毒 [強さ, ティック]（69 章） */ poison?: [number, number] };
   /** 飲み物（43 の 3章）：heal＝すぐ治る量、leaves＝飲んだあと残る物 */
-  potion?: { heal: number; leaves?: string };
+  potion?: { heal: number; leaves?: string; /** くすりの種類（76 章） */ kind?: string; splash?: boolean };
   /** 植える物（種）。置くブロック */
   plant?: string;
   /** 防具（23 の 3章）。slot 0頭 1胴 2脚 3足、points＝守り、durability＝耐久 */

@@ -733,6 +733,8 @@ export class Mobs {
   hard = false;
   /** プレイヤーが金の防具を着ている（イノシシ兵。75 章） */
   playerGold = false;
+  /** 透明のくすり（76 章）：敵は 2マスまで近づかないと気づかない */
+  playerInvisible = false;
   private tickN = 0;
   /** ノッポカゲのワープ（69 章）：32マス以内の、上が3マスあいている地面へ。水と溶岩の上には出ない */
   teleport(m: Mob, world: World, rand: Rand): boolean {
@@ -786,7 +788,7 @@ export class Mobs {
       const vd = ANIMAL_DEFS[m.kind];
       // ヤツアシは昼はおとなしい（叩くと怒る。69 章）
       const calm = (vd?.dayCalm && !night && m.angry <= 0) || (vd?.goldCalm && this.playerGold && m.angry <= 0);
-      if (hd && !calm && dist < hd.sight && Math.abs(py - m.y) < (vd?.move === 'fly' ? 64 : 6)) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
+      if (hd && !calm && dist < (this.playerInvisible ? 2 : hd.sight) && Math.abs(py - m.y) < (vd?.move === 'fly' ? 64 : 6)) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
       // 昼の空の下で燃える（ホネユミ・シズミゾンビ・ヨゾラエイ。69 章）
       if (vd?.sunBurn && !night && world.surfaceY(Math.floor(m.x), Math.floor(m.z)) < m.y && !isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.5), Math.floor(m.z)))) m.burn = Math.max(m.burn ?? 0, 40);
       if (m.blinkNext) { m.blinkNext = false; this.teleport(m, world, rand); }

@@ -9071,5 +9071,70 @@
     "shape": "crop",
     "wart": 3,
     "variantOf": "nether_wart_0"
+  },
+  {
+    "id": 343,
+    "key": "brewing_stand",
+    "name": "醸造台",
+    "textures": {
+      "all": "brewing"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "brewing_stand",
+        "count": 1
+      }
+    ],
+    "light": 1,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "brewing",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        2,
+        16
+      ],
+      [
+        7,
+        2,
+        7,
+        9,
+        14,
+        9
+      ]
+    ]
+  },
+  {
+    "id": 344,
+    "key": "smithing_table",
+    "name": "鍛冶台",
+    "textures": {
+      "top": "smithing_top",
+      "bottom": "planks",
+      "side": "smithing_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "smithing_table",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2.5
   }
 ]

@@ -541,3 +541,8 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 .ac-row span { font-size: 0.8em; color: #cfd6e0; }
 .ac-stats { flex: 1; overflow-y: auto; padding: 4px 8px; font-size: 0.85em; }
 .ac-stats p { margin: 2px 0; }
+
+/* 76 章：くすりの効き目 */
+#effects { position: absolute; left: 10px; top: 96px; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+#effects .eff { font-size: 11px; color: #fff; background: rgba(0,0,0,0.45); border-left: 4px solid; padding: 1px 6px; border-radius: 3px; }
+.brewrow { display: flex; flex-wrap: wrap; gap: 4px; max-width: 96px; }

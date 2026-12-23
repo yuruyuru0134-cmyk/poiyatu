@@ -14,7 +14,7 @@ import { QUIZ_ITEMS, learnLevel, pickQuiz } from '../gameplay/learn';
 import { B } from '../core/balance';
 import type { Hud } from './hud';
 
-type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade' | 'anvil' | 'grindstone';
+type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade' | 'anvil' | 'grindstone' | 'brew' | 'smith';
 
 export class InvScreen {
   private el = document.getElementById('inventory')!;
@@ -49,7 +49,7 @@ export class InvScreen {
     this.quiz = null;
     this.act = 'normal';
     if (mode === 'trade') { const n = (NPCS as NpcDef[]).find((x) => x.key === key); this.line = n ? n.lines[Math.floor(Math.random() * n.lines.length)] : ''; }
-    if (mode === 'enchant' || mode === 'anvil' || mode === 'grindstone') this.target = this.game.selected;
+    if (mode === 'enchant' || mode === 'anvil' || mode === 'grindstone' || mode === 'smith') this.target = this.game.selected;
     this.el.hidden = false;
     this.game.input.releaseAll();
     this.game.cancelHold();
@@ -64,16 +64,17 @@ export class InvScreen {
   refresh() {
     if (!this.isOpen) return;
     const g = this.game;
-    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title'), anvil: t('anvil.title'), grindstone: t('grind.title') }[this.mode];
+    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title'), anvil: t('anvil.title'), grindstone: t('grind.title'), brew: t('brew.title'), smith: t('smith.title') }[this.mode];
     document.getElementById('inv-title')!.textContent = title;
-    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'anvil' || this.mode === 'grindstone' ? t('anvil.tip') : this.mode === 'trade' ? t('trade.tip') : this.act === 'undo' ? t('inv.tipUndo') : this.act === 'drop' ? t('inv.tipDrop') : t('inv.tipInv');
+    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith' ? t('anvil.tip') : this.mode === 'brew' ? t('brew.tip') : this.mode === 'trade' ? t('trade.tip') : this.act === 'undo' ? t('inv.tipUndo') : this.act === 'drop' ? t('inv.tipDrop') : t('inv.tipInv');
     this.left.innerHTML = '';
     if (this.mode === 'inv' && !g.creative) this.renderSkills();
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
     else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
     else if (this.mode === 'chest') this.renderChest();
     else if (this.mode === 'enchant') this.renderEnchant();
-    else if (this.mode === 'anvil' || this.mode === 'grindstone') this.renderAnvil();
+    else if (this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith') this.renderAnvil();
+    else if (this.mode === 'brew') this.renderBrew();
     else if (this.mode === 'trade') this.renderTrade();
     else this.renderFurnace();
     this.renderGrid();
@@ -144,7 +145,8 @@ export class InvScreen {
       if (this.mode === 'inv' && item(s.key)?.armor) return i < 9 ? g.equipArmor(g.slots, i) : g.equipArmor(g.storage, i - 9);
       if (this.mode === 'chest') return g.moveToChest(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, this.key);
       if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);
-      if (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone') { this.target = i; this.refresh(); return; }
+      if (this.mode === 'brew') { g.brewInsert(this.key, i); return this.refresh(); }
+      if (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith') { this.target = i; this.refresh(); return; }
       if (i < 9) return g.select(i);
       if (s.key === 'repair_kit') return g.useRepairKit();
       g.swapStorage(i - 9);
@@ -152,12 +154,12 @@ export class InvScreen {
     for (let r = 0; r < 3; r++) {
       const row = document.createElement('div');
       row.className = 'irow';
-      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i), (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone') && i === this.target ? 'sel' : '')); }
+      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i), (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith') && i === this.target ? 'sel' : '')); }
       this.grid.appendChild(row);
     }
     const hot = document.createElement('div');
     hot.className = 'irow hot';
-    const mark = (i: number) => (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone' ? (i === this.target ? 'sel' : '') : i === g.selected ? 'sel' : '');
+    const mark = (i: number) => (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith' ? (i === this.target ? 'sel' : '') : i === g.selected ? 'sel' : '');
     for (let i = 0; i < 9; i++) hot.appendChild(this.slotButton(all[i], () => onTap(i), mark(i)));
     this.grid.appendChild(hot);
   }
@@ -389,7 +391,7 @@ export class InvScreen {
     const lab = enchantLabel(s);
     top.querySelector('span')!.textContent = (item(s.key)?.name ?? s.key) + (lab ? `：${lab}` : '') + (s.dur !== undefined ? `（${s.dur}）` : '');
     box.appendChild(top);
-    const opts = g.anvilOptions(this.target, this.mode === 'anvil');
+    const opts = this.mode === 'smith' ? g.smithOptions(this.target) : g.anvilOptions(this.target, this.mode === 'anvil');
     if (!opts.length) msg(t('anvil.none'));
     for (const o of opts) {
       const b = document.createElement('button');
@@ -401,6 +403,24 @@ export class InvScreen {
       box.appendChild(b);
     }
     this.left.append(box);
+  }
+
+  /** 醸造台（76 章）：下に くすり3本、上に材料、燃料（ブレイズパウダー）の のこり、進み具合 */
+  private renderBrew() {
+    const g = this.game, b = g.brew(this.key);
+    const wrap = document.createElement('div');
+    wrap.className = 'furnace';
+    const lab = (txt: string) => { const p = document.createElement('span'); p.className = 'flab'; p.textContent = txt; return p; };
+    const col = document.createElement('div'); col.className = 'fcol';
+    col.append(lab(t('brew.ing')), this.slotButton(b.ing, () => { g.brewTake(this.key, 3); this.refresh(); }), lab(t('brew.fuel', { n: b.fuel })));
+    const bar = document.createElement('div'); bar.className = 'fbar prog'; bar.innerHTML = `<i style="width:${Math.round(b.t / 400 * 100)}%"></i>`;
+    const out = document.createElement('div'); out.className = 'fcol';
+    out.append(bar, lab(t('brew.bottles')));
+    const row = document.createElement('div'); row.className = 'brewrow';
+    b.bottles.forEach((s, i) => row.appendChild(this.slotButton(s, () => { g.brewTake(this.key, i); this.refresh(); })));
+    out.append(row);
+    wrap.append(col, out);
+    this.left.append(wrap);
   }
 
   private renderChest() {

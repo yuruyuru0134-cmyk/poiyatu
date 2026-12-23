@@ -314,6 +314,23 @@ export class Hud {
     document.body.classList.toggle('sprinting', on);
   }
 
+  /** くすりの効き目（76 章）：画面の左上に 名前と のこり時間 */
+  renderEffects(list: { name: string; left: number; color: string }[]) {
+    let el = document.getElementById('effects');
+    if (!el) { el = document.createElement('div'); el.id = 'effects'; document.getElementById('hud')!.appendChild(el); }
+    const key = list.map((e) => e.name + Math.floor(e.left / 10)).join('|');
+    if (el.dataset.k === key) return;
+    el.dataset.k = key;
+    el.innerHTML = '';
+    for (const e of list) {
+      const d = document.createElement('div');
+      d.className = 'eff';
+      d.style.borderColor = e.color;
+      d.textContent = `${e.name} ${Math.floor(e.left / 60)}:${String(e.left % 60).padStart(2, '0')}`;
+      el.appendChild(d);
+    }
+  }
+
   renderStatus() {
     const g = this.game;
     const h = g.health;
