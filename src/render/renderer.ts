@@ -135,14 +135,17 @@ export class Renderer {
   /** 明るさ（22 の 1章）：空の光×昼夜 と たいまつの光 の明るいほうを使う。
    * 明るさの段階 0〜15 → 見た目の明るさは x/(3−2x) の曲線（暗い所はぐっと暗く） */
   private readonly dayUniform = { value: 1 };
+  /** いちばん暗い時の明るさ（ネザーは少し明るくする。75 章） */
+  private readonly minUniform = { value: B.light.minBrightness };
   private addLighting(m: THREE.MeshBasicMaterial) {
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uDay = this.dayUniform;
+      sh.uniforms.uMinB = this.minUniform;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 light;\nvarying vec2 vLightLv;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightLv = light;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uDay;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
+        .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform float uMinB;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -150,7 +153,7 @@ export class Renderer {
           float sk = lvCurve(vLightLv.x) * pow(uDay, 1.0 / 2.2);
           float bk = lvCurve(vLightLv.y);
           vec3 tint = bk > sk ? mix(vec3(1.0), vec3(1.0, 0.8, 0.55), clamp((bk - sk) * 1.2, 0.0, 1.0)) : vec3(1.0);
-          diffuseColor.rgb *= pow(max(max(sk, bk), ${B.light.minBrightness.toFixed(3)}), 2.2) * tint;
+          diffuseColor.rgb *= pow(max(max(sk, bk), uMinB), 2.2) * tint;
           // 色の味つけ（44 の 2章）：日なたは少しあたたかく、日かげは少し青く
           float sunny = clamp(sk * 1.4 - 0.2, 0.0, 1.0) * step(bk, sk + 0.05);
           diffuseColor.rgb *= mix(vec3(${B.look.shadeTint}), vec3(${B.look.sunTint}), sunny);`,
@@ -295,6 +298,21 @@ export class Renderer {
   }
 
   /** 時刻に合わせて、空・明るさ・太陽と月を変える（17 の 1章） */
+  /** ネザー（75 章）：空が無い。赤いきり、少し明るめの暗さ */
+  setNether(on: boolean) {
+    this.minUniform.value = on ? 0.36 : B.light.minBrightness;
+    this.sky.visible = !on; this.sunMesh.visible = this.moonMesh.visible = !on; this.stars.visible = !on;
+    this.clouds.visible = !on;
+    if (on) {
+      const c = new THREE.Color('#3a0c08');
+      (this.scene.background as THREE.Color).copy(c);
+      (this.scene.fog as THREE.Fog).color.copy(c);
+      this.dayUniform.value = 0;
+      this.hemi.intensity = 0.4; this.sunLight.intensity = 0;
+      this.itemMat.color.setScalar(0.6);
+    }
+  }
+
   setTime(light: number, sunAngle: number, dusk: number, rain = 0) {
     const day = new THREE.Color('#8cc4ff'), night = new THREE.Color('#0b1430'), glow = new THREE.Color('#f08a4b');
     const k = (light - B.time.nightBrightness) / (1 - B.time.nightBrightness);

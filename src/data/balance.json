@@ -588,6 +588,118 @@
         "max": 2,
         "chance": 0.3
       }
+    ],
+    "fortress_chest": [
+      {
+        "item": "gold_ingot",
+        "min": 1,
+        "max": 3,
+        "chance": 0.6
+      },
+      {
+        "item": "iron_ingot",
+        "min": 1,
+        "max": 5,
+        "chance": 0.5
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 3,
+        "chance": 0.2
+      },
+      {
+        "item": "nether_wart",
+        "min": 3,
+        "max": 7,
+        "chance": 0.5
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "obsidian",
+        "min": 2,
+        "max": 4,
+        "chance": 0.3
+      },
+      {
+        "item": "kura",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      }
+    ],
+    "barter": [
+      {
+        "item": "warp_dama",
+        "min": 2,
+        "max": 4,
+        "chance": 0.05
+      },
+      {
+        "item": "shadow_thread",
+        "min": 3,
+        "max": 9,
+        "chance": 0.1
+      },
+      {
+        "item": "obsidian",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "fire_charge",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "leather",
+        "min": 2,
+        "max": 4,
+        "chance": 0.1
+      },
+      {
+        "item": "soul_sand",
+        "min": 2,
+        "max": 8,
+        "chance": 0.1
+      },
+      {
+        "item": "nether_brick",
+        "min": 2,
+        "max": 8,
+        "chance": 0.1
+      },
+      {
+        "item": "gravel",
+        "min": 8,
+        "max": 16,
+        "chance": 0.1
+      },
+      {
+        "item": "quartz",
+        "min": 5,
+        "max": 12,
+        "chance": 0.1
+      },
+      {
+        "item": "arrow",
+        "min": 6,
+        "max": 12,
+        "chance": 0.05
+      },
+      {
+        "item": "iron_nugget",
+        "min": 10,
+        "max": 36,
+        "chance": 0.05
+      }
     ]
   },
   "health": {
@@ -938,7 +1050,9 @@
       "raw_iron_block": 3,
       "raw_copper_block": 3,
       "emerald_ore": 5,
-      "redstone_ore": 3
+      "redstone_ore": 3,
+      "nether_quartz_ore": 3,
+      "nether_gold_ore": 1
     },
     "smelt": 1
   },
@@ -1772,7 +1886,8 @@
       "easy": 10,
       "normal": 6,
       "hard": 2
-    }
+    },
+    "witherEvery": 40
   },
   "anvil": {
     "_note": "70 章。本家と同じ：同じ物2つで 2つの残り＋最大の12%、材料1つで最大の25%。強化は合わせる（同じ段階なら+1）。40レベル以上は高すぎてできない",
@@ -1865,5 +1980,39 @@
     "pushLimit": 12,
     "observerPulse": 2,
     "hopperEvery": 8
+  },
+  "nether": {
+    "_note": "75 章。本家：溶岩の海は高さ31、門は黒曜石の わく（中が2×3以上）、ネザーでは 1マスが地上の8マス、門の中に4秒（R-173）",
+    "lavaSea": 31,
+    "caveOpen": 0.12,
+    "glowClusters": 3,
+    "scale": 8,
+    "portalTicks": 80,
+    "quartz": {
+      "count": 16,
+      "minY": 10,
+      "maxY": 117
+    },
+    "gold": {
+      "count": 10,
+      "minY": 10,
+      "maxY": 117
+    },
+    "debris": {
+      "count": 2,
+      "minY": 8,
+      "maxY": 22
+    },
+    "fortress": {
+      "region": 320,
+      "margin": 60,
+      "chance": 0.7,
+      "y": 66,
+      "arm": 40
+    },
+    "spawnEveryTicks": 40,
+    "maxHostile": 10,
+    "wartStageTicks": 2400,
+    "soulSandSpeed": 0.4
   }
 }

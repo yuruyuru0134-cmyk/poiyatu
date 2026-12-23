@@ -40,6 +40,10 @@ import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/di
 import { XpOrbs } from './entity/xpOrbs';
 import { Decor } from './render/decor';
 import { FV, Redstone, placeFacing, type Face, type RsHost } from './gameplay/redstone';
+import type { Dim } from './world/world';
+interface DimState { dim: Dim; world: World; water: WaterFlow; fluid: FluidSim; lava: LavaSim; rs: Redstone }
+/** 保存のチャンクの名前の頭（地上は なし） */
+const DIM_PREFIX: Record<Dim, string> = { over: '', nether: 'N|', end: 'E|' };
 import { Vehicles, type Vehicle } from './entity/vehicles';
 import { DIRV, exits, shapeFrom, type Dir, type RailShape } from './gameplay/rails';
 import { planOf, structChestTable, structsNear } from './world/villages';
@@ -88,7 +92,7 @@ const GRIND = blockId('grindstone');
 interface QueuedBlast { blocks: [number, number, number][]; power: number; cx: number; cy: number; cz: number; done: number; broken: { id: number; x: number; y: number; z: number }[] }
 
 export class Game {
-  world: World;
+  world!: World;
   renderer: Renderer;
   effects: Effects;
   player = new Player();
@@ -185,9 +189,9 @@ export class Game {
   /** いまいる遺跡（着いたときに1回だけ知らせる） */
   private lastSite = '';
   private drillTipAt = -999;
-  private water: WaterFlow;
-  fluid: FluidSim;
-  lava: LavaSim;
+  private water!: WaterFlow;
+  fluid!: FluidSim;
+  lava!: LavaSim;
   /** 燃えている残りティック（51 の 4章） */
   fireTicks = 0;
   /** 次に武器を振れるまでのティック（52 の 1章） */
@@ -236,12 +240,8 @@ export class Game {
     for (const [k, v] of Object.entries(info.crops ?? {})) this.crops.set(k, v);
     this.health.hunger = !this.creative;
     for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
-    this.world = new World(info.seed);
-    if (saved) this.world.saved = saved.chunks;
-    // レッドストーン（74 章）
-    this.rs = new Redstone(this.rsHost());
-    this.world.onSet = (x, y, z, o, n) => this.rs.changed(x, y, z, o, n);
-    this.world.onLoadChunk = (cx, cz, b) => this.rs.scanChunk(cx, cz, b);
+    this.savedAll = saved?.chunks ?? new Map();
+    this.useDim(this.makeDim('over'));
     for (const [k, v] of Object.entries(info.repeaters ?? {})) this.rs.delays.set(k, v);
     for (const k of info.lootedChests) this.lootedChests.add(k);
     for (const k of info.discovered ?? []) this.discovered.add(k);
@@ -250,37 +250,6 @@ export class Game {
     this.pendingPets = [...(info.pets ?? [])];
     this.time = info.time ?? B.time.startTime;
     if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left);
-    this.water = new WaterFlow(this.world, WATER);
-    this.fluid = new FluidSim(this.world, SEA, B.water.flowDelayTicks, (x, y, z) => this.water.opened(x, y, z));
-    this.lava = new LavaSim(this.world, B.lava.flowDelayTicks, B.lava.maxLevel);
-    // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
-    this.world.onChange = (x, y, z, _old, id) => {
-      if (id === AIR) this.water.opened(x, y, z);
-      this.fluid.touch(x, y, z);
-      this.lava.touch(x, y, z);
-      // サトウキビは 下がなくなると上も こわれる（本家と同じ。65 章）
-      if (block(_old)?.cane && !block(id)?.cane && block(this.world.get(x, y + 1, z))?.cane) {
-        this.world.set(x, y + 1, z, AIR);
-        if (!this.creative) this.entities.dropItem('sugar_cane', 1, x + 0.5, y + 1.5, z + 0.5, 0.2);
-      }
-      // 看板がなくなったら文字も消す（61 章）
-      if (!block(id)?.sign) { const k = `${x},${y},${z}`; if (this.signs.delete(k)) this.signTexts?.remove(k); }
-    };
-    // チャンクを読み込んだら、湧き水と、隣のチャンクから流れ込んでいる水を流し始める（15 の 6章）
-    this.world.onChunkLoaded = (c) => {
-      for (const [x, y, z] of c.springs) this.fluid.touch(x, y, z);
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const n = this.world.getChunk(c.cx + dx, c.cz + dz);
-        if (!n) continue;
-        for (let i = 0; i < CHUNK; i++) {
-          const lx = dx === 1 ? 0 : dx === -1 ? CHUNK - 1 : i;
-          const lz = dz === 1 ? 0 : dz === -1 ? CHUNK - 1 : i;
-          for (let y = SEA + 1; y < 128; y++) {
-            if (isLiquid(n.get(lx, y, lz))) this.fluid.touch(n.cx * CHUNK + lx, y, n.cz * CHUNK + lz);
-          }
-        }
-      }
-    };
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
@@ -381,6 +350,15 @@ export class Game {
     this.player.pitch = -0.15;
     this.spawnPoint = { x: this.player.x, y: this.player.y, z: this.player.z, yaw: this.player.yaw };
     if (sp) { this.applyPlayer(sp); this.hud.renderHotbar(); this.hud.renderStatus(); }
+    // ネザーで保存した時は ネザーから始める（75 章）
+    if (sp?.dim === 'nether') {
+      this.useDim(this.makeDim('nether'));
+      this.renderer.setNether(true);
+      for (const v of this.vehicles.list) v.mesh.visible = false;
+      this.signTexts.setVisible(false); this.decor.setVisible(false);
+      const pcx = Math.floor(this.player.x / CHUNK), pcz = Math.floor(this.player.z / CHUNK);
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) this.world.ensureChunk(pcx + dx, pcz + dz);
+    }
     this.updateCamera(0);
     let n = 0;
     while (this.renderer.updateChunks(this.world, 8) > 0) {
@@ -601,6 +579,8 @@ export class Game {
 
   /** ベッドをタップ（22 の 4章） */
   private sleep(x: number, y: number, z: number) {
+    // ネザーでは ベッドが爆発する（本家と同じ。75 章）
+    if (this.dim !== 'over') { this.world.set(x, y, z, AIR); this.explodeAt(x + 0.5, y + 0.5, z + 0.5, 5, t('nether.bed'), true); return; }
     this.spawnPoint = { x: x + 0.5, y: y + 1, z: z + 0.5, yaw: this.player.yaw };
     const D = B.time.dayTicks;
     const tod = this.time % D;
@@ -675,7 +655,7 @@ export class Game {
 
   /** チェスト・かまどが壊れたら、中身を落とす */
   dropContainer(x: number, y: number, z: number) {
-    const k = `${x},${y},${z}`;
+    const k = this.pk(x, y, z);
     const c = this.chests.get(k);
     if (c) { for (const s of c) if (!isEmpty(s)) this.entities.dropItem(s.key, s.count, x + 0.5, y + 0.5, z + 0.5, 1); this.chests.delete(k); }
     const fr = this.frames.get(k);
@@ -870,7 +850,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, ach: [...this.ach.done], stats: { ...this.ach.stats }, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, dim: this.dim, ach: [...this.ach.done], stats: { ...this.ach.stats }, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -882,9 +862,9 @@ export class Game {
     this.lastSaveTick = this.tickCount;
     const changed = new Map<string, Uint8Array>();
     const marked: Chunk[] = [];
-    for (const c of this.world.chunks.values()) {
+    for (const d of Object.values(this.dims)) for (const c of d!.world.chunks.values()) {
       if (!c.saveDirty) continue;
-      changed.set(c.cx + ':' + c.cz, new Uint8Array(c.blocks.slice().buffer));
+      changed.set(DIM_PREFIX[d!.dim] + c.cx + ':' + c.cz, new Uint8Array(c.blocks.slice().buffer));
       c.saveDirty = false;
       marked.push(c);
     }
@@ -899,14 +879,14 @@ export class Game {
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
     this.info.frames = Object.fromEntries(this.frames);
-    this.info.repeaters = Object.fromEntries(this.rs.delays);
+    this.info.repeaters = Object.fromEntries(this.dims.over!.rs.delays);
     this.info.vehicles = this.vehicles.list.map((v) => ({ kind: v.kind, x: v.x, y: v.y, z: v.z, yaw: v.yaw }));
     this.info.canes = Object.fromEntries(this.canes);
     this.info.furnaces = Object.fromEntries(this.furnaces);
     this.info.crops = Object.fromEntries(this.crops);
     try {
       await saveWorld(this.info, this.playerSave(), changed);
-      for (const [k, v] of changed) this.world.saved.set(k, v);
+      for (const [k, v] of changed) { const i = k.indexOf('|'); const dim: Dim = i < 0 ? 'over' : k.startsWith('N|') ? 'nether' : 'end'; this.dims[dim]?.world.saved.set(i < 0 ? k : k.slice(i + 1), v); this.savedAll.set(k, v); }
       if (show) this.hud.toast(t('save.done'), 1200);
       return true;
     } catch (e) {
@@ -1012,7 +992,7 @@ export class Game {
     const key = this.heldKey();
     const def = key ? item(key) : undefined;
     const target = block(hit.id);
-    const bkey = `${hit.x},${hit.y},${hit.z}`;
+    const bkey = this.pk(hit.x, hit.y, hit.z);
     // チェスト：中身の画面を開く。小屋の宝箱は、最初に開けたときに中身が入る（19 の 3章）
     if (hit.id === CHEST) {
       const c = this.chest(bkey);
@@ -1023,8 +1003,8 @@ export class Game {
       // 遺跡の宝箱（31 の 2〜3章）
       const table = this.lootedChests.has(bkey) ? null : siteChestTable(this.world.gen, hit.x, hit.y, hit.z);
       if (table) for (const l of B.loot[table]) addItem(c, l.item, l.count);
-      // 村・ピラミッド・見張りの塔の宝箱（72 章）
-      const st = this.lootedChests.has(bkey) ? null : structChestTable(this.world.gen, hit.x, hit.y, hit.z);
+      // 村・ピラミッド・見張りの塔の宝箱（72 章）。ネザーの砦（75 章）
+      const st = this.lootedChests.has(bkey) ? null : this.dim === 'nether' ? (this.world.nether!.inFortress(hit.x, hit.y, hit.z) || this.world.nether!.inFortress(hit.x, hit.y - 1, hit.z) ? 'fortress_chest' : null) : this.dim === 'over' ? structChestTable(this.world.gen, hit.x, hit.y, hit.z) : null;
       if (st) for (const l of rollLoot(B.loot[st] as LootEntry[], Math.random)) addItem(c, l.item, l.count);
       this.lootedChests.add(bkey);
       const pk = this.chestPartner(hit.x, hit.y, hit.z); // ラージチェスト（70 章）
@@ -1038,6 +1018,7 @@ export class Game {
     if (def?.key === 'sugar_cane') { this.placeCane(hit); return; }
     // 額縁・絵画（71 章）
     if (target?.deco === 'item_frame') { this.tapFrame(hit.x, hit.y, hit.z); return; }
+    if ((def?.key === 'item_frame' || def?.key === 'painting' || def?.key === 'sign') && this.dim !== 'over') { this.hud.toast(t('nether.noDecor'), 1600); return; }
     if (def?.key === 'item_frame' || def?.key === 'painting') { this.placeDecor(def.key, hit); return; }
     // 看板（61 章）：タップで文字を書きかえる
     if (target?.sign) { this.editSign(hit.x, hit.y, hit.z); return; }
@@ -1084,6 +1065,8 @@ export class Game {
       return;
     }
     // 着火具を持って爆弾をタップ → 着火（13 の 4.2）
+    // ネザーの門（75 章）：黒曜石の わくの中に 火を付ける
+    if (def?.igniter && hit.id === blockId('obsidian') && this.lightPortal(hit)) { this.wearTool(1); return; }
     if (def?.igniter && target?.explosive) {
       this.world.set(hit.x, hit.y, hit.z, AIR);
       this.entities.ignite(hit.id, hit.x, hit.y, hit.z, target.explosive.fuseTicks);
@@ -1187,6 +1170,8 @@ export class Game {
     if (!at) return false;
     const cur = this.world.get(at[0], at[1], at[2]);
     if (cur !== AIR && !isLiquid(cur) && !isLava(cur) && !isPlant(cur)) return false;
+    // ネザーでは 水は すぐ蒸発する（本家と同じ。75 章）
+    if (held === 'water_bucket' && this.dim === 'nether') { this.slots[this.selected] = { key: 'bucket', count: 1 }; this.effects.poof(at[0] + 0.5, at[1] + 0.5, at[2] + 0.5, 0xffffff); this.hud.toast(t('nether.steam'), 1600); this.hud.renderHotbar(); return true; }
     this.world.set(at[0], at[1], at[2], held === 'water_bucket' ? SOURCE_WATER : LAVA);
     if (!this.creative) this.slots[this.selected] = { key: 'bucket', count: 1 };
     this.hud.renderHotbar();
@@ -1584,6 +1569,8 @@ export class Game {
   /** 動物へのはたらきかけ（35 章）。何かしたら true（攻撃しない） */
   private interactAnimal(m: Mob): boolean {
     const PE = B.pets, key = this.heldKey();
+    // イノシシ兵：金の延べ棒をわたすと 何かと交換（本家と同じ。75 章）
+    if (ANIMAL_DEFS[m.kind]?.barter && key === 'gold_ingot' && m.angry <= 0) { this.useOne(); for (const l of rollLoot(B.loot.barter as LootEntry[], Math.random).slice(0, 1)) this.entities.dropItem(l.item, l.count, m.x, m.y + 1, m.z, 0.4); this.hud.toast(t('nether.barter'), 1600); this.hud.renderHotbar(); return true; }
     // 名札（71 章）：名前を書いて付ける。名前のある生き物は 遠くても消えない
     if (key === 'name_tag') { this.nameMob(m); return true; }
     // リード（71 章）：つなぐと ついてくる。もう一度さわると外れる（リードはもどる）
@@ -2069,6 +2056,163 @@ export class Game {
   }
 
 
+  /** ネザーの門に火を付ける（75 章）：黒曜石の わく（中が はば2〜21・高さ3〜21）の中を 門でうめる */
+  private lightPortal(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }): boolean {
+    const OB = blockId('obsidian');
+    const sx = hit.x + hit.nx, sy = hit.y + hit.ny, sz = hit.z + hit.nz;
+    for (const axis of ['x', 'z'] as const) {
+      const [ax, az] = axis === 'x' ? [1, 0] : [0, 1];
+      // 下へ：床の黒曜石まで
+      let y0 = sy;
+      while (y0 > sy - 21 && this.world.get(sx, y0 - 1, sz) === AIR) y0--;
+      if (this.world.get(sx, y0 - 1, sz) !== OB) continue;
+      // 左右のはし
+      let a = 0; while (a < 21 && this.world.get(sx - ax * (a + 1), y0, sz - az * (a + 1)) === AIR) a++;
+      let b = 0; while (b < 21 && this.world.get(sx + ax * (b + 1), y0, sz + az * (b + 1)) === AIR) b++;
+      const w = a + b + 1;
+      if (w < 2 || w > 21) continue;
+      const x0 = sx - ax * a, z0 = sz - az * a;
+      if (this.world.get(x0 - ax, y0, z0 - az) !== OB || this.world.get(x0 + ax * w, y0, z0 + az * w) !== OB) continue;
+      let h = 0; while (h < 22 && this.world.get(x0, y0 + h, z0) === AIR) h++;
+      if (h < 3 || h > 21) continue;
+      let ok = true;
+      for (let i = 0; i < w && ok; i++) {
+        const x = x0 + ax * i, z = z0 + az * i;
+        if (this.world.get(x, y0 - 1, z) !== OB || this.world.get(x, y0 + h, z) !== OB) ok = false;
+        for (let j = 0; j < h && ok; j++) if (this.world.get(x, y0 + j, z) !== AIR) ok = false;
+      }
+      for (let j = 0; j < h && ok; j++) if (this.world.get(x0 - ax, y0 + j, z0 - az) !== OB || this.world.get(x0 + ax * w, y0 + j, z0 + az * w) !== OB) ok = false;
+      if (!ok) continue;
+      const pid = blockId(axis === 'x' ? 'nether_portal' : 'nether_portal_z');
+      for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) this.world.set(x0 + ax * i, y0 + j, z0 + az * i, pid);
+      this.sfx.fuse();
+      this.hud.toast(t('nether.lit'), 2200);
+      return true;
+    }
+    return false;
+  }
+
+  private portalT = 0;
+  private portalCd = 0;
+  /** 門の中に 4秒いると 別の世界へ（75 章。クリエイティブはすぐ） */
+  private portalTick() {
+    if (this.portalCd > 0) { this.portalCd--; return; }
+    const p = this.player;
+    const inP = [p.y + 0.1, p.y + 1].some((yy) => block(this.world.get(Math.floor(p.x), Math.floor(yy), Math.floor(p.z)))?.portal);
+    if (!inP || this.vehicle || this.riding) { this.portalT = 0; return; }
+    if (++this.portalT === 1) this.hud.toast(t('nether.wait'), 1800);
+    if (this.portalT < (this.creative ? 2 : B.nether.portalTicks)) return;
+    this.portalT = 0;
+    this.travel(this.dim === 'nether' ? 'over' : 'nether');
+  }
+
+  /** 別の世界へ行く（75 章）：地上の 8マス ＝ ネザーの 1マス。行った先に門が無ければ作る */
+  travel(to: Dim) {
+    const p = this.player, from = this.dim;
+    const k = to === 'nether' ? 1 / B.nether.scale : B.nether.scale;
+    const tx = Math.floor(p.x * (from === 'end' || to === 'end' ? 1 : k)), tz = Math.floor(p.z * (from === 'end' || to === 'end' ? 1 : k));
+    // 今の世界の物を かたづける
+    for (const m of [...this.mobs.list]) this.mobs.remove(m);
+    this.entities.clearItems();
+    this.xpOrbs.clear(); this.enemyShots.clear();
+    for (const key of [...this.world.chunks.keys()]) this.renderer.removeChunkMesh(key);
+    const d = this.makeDim(to);
+    this.useDim(d);
+    this.renderer.setNether(to === 'nether');
+    for (const v of this.vehicles.list) v.mesh.visible = to === 'over';
+    this.signTexts.setVisible(to === 'over'); this.decor.setVisible(to === 'over');
+    // 行き先のまわりを作る
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) this.world.ensureChunk(Math.floor(tx / CHUNK) + dx, Math.floor(tz / CHUNK) + dz);
+    const spot = this.findPortal(tx, tz) ?? this.makePortal(tx, tz);
+    p.x = spot[0] + 0.5; p.y = spot[1]; p.z = spot[2] + 0.5; p.vx = p.vy = p.vz = 0; p.fallDistance = 0;
+    this.portalCd = 80;
+    this.hud.toast(t(to === 'nether' ? 'nether.enter' : 'nether.back'), 2600);
+    this.achieve(this.ach.event('dim', to));
+    this.sfx.explosion(0.3, 10);
+  }
+
+  /** 近くの門をさがす（たて・横16マス） */
+  private findPortal(x: number, z: number): [number, number, number] | null {
+    let best: [number, number, number] | null = null, bd = Infinity;
+    for (let dx = -16; dx <= 16; dx++) for (let dz = -16; dz <= 16; dz++) for (let y = 1; y < 127; y++) {
+      if (!block(this.world.get(x + dx, y, z + dz))?.portal || block(this.world.get(x + dx, y - 1, z + dz))?.portal) continue;
+      const d = Math.hypot(dx, dz);
+      if (d < bd) { bd = d; best = [x + dx, y, z + dz]; }
+    }
+    return best;
+  }
+
+  /** 門を作る：立てる所をさがし、なければ 黒曜石の足場を作る（本家と同じ） */
+  private makePortal(x: number, z: number): [number, number, number] {
+    const OB = blockId('obsidian'), PT = blockId('nether_portal');
+    let y = -1;
+    const top = this.dim === 'nether' ? 100 : 120;
+    for (let yy = top; yy > 32 && y < 0; yy--) {
+      let ok = true;
+      for (let i = -1; i <= 2 && ok; i++) { if (!isSolid(this.world.get(x + i, yy - 1, z))) ok = false; for (let h = 0; h < 4 && ok; h++) if (this.world.get(x + i, yy + h, z) !== AIR) ok = false; }
+      if (ok) y = yy;
+    }
+    if (y < 0) { y = this.dim === 'nether' ? 70 : Math.max(SEA + 2, this.world.surfaceY(x, z) + 1); for (let i = -2; i <= 3; i++) for (let dz = -1; dz <= 1; dz++) { this.world.set(x + i, y - 1, z + dz, OB); for (let h = 0; h < 4; h++) this.world.set(x + i, y + h, z + dz, AIR); } }
+    for (let i = -1; i <= 2; i++) { this.world.set(x + i, y - 1, z, OB); this.world.set(x + i, y + 3, z, OB); }
+    for (let h = 0; h < 3; h++) { this.world.set(x - 1, y + h, z, OB); this.world.set(x + 2, y + h, z, OB); this.world.set(x, y + h, z, PT); this.world.set(x + 1, y + h, z, PT); }
+    return [x, y, z];
+  }
+
+  /** ネザーの敵（75 章）：ふつうの所は ゾンビイノシシ兵・ナキクラゲ・イノシシ兵・マグマプルプル、砦の近くは ヒノコ精・クロホネ剣士 */
+  private spawnNether() {
+    const p = this.player, ng = this.world.nether!;
+    const count = this.mobs.list.filter((m) => ANIMAL_DEFS[m.kind]?.dim === 'nether').length;
+    if (count >= B.nether.maxHostile) return;
+    const f = ng.fortressNear(p.x, p.z);
+    const nearF = f && Math.hypot(f.x - p.x, f.z - p.z) < 60;
+    const c: [string, number][] = [];
+    for (const [k, d] of Object.entries(ANIMAL_DEFS)) { if (d.netherDark) c.push([k, d.netherDark.weight]); if (nearF && d.fortress) c.push([k, 60]); }
+    const tot = c.reduce((n, [, w]) => n + w, 0);
+    let r = Math.random() * tot, kind = c[0][0];
+    for (const [k, w] of c) if ((r -= w) < 0) { kind = k; break; }
+    const def = ANIMAL_DEFS[kind];
+    for (let a = 0; a < 6; a++) {
+      const ang = Math.random() * Math.PI * 2, dist = 16 + Math.random() * 24;
+      const x = Math.floor((def.fortress && f ? f.x : p.x) + Math.cos(ang) * (def.fortress ? 8 + Math.random() * 20 : dist));
+      const z = Math.floor((def.fortress && f ? f.z : p.z) + Math.sin(ang) * (def.fortress ? 2 : dist));
+      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
+      if (def.move === 'fly') {
+        const y = Math.floor(p.y + 4 + Math.random() * 10);
+        if ([0, 1, 2, 3].every((h) => this.world.get(x, y + h, z) === AIR)) { const m = this.mobs.add(kind, x + 0.5, y, z + 0.5); if (def.fortress) m.home = { x: x + 0.5, z: z + 0.5 }; return; }
+        continue;
+      }
+      for (let y = Math.floor(p.y) + 12; y > 4; y--) {
+        if (isSolid(this.world.get(x, y - 1, z)) && this.world.get(x, y, z) === AIR && this.world.get(x, y + 1, z) === AIR) {
+          const n = def.group[0] + Math.floor(Math.random() * (def.group[1] - def.group[0] + 1));
+          for (let i = 0; i < n; i++) this.mobs.add(kind, x + 0.5 + (i % 2) * 0.8, y, z + 0.5 + Math.floor(i / 2) * 0.8);
+          return;
+        }
+      }
+    }
+  }
+
+  /** ネザーウォートが育つ（75 章）：ソウルサンドの上。2分ごとに1段 */
+  private wartTimers = new Map<string, number>();
+  private growWart() {
+    const p = this.player;
+    for (let i = 0; i < 40; i++) {
+      const x = Math.floor(p.x + (Math.random() - 0.5) * 48), z = Math.floor(p.z + (Math.random() - 0.5) * 48), y0 = Math.floor(p.y);
+      for (let y = y0 - 12; y < y0 + 12; y++) {
+        const d = block(this.world.get(x, y, z));
+        if (d?.wart === undefined || d.wart >= 3) continue;
+        const k = `${x},${y},${z}`, t0 = this.wartTimers.get(k) ?? this.tickCount;
+        if (!this.wartTimers.has(k)) { this.wartTimers.set(k, t0); continue; }
+        if (this.tickCount - t0 >= B.nether.wartStageTicks) { this.world.set(x, y, z, blockId(`nether_wart_${d.wart + 1}`)); this.wartTimers.set(k, this.tickCount); }
+      }
+    }
+  }
+
+  /** 火が平気か（火の耐性の薬。76 章で使う） */
+  fireRes(): boolean { return false; }
+
+  /** 入れ物などの場所の名前（75 章）：ネザーは頭に N| を付ける */
+  pk(x: number, y: number, z: number): string { return `${DIM_PREFIX[this.dim]}${x},${y},${z}`; }
+
   /** 実績がそろった（71 章）：お知らせを出す */
   private achieve(...lists: AchDef[][]) {
     if (this.creative) return;
@@ -2202,6 +2346,56 @@ export class Game {
     this.useOne(); this.sfx.place(); this.hud.renderHotbar();
   }
 
+  /** 世界ごとの物（75 章）：世界・水・溶岩・レッドストーン */
+  private dims: Partial<Record<Dim, DimState>> = {};
+  private savedAll = new Map<string, Uint8Array>();
+  dim: Dim = 'over';
+  private makeDim(dim: Dim): DimState {
+    const ex = this.dims[dim];
+    if (ex) return ex;
+    const world = new World(this.info.seed, dim);
+    const pre = DIM_PREFIX[dim];
+    for (const [k, v] of this.savedAll) { if (pre ? k.startsWith(pre) : !k.includes('|')) world.saved.set(k.slice(pre.length), v); }
+    const d: DimState = { dim, world, water: new WaterFlow(world, WATER), fluid: null as unknown as FluidSim, lava: new LavaSim(world, B.lava.flowDelayTicks, B.lava.maxLevel), rs: null as unknown as Redstone };
+    d.fluid = new FluidSim(world, dim === 'nether' ? -1 : SEA, B.water.flowDelayTicks, (x, y, z) => d.water.opened(x, y, z));
+    d.rs = new Redstone(this.rsHost(world));
+    world.onSet = (x, y, z, o, n) => d.rs.changed(x, y, z, o, n);
+    world.onLoadChunk = (cx, cz, b) => d.rs.scanChunk(cx, cz, b);
+    // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
+    d.world.onChange = (x, y, z, _old, id) => {
+      if (id === AIR) d.water.opened(x, y, z);
+      d.fluid.touch(x, y, z);
+      d.lava.touch(x, y, z);
+      // サトウキビは 下がなくなると上も こわれる（本家と同じ。65 章）
+      if (block(_old)?.cane && !block(id)?.cane && block(d.world.get(x, y + 1, z))?.cane) {
+        d.world.set(x, y + 1, z, AIR);
+        if (!this.creative) this.entities.dropItem('sugar_cane', 1, x + 0.5, y + 1.5, z + 0.5, 0.2);
+      }
+      // 看板がなくなったら文字も消す（61 章）
+      if (!block(id)?.sign) { const k = `${x},${y},${z}`; if (d.world.dim === 'over' && this.signs.delete(k)) this.signTexts?.remove(k); }
+    };
+    // チャンクを読み込んだら、湧き水と、隣のチャンクから流れ込んでいる水を流し始める（15 の 6章）
+    d.world.onChunkLoaded = (c) => {
+      for (const [x, y, z] of c.springs) d.fluid.touch(x, y, z);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = d.world.getChunk(c.cx + dx, c.cz + dz);
+        if (!n) continue;
+        for (let i = 0; i < CHUNK; i++) {
+          const lx = dx === 1 ? 0 : dx === -1 ? CHUNK - 1 : i;
+          const lz = dz === 1 ? 0 : dz === -1 ? CHUNK - 1 : i;
+          for (let y = SEA + 1; y < 128; y++) {
+            if (isLiquid(n.get(lx, y, lz))) d.fluid.touch(n.cx * CHUNK + lx, y, n.cz * CHUNK + lz);
+          }
+        }
+      }
+    };
+    this.dims[dim] = d;
+    return d;
+  }
+  private useDim(d: DimState) {
+    this.dim = d.dim; this.world = d.world; this.water = d.water; this.fluid = d.fluid; this.lava = d.lava; this.rs = d.rs;
+  }
+
   /** レッドストーンの部品を置く（74 章）：向きのある物は 見ている向きで決める。置いたら true */
   private placeRedstone(key: string, hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }): boolean {
     const d = block(blockId(key));
@@ -2224,9 +2418,9 @@ export class Game {
   }
 
   /** レッドストーンから ゲームへ（74 章） */
-  private rsHost(): RsHost {
+  private rsHost(world: World): RsHost {
     return {
-      world: this.world,
+      world,
       occupied: (x, y, z, wood) => {
         const p = this.player;
         if (!this.spectator && Math.floor(p.x) === x && Math.floor(p.z) === z && Math.floor(p.y + 0.05) === y) return true;
@@ -2242,14 +2436,14 @@ export class Game {
 
   /** ディスペンサー・ドロッパー：中の物を1つ 前へ出す（本家と同じく、ディスペンサーは矢・雪玉を撃ち、バケツの水をまく） */
   private dispense(x: number, y: number, z: number, face: Face, dropper: boolean) {
-    const k = `${x},${y},${z}`, c = this.chest(k, 9);
+    const k = this.pk(x, y, z), c = this.chest(k, 9);
     const i = c.findIndex((s) => !isEmpty(s));
     if (i < 0) return;
     const s = c[i], [dx, dy, dz] = FV[face];
     const fx = x + 0.5 + dx * 0.7, fy = y + 0.5 + dy * 0.7, fz = z + 0.5 + dz * 0.7;
     const take = () => { s.count--; if (s.count <= 0) c[i] = empty(); };
     if (dropper) {
-      const fk = `${x + dx},${y + dy},${z + dz}`, fd = block(this.world.get(x + dx, y + dy, z + dz));
+      const fk = this.pk(x + dx, y + dy, z + dz), fd = block(this.world.get(x + dx, y + dy, z + dz));
       if (fd && (fd.key === 'chest' || fd.container)) { if (addItem(this.chest(fk), s.key, 1) === 0) take(); return; }
     } else if (s.key === 'arrow') { this.arrows.shoot(fx, fy, fz, dx, dy + 0.1, dz, 24, 6, true); take(); this.sfx.hit(); return; }
     else if (s.key === 'snowball') { this.arrows.throwSnowball(fx, fy, fz, dx, dy + 0.1, dz, B.snowball.speed); take(); return; }
@@ -2261,15 +2455,15 @@ export class Game {
 
   /** ホッパー：上の入れ物から1つ取り、下の入れ物へ1つ渡す。上に落ちている物も吸いこむ（74 章） */
   private hopperTick(x: number, y: number, z: number) {
-    const me = this.chest(`${x},${y},${z}`, 5);
-    const cont = (a: number, b: number, c: number) => { const d = block(this.world.get(a, b, c)); return d && (d.key === 'chest' || d.container) ? this.chest(`${a},${b},${c}`, d.rs === 'hopper' ? 5 : d.rs === 'dispenser' || d.rs === 'dropper' ? 9 : B.crafting.chestSize) : null; };
-    const fur = this.furnaces.get(`${x},${y + 1},${z}`);
+    const me = this.chest(this.pk(x, y, z), 5);
+    const cont = (a: number, b: number, c: number) => { const d = block(this.world.get(a, b, c)); return d && (d.key === 'chest' || d.container) ? this.chest(this.pk(a, b, c), d.rs === 'hopper' ? 5 : d.rs === 'dispenser' || d.rs === 'dropper' ? 9 : B.crafting.chestSize) : null; };
+    const fur = this.furnaces.get(this.pk(x, y + 1, z));
     const up = cont(x, y + 1, z);
     if (up) { const s = up.find((q) => !isEmpty(q)); if (s && addItem(me, s.key, 1, s.dur !== undefined || s.ench ? { dur: s.dur, ench: s.ench } : undefined) === 0) { s.count--; if (s.count <= 0) { s.key = ''; s.count = 0; } } }
     else if (fur && !isEmpty(fur.output)) { if (addItem(me, fur.output.key, 1) === 0) { fur.output.count--; if (fur.output.count <= 0) fur.output = empty(); } }
     else this.entities.suckInto(x, y + 1, z, (key: string, n: number, extra?: ItemExtra) => addItem(me, key, n, extra));
     const down = cont(x, y - 1, z);
-    const dfur = this.furnaces.get(`${x},${y - 1},${z}`);
+    const dfur = this.furnaces.get(this.pk(x, y - 1, z));
     const s = me.find((q) => !isEmpty(q));
     if (!s) return;
     if (down) { if (addItem(down, s.key, 1, s.dur !== undefined || s.ench ? { dur: s.dur, ench: s.ench } : undefined) === 0) { s.count--; if (s.count <= 0) { s.key = ''; s.count = 0; } } }
@@ -2297,12 +2491,14 @@ export class Game {
   }
 
   /** 敵が撃つ（69 章）。むずかしさで ねらいのぶれが変わる */
-  private enemyShoot(m: Mob, kind: 'arrow' | 'potion' | 'trident', dmg: number, speed: number) {
+  private enemyShoot(m: Mob, kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small', dmg: number, speed: number) {
     if (this.spectator) return;
     const p = this.player;
     const err = (B.potionFx.aimError as Record<string, number>)[this.diff] ?? 6;
     const potion = kind === 'potion' ? pickPotion(Math.hypot(p.x - m.x, p.z - m.z), this.health.hp, this.slowLeft > 0, this.health.poisonLeft > 0) : undefined;
     this.enemyShots.fire(m, kind, dmg, speed, p.x, p.y + 1.1, p.z, err, potion);
+    // ヒノコ精は 小さい火の玉を3つ続けて撃つ（本家と同じ）
+    if (kind === 'fireball_small') for (const d of [6, 12]) setTimeout(() => { if (this.mobs.list.includes(m)) this.enemyShots.fire(m, kind, dmg, speed, this.player.x, this.player.y + 1.1, this.player.z, err); }, d * 50);
     this.sfx.hit();
   }
 
@@ -2315,7 +2511,9 @@ export class Game {
       else this.hurtPlayer(B.potionFx.harmDamage, t('fx.harm', { name }), true);
       return;
     }
+    if (s.kind === 'fireball') { this.explodeAt(s.x, s.y, s.z, 1, t('nether.fireball'), true); if (Math.hypot(s.x - p.x, s.z - p.z) < 1.2) this.hurtPlayer(this.enemyDmg(s.damage), t('nether.fireball')); return; }
     if (this.tryBlock(s.x - s.vx, s.z - s.vz, s.damage, s.from)) return; // 盾で防げる
+    if (s.kind === 'fireball_small') { this.hurtPlayer(this.enemyDmg(s.damage), t('nether.fireball')); if (!this.fireRes()) this.fireTicks = Math.max(this.fireTicks, 100); return; }
     this.hurtPlayer(this.enemyDmg(s.damage), t('fx.shot', { name }));
     if (s.kind === 'trident') this.sfx.hit();
   }
@@ -2493,12 +2691,15 @@ export class Game {
   private tick() {
     this.tickCount++;
     this.ach.stats.playTicks = (this.ach.stats.playTicks ?? 0) + 1;
+    this.mobs.playerGold = this.armor.some((a) => !isEmpty(a) && a.key.startsWith('gold_'));
     // エリトラ（73 章）：着ていて、丈夫さが残っていれば飛べる。飛んだ1秒ごとに1へる
     { const el = this.armor[1]; this.player.elytra = el?.key === 'elytra' && (el.dur ?? 432) > 1; if (el?.key === 'elytra' && !this.creative) { const n = this.player.takeGlideSeconds(); if (n) { el.dur = Math.max(1, (el.dur ?? 432) - n); if (el.dur <= 1) this.hud.toast(t('veh.elytraBroke'), 2000); } } }
     { const p0 = this.player, dw = Math.hypot(p0.x - this.lastWalk.x, p0.z - this.lastWalk.z); if (dw < 2 && p0.onGround && !this.riding) this.walkAcc += dw; this.lastWalk = { x: p0.x, z: p0.z }; if (this.walkAcc >= 1) { const n = Math.floor(this.walkAcc); this.walkAcc -= n; this.achieve(this.ach.add('walked', n)); } }
     this.time++;
     this.weather.tick(Math.random);
-    if (this.tickCount % 40 === 0) { this.growCrops(); this.growCanes(); }
+    if (this.tickCount % 40 === 0 && this.dim === 'over') { this.growCrops(); this.growCanes(); }
+    if (this.tickCount % 40 === 0 && this.dim === 'nether') this.growWart();
+    this.portalTick(); // ネザーの門（75 章）
     if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
     if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time), this.weather.raining);
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
@@ -2521,10 +2722,12 @@ export class Game {
     // 敵（16 の 3〜4章）
     const night = isNight(this.time);
     // 敵はたいまつなどの光の近くには出ない（昼の地上にも出る。22 の 3章・v0.8.1 で変更）
-    if (!this.peaceful) this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0)); // ピースは敵が出ない（67 章）
-    this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
+    const over = this.dim === 'over';
+    if (!this.peaceful && over) this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0)); // ピースは敵が出ない（67 章）
+    if (over) this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
+    if (this.dim === 'nether' && !this.peaceful && this.tickCount % B.nether.spawnEveryTicks === 0) this.spawnNether(); // ネザーの敵（75 章）
     // 遺跡の生き物（31 の 6章）と、遺跡に着いたときのお知らせ
-    if (this.tickCount % B.sites.spawnEveryTicks === 0) {
+    if (over && this.tickCount % B.sites.spawnEveryTicks === 0) {
       const site = siteAround(this.world.gen, p.x, p.y, p.z);
       const key = site ? `${site.kind}${site.x},${site.z}` : '';
       if (key && key !== this.lastSite) this.hud.toast(t('site.enter.' + site!.kind), 2600);
@@ -2541,11 +2744,11 @@ export class Game {
     // 図鑑・豆知識（32 の 5〜6章）
     if (this.tickCount % B.learn.discoverEveryTicks === 0) this.checkDiscoveries();
     // 理科のはかせ：スポーンの小屋の前にいる（32 の 7章）
-    if (this.tickCount % B.sites.spawnEveryTicks === 0) this.spawnHakase();
-    if (this.tickCount % B.villages.spawnEveryTicks === 0) this.spawnStructMobs(); // 村人・ボウガン兵・クスリマジョ（72 章）
+    if (over && this.tickCount % B.sites.spawnEveryTicks === 0) this.spawnHakase();
+    if (over && this.tickCount % B.villages.spawnEveryTicks === 0) this.spawnStructMobs(); // 村人・ボウガン兵・クスリマジョ（72 章）
     // 遺跡コンパス（31 の 4章）：持っている間、向きと距離を出す
     if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : this.heldKey() === 'clock' ? this.clockLines() : null);
-    if (this.tickCount % 60 === 0) {
+    if (over && this.tickCount % 60 === 0) {
       if (this.peaceful) { /* ピースは大きな敵も来ない */ }
       else if (this.mobs.trySpawnKaiju(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('kaiju.start'), 4500); this.sfx.explosion(1, 30); }
       else if (this.mobs.trySpawnDragon(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('dragon.come'), 3500); this.sfx.explosion(0.6, 40); }
@@ -2568,6 +2771,7 @@ export class Game {
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
         if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
         this.hurtPlayer(this.enemyDmg(dmg), `${MOB_NAMES[m.kind]}に襲われた`);
+        if (ANIMAL_DEFS[m.kind]?.wither) this.health.witherLeft = Math.max(this.health.witherLeft, ANIMAL_DEFS[m.kind]!.wither!); // しおれ（75 章）
         // リフレクトメイル：殴ってきた敵に、元の攻撃の半分をはね返す（55 の 4章）
         const rf = this.armorReflect();
         if (rf > 0 && m.hp > 0) {
@@ -2660,7 +2864,7 @@ export class Game {
     // のろさ（69 章）
     if (this.slowLeft > 0 && --this.slowLeft === 0) p.effectMul = 1;
     // ねむらない日がつづくと ヨゾラエイが来る（69 章）
-    if (!this.spectator) { this.restTicks++; this.trySpawnPhantom(); }
+    if (!this.spectator) { this.restTicks++; if (this.dim === 'over') this.trySpawnPhantom(); }
     // ノッポカゲの目を見ると怒る（69 章）
     if (this.tickCount % 5 === 0 && !this.spectator && !this.creative) this.checkStare();
     if (!this.spectator) this.xpOrbs.tick(p.x, p.y, p.z, (x, y, z) => isSolid(this.world.get(x, y, z)), (v) => { this.gainXp(v); this.sfx.xp(); });
@@ -2868,7 +3072,7 @@ export class Game {
       // 乗っている間：しゃがむと降りる（35 の 1章）
       if (this.riding && (inp.sneak || this.riding.hp <= 0 || !this.mobs.list.includes(this.riding))) this.dismount();
       if (this.vehicle && inp.sneak) this.leaveVehicle();
-      this.vehicles.update(this.world, dt, { forward: inp.forward, yaw: this.player.yaw });
+      if (this.dim === 'over') this.vehicles.update(this.world, dt, { forward: inp.forward, yaw: this.player.yaw });
       const riding = this.riding;
       if (this.vehicle) { const p = this.player, v = this.vehicle; p.x = v.x; p.y = v.y + (v.kind === 'boat' ? 0.15 : 0.3); p.z = v.z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.onGround = true; }
       else this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: riding ? false : inp.sneak, sprint: riding ? false : sprint }, dt);
@@ -2893,7 +3097,7 @@ export class Game {
     const tt = this.time + Math.min(1, this.acc * TPS);
     // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）
     const wl = this.weather.level;
-    this.renderer.setTime(daylight(tt) * (1 - B.weather.darken * wl), sunAngle(tt), twilight(tt) * (1 - wl), wl);
+    if (this.dim === 'over') this.renderer.setTime(daylight(tt) * (1 - B.weather.darken * wl), sunAngle(tt), twilight(tt) * (1 - wl), wl);
     // カメラが水の中なら、青い霧（深いほど暗い）
     const cp = this.renderer.camera.position;
     this.renderer.setUnderwater(isLiquid(this.world.get(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z))) ? Math.max(0, SEA - cp.y) : null);

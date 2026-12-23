@@ -6,6 +6,8 @@ import { flowAt } from '../gameplay/fluid';
 import type { World } from '../world/world';
 
 const P = B.player;
+/** ソウルサンドの上（75 章）：本家と同じく おそくなる */
+const onSoulSand = (world: World, p: { x: number; y: number; z: number; onGround: boolean }) => p.onGround && !!block(world.get(Math.floor(p.x), Math.floor(p.y + 0.05), Math.floor(p.z)))?.soulSand;
 
 export interface MoveInput {
   forward: number; // -1〜1
@@ -111,7 +113,7 @@ export class Player {
     let mz = -cos * input.forward - sin * input.strafe;
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul * this.effectMul;
+    const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul * this.effectMul * (onSoulSand(world, this) ? B.nether.soulSandSpeed : 1);
     // 地上はすぐ止まる、空中は少し流れる
     // 氷の上は すべる（本家と同じ。63 章）：止まるのも曲がるのも ゆっくり
     const onIce = this.onGround && !!block(world.get(Math.floor(this.x), Math.floor(this.y - 0.05), Math.floor(this.z)))?.ice;

@@ -77,7 +77,7 @@ export interface AnimalDef {
   /** 本家の敵（69 章）：暗い所に出る重み。slime＝沼か深い所だけ、water＝夜の海の底 */
   dark?: { weight: number; slime?: boolean; water?: boolean };
   /** 離れて撃つ：矢・薬・トライデント。every＝何ティックごと、keep＝この距離までは近づく、chance＝この道具を持って出る確率 */
-  ranged?: { kind: 'arrow' | 'potion' | 'trident'; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
+  ranged?: { kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small'; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
   /** 昼の空の下で燃える */
   sunBurn?: boolean;
   /** 壁をのぼる（ヤツアシ） */
@@ -88,6 +88,20 @@ export interface AnimalDef {
   blink?: boolean;
   /** 倒すと小さいのに分かれる（プルプル） */
   split?: string;
+  /** どの世界の生き物か（75 章） */
+  dim?: 'nether' | 'end';
+  /** ネザーの暗い所に出る重み */
+  netherDark?: { weight: number };
+  /** ネザーの砦に出る */
+  fortress?: boolean;
+  /** 火と溶岩が平気 */
+  fireproof?: boolean;
+  /** 金の防具を着ていると おそってこない（イノシシ兵） */
+  goldCalm?: boolean;
+  /** 金の延べ棒と交換する */
+  barter?: boolean;
+  /** 当てると しおれ（ティック） */
+  wither?: number;
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
@@ -171,7 +185,7 @@ export interface Mob {
 
 export interface MobEvents {
   /** 離れて撃つ敵（69 章）：矢・薬・トライデントを投げた */
-  shoot?(m: Mob, kind: 'arrow' | 'potion' | 'trident', damage: number, speed: number): void;
+  shoot?(m: Mob, kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small', damage: number, speed: number): void;
   /** プレイヤーを殴った */
   hitPlayer(m: Mob, damage: number): void;
   /** ボムキノコが爆発した */
@@ -717,6 +731,8 @@ export class Mobs {
   /** 1ティック分の動き（16 の 4章） */
   /** むずかしい（67 章）：ホネユミが速く撃つ */
   hard = false;
+  /** プレイヤーが金の防具を着ている（イノシシ兵。75 章） */
+  playerGold = false;
   private tickN = 0;
   /** ノッポカゲのワープ（69 章）：32マス以内の、上が3マスあいている地面へ。水と溶岩の上には出ない */
   teleport(m: Mob, world: World, rand: Rand): boolean {
@@ -769,7 +785,7 @@ export class Mobs {
       const hd = ANIMAL_DEFS[m.kind]?.hostile;
       const vd = ANIMAL_DEFS[m.kind];
       // ヤツアシは昼はおとなしい（叩くと怒る。69 章）
-      const calm = vd?.dayCalm && !night && m.angry <= 0;
+      const calm = (vd?.dayCalm && !night && m.angry <= 0) || (vd?.goldCalm && this.playerGold && m.angry <= 0);
       if (hd && !calm && dist < hd.sight && Math.abs(py - m.y) < (vd?.move === 'fly' ? 64 : 6)) m.angry = Math.max(m.angry, 10); // 遺跡の敵は見つけたら追う（31 章）
       // 昼の空の下で燃える（ホネユミ・シズミゾンビ・ヨゾラエイ。69 章）
       if (vd?.sunBurn && !night && world.surfaceY(Math.floor(m.x), Math.floor(m.z)) < m.y && !isLiquid(world.get(Math.floor(m.x), Math.floor(m.y + 0.5), Math.floor(m.z)))) m.burn = Math.max(m.burn ?? 0, 40);
@@ -899,7 +915,7 @@ export class Mobs {
       else { if (m.vy < 0) { m.onGround = true; m.y = Math.ceil(ny - 1e-6); while (this.collides(world, m.kind, m.x, m.y, m.z)) m.y += 0.05; } m.vy = 0; }
       if (m.y < -10) { this.remove(m); continue; }
       // 溶岩に入るとやけど（51 の 4章）。0.5秒ごとに 4。岩の巨人は平気
-      if (m.kind !== 'giant' && m.invuln === 0 && isLava(world.get(Math.floor(m.x), Math.floor(m.y + 0.1), Math.floor(m.z)))) {
+      if (m.kind !== 'giant' && !ANIMAL_DEFS[m.kind]?.fireproof && m.invuln === 0 && isLava(world.get(Math.floor(m.x), Math.floor(m.y + 0.1), Math.floor(m.z)))) {
         if (this.hurt(m, B.lava.damage, m.x, m.z, 0)) { ev.killed(m); continue; }
       }
       // マグマブロックの上ではやけど（17 の 5章）。岩の巨人は平気

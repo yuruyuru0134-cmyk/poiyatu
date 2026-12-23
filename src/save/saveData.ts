@@ -70,6 +70,8 @@ export interface PlayerSave {
   bestLevel?: number;
   /** 最後にねむってからのティック（69 章） */
   rest?: number;
+  /** いる世界（75 章） */
+  dim?: 'over' | 'nether' | 'end';
   /** 実績と記録（71 章） */
   ach?: string[];
   stats?: Record<string, number>;

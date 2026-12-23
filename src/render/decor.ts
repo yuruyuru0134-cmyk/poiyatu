@@ -60,6 +60,8 @@ export class Decor {
     this.meshes.set(k, mesh);
   }
 
+  setVisible(on: boolean) { for (const m of this.meshes.values()) m.visible = on; }
+
   remove(k: string) {
     const m = this.meshes.get(k);
     if (!m) return;

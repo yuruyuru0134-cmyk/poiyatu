@@ -73,6 +73,9 @@ export class Entities {
   }
 
   /** 落とし物を出す。近くに同じ物があれば1つの山にまとめる（13 の 4.5） */
+  /** 落とし物を全部消す（別の世界へ行く時。75 章） */
+  clearItems() { for (const it of this.items) this.r.scene.remove(it.mesh); this.items.length = 0; }
+
   /** ホッパー（74 章）：そのマスにある落とし物を吸いこむ。give は入りきらなかった数を返す */
   suckInto(x: number, y: number, z: number, give: (key: string, n: number, extra?: ItemExtra) => number) {
     for (let i = this.items.length - 1; i >= 0; i--) {

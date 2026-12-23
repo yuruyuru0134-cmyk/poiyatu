@@ -57,6 +57,12 @@ export interface BlockDef {
   rail?: string;
   /** レッドストーンの部品（74 章） */
   rs?: string;
+  /** ネザーの門（75 章） */
+  portal?: boolean;
+  /** ソウルサンド：上を歩くと おそい */
+  soulSand?: boolean;
+  /** ネザーウォートの段階 */
+  wart?: number;
   /** 入れ物（樽・ホッパー・ディスペンサー） */
   container?: boolean;
   /** オンの状態 */

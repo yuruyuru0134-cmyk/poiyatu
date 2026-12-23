@@ -2077,5 +2077,57 @@
     "name": "レッドストーンの粉",
     "maxStack": 64,
     "placeBlock": "redstone_wire"
+  },
+  {
+    "key": "nether_wart",
+    "name": "ネザーウォート",
+    "maxStack": 64,
+    "plant": "nether_wart_0"
+  },
+  {
+    "key": "blaze_rod",
+    "name": "ブレイズロッド",
+    "maxStack": 64
+  },
+  {
+    "key": "blaze_powder",
+    "name": "ブレイズパウダー",
+    "maxStack": 64
+  },
+  {
+    "key": "ghast_tear",
+    "name": "ナキクラゲのなみだ",
+    "maxStack": 64
+  },
+  {
+    "key": "magma_cream",
+    "name": "マグマクリーム",
+    "maxStack": 64
+  },
+  {
+    "key": "nether_brick",
+    "name": "ネザーレンガ（1こ）",
+    "maxStack": 64
+  },
+  {
+    "key": "netherite_scrap",
+    "name": "ネザライトのかけら",
+    "maxStack": 64
+  },
+  {
+    "key": "netherite_ingot",
+    "name": "ネザライトインゴット",
+    "maxStack": 64
+  },
+  {
+    "key": "fire_charge",
+    "name": "ファイヤーチャージ",
+    "maxStack": 64,
+    "igniter": true
+  },
+  {
+    "key": "wither_skull",
+    "name": "クロホネのずがい",
+    "maxStack": 64
   }
 ]

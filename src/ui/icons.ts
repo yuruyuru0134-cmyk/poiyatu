@@ -434,3 +434,15 @@ ICONS.gold_rail = (px) => { for (let y = 2; y <= 13; y++) { px(4, y, '#f2c83a');
 ICONS.elytra = (px) => { for (let y = 3; y <= 12; y++) for (let x = 2; x <= 13; x++) { const w = Math.abs(x - 7.5); if (w > 1 && w < 6 - (y - 3) * 0.35 && y > 2) px(x, y, (x + y) % 4 === 0 ? '#8a9ad8' : '#5a6ab0'); } };
 ICONS.rocket = (px) => { for (let y = 5; y <= 12; y++) for (let x = 6; x <= 9; x++) px(x, y, y % 3 === 0 ? '#d8303a' : '#f4f2ea'); px(7, 4, '#2a2a2a'); px(8, 3, '#2a2a2a'); };
 ICONS.redstone = (px) => { for (const [x, y] of [[6, 7], [7, 7], [8, 8], [9, 7], [7, 9], [8, 10], [6, 10], [10, 9], [5, 8], [9, 11], [7, 11], [10, 6]]) px(x, y, (x + y) % 2 ? '#ff2a1a' : '#a8141a'); };
+
+// 75 章：ネザーの物
+ICONS.nether_wart = (px) => { for (const [x, y] of [[6, 9], [7, 8], [8, 9], [9, 8], [7, 10], [8, 11], [6, 11], [9, 10], [7, 6], [8, 7]]) px(x, y, (x + y) % 2 ? '#c8202a' : '#8a1a1a'); for (let y = 11; y <= 13; y++) px(7, y, '#6a2a1a'); };
+ICONS.blaze_rod = (px) => { for (let i = 0; i < 10; i++) { px(4 + i, 12 - i, '#f2c040'); px(5 + i, 12 - i, '#c08020'); } };
+ICONS.blaze_powder = (px) => { for (const [x, y] of [[6, 8], [7, 7], [8, 8], [9, 9], [7, 10], [8, 10], [6, 10], [10, 8], [5, 9]]) px(x, y, (x + y) % 2 ? '#ffd040' : '#f08a20'); };
+ICONS.ghast_tear = (px) => { for (let y = 4; y <= 12; y++) for (let x = 5; x <= 10; x++) { const d = (x - 7.5) ** 2 / (y < 8 ? 1 + (y - 4) : 6) + (y - 9) ** 2 / 12; if (d < 1) px(x, y, x < 7 ? '#ffffff' : '#c8f0f4'); } };
+ICONS.magma_cream = (px) => { for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 8) ** 2 < 11) px(x, y, (x + y) % 3 ? '#e87a20' : '#f2d040'); };
+ICONS.nether_brick = (px) => { for (let y = 6; y <= 10; y++) for (let x = 3; x <= 12; x++) px(x, y, y === 6 ? '#5a2028' : '#3a1418'); };
+ICONS.netherite_scrap = (px) => { for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x + y) % 4 !== 0) px(x, y, (x * y) % 5 ? '#5a4238' : '#3a2a24'); };
+ICONS.netherite_ingot = (px) => { for (let y = 6; y <= 10; y++) for (let x = 2; x <= 13; x++) if (x - 2 >= 10 - y - 4 && x <= 13 - (y - 6)) px(x, y, y === 6 ? '#6a5a5a' : '#3a3036'); };
+ICONS.fire_charge = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 7.5) ** 2 < 13) px(x, y, (x * 3 + y) % 4 ? '#3a2a20' : '#f08a20'); };
+ICONS.wither_skull = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) px(x, y, (y === 7 && (x === 6 || x === 9)) || (y === 10 && x > 5 && x < 10 && x % 2 === 0) ? '#0a0a0a' : '#2e2e32'); };

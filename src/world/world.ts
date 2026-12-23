@@ -3,6 +3,10 @@ import { CHUNK, HEIGHT } from '../core/balance';
 import { AIR, block, isPickable, isPlant, isSolid } from '../core/registry';
 import { Chunk, chunkKey } from './chunk';
 import { TerrainGenerator } from './terrain';
+import { NetherGenerator } from './nether';
+
+/** 世界の種類（75 章）：地上・ネザー（あとで ジ・エンド） */
+export type Dim = 'over' | 'nether' | 'end';
 
 export interface RayHit {
   x: number;
@@ -30,8 +34,11 @@ export class World {
   /** 保存してあったチャンクを読み込んだ時に知らせる */
   onLoadChunk?: (cx: number, cz: number, blocks: Uint16Array) => void;
 
-  constructor(readonly seed: string) {
-    this.gen = new TerrainGenerator(seed);
+  /** ネザーの作り方（ネザーの時だけ） */
+  readonly nether: NetherGenerator | null = null;
+  constructor(readonly seed: string, readonly dim: Dim = 'over') {
+    if (dim === 'nether') { this.nether = new NetherGenerator(seed); this.gen = this.nether as unknown as TerrainGenerator; }
+    else this.gen = new TerrainGenerator(seed);
   }
 
   getChunk(cx: number, cz: number): Chunk | undefined {

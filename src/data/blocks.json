@@ -8760,5 +8760,316 @@
     "facing": "d",
     "variantOf": "dropper_n",
     "container": true
+  },
+  {
+    "id": 330,
+    "key": "netherrack",
+    "name": "ネザーラック",
+    "textures": {
+      "all": "netherrack"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.4,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "netherrack",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4
+  },
+  {
+    "id": 331,
+    "key": "soul_sand",
+    "name": "ソウルサンド",
+    "textures": {
+      "all": "soul_sand"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "soul_sand",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.4,
+    "soulSand": true,
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        14,
+        16
+      ]
+    ],
+    "shape": "soul"
+  },
+  {
+    "id": 332,
+    "key": "nether_quartz_ore",
+    "name": "ネザー石英鉱石",
+    "textures": {
+      "all": "nether_quartz_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "quartz",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 333,
+    "key": "nether_gold_ore",
+    "name": "ネザー金鉱石",
+    "textures": {
+      "all": "nether_gold_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "gold_nugget",
+        "count": 4
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 334,
+    "key": "ancient_debris",
+    "name": "古代の残骸",
+    "textures": {
+      "top": "debris_top",
+      "bottom": "debris_top",
+      "side": "debris_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 30,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "ancient_debris",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1200
+  },
+  {
+    "id": 335,
+    "key": "nether_bricks",
+    "name": "ネザーレンガ",
+    "textures": {
+      "all": "nether_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "nether_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 336,
+    "key": "nether_brick_fence",
+    "name": "ネザーレンガの柵",
+    "textures": {
+      "all": "nether_bricks"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "nether_brick_fence",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "connect": "fence"
+  },
+  {
+    "id": 337,
+    "key": "nether_portal",
+    "name": "ネザーの門",
+    "textures": {
+      "all": "portal"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 11,
+    "gravity": false,
+    "blastResistance": 0,
+    "portal": true,
+    "shape": "portal_x"
+  },
+  {
+    "id": 338,
+    "key": "nether_portal_z",
+    "name": "ネザーの門",
+    "textures": {
+      "all": "portal"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 11,
+    "gravity": false,
+    "blastResistance": 0,
+    "portal": true,
+    "shape": "portal_z",
+    "variantOf": "nether_portal"
+  },
+  {
+    "id": 339,
+    "key": "nether_wart_0",
+    "name": "ネザーウォート",
+    "textures": {
+      "all": "wart_0"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "nether_wart",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true,
+    "shape": "crop",
+    "wart": 0
+  },
+  {
+    "id": 340,
+    "key": "nether_wart_1",
+    "name": "ネザーウォート",
+    "textures": {
+      "all": "wart_1"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "nether_wart",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true,
+    "shape": "crop",
+    "wart": 1,
+    "variantOf": "nether_wart_0"
+  },
+  {
+    "id": 341,
+    "key": "nether_wart_2",
+    "name": "ネザーウォート",
+    "textures": {
+      "all": "wart_2"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "nether_wart",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true,
+    "shape": "crop",
+    "wart": 2,
+    "variantOf": "nether_wart_0"
+  },
+  {
+    "id": 342,
+    "key": "nether_wart_3",
+    "name": "ネザーウォート",
+    "textures": {
+      "all": "wart_3"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "nether_wart",
+        "count": 3
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "plant": true,
+    "shape": "crop",
+    "wart": 3,
+    "variantOf": "nether_wart_0"
   }
 ]

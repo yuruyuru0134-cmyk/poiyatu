@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 12;
+export const ROWS = 14;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -36,6 +36,7 @@ export const TILE_NAMES = [
   'rail_ns', 'rail_ew', 'rail_ne', 'rail_nw', 'rail_se', 'rail_sw', 'gold_rail_ns', 'gold_rail_ew',
   'redstone_ore', 'wire_off', 'wire_on', 'lever_off', 'lever_on', 'rtorch_on', 'rtorch_top_on', 'rtorch_off', 'rtorch_top_off', 'repeater_off', 'repeater_on', 'redstone_block', 'lamp_off', 'lamp_on',
   'piston_side', 'piston_face', 'sticky_face', 'piston_back', 'piston_inner', 'observer_side', 'observer_face', 'observer_back', 'hopper', 'dispenser_face', 'dropper_face',
+  'netherrack', 'soul_sand', 'nether_quartz_ore', 'nether_gold_ore', 'debris_top', 'debris_side', 'nether_bricks', 'portal', 'wart_0', 'wart_1', 'wart_2', 'wart_3',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -496,6 +497,16 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'observer_back': p.fill((x, y) => (x >= 6 && x <= 9 && y >= 6 && y <= 9 ? hex('#8a1a1a') : vary(hex('#5a5a62'), r, 0.05))); break;
     case 'hopper': p.fill((x, y) => (x < 2 || x > 13 || y < 2 || y > 13 ? hex('#4a4a50') : vary(hex('#2e2e34'), r, 0.05))); break;
     case 'dispenser_face': case 'dropper_face': paint('cobblestone', p, r); p.fill((x, y) => (name === 'dispenser_face' ? ((x - 7.5) ** 2 + (y - 7.5) ** 2 < 10 ? hex('#1a1a1e') : null) : x > 4 && x < 11 && y > 4 && y < 11 ? hex('#1a1a1e') : null)); break;
+    // 75 章：ネザー（オリジナルの絵）
+    case 'netherrack': p.fill((x, y) => vary(hex((x * 3 + y * 5) % 7 < 2 ? '#7a2a28' : (x + y) % 5 === 0 ? '#5a1a1a' : '#6a2422'), r, 0.08)); break;
+    case 'soul_sand': p.fill((x, y) => { const f = (x % 6 === 2 || x % 6 === 3) && (y % 6 === 2 || y % 6 === 3); return f ? hex('#2a1e16') : vary(hex('#5a4434'), r, 0.08); }); break;
+    case 'nether_quartz_ore': paint('netherrack', p, r); p.fill((x, y) => ((x * 7 + y * 3) % 9 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#f4f0e8' : '#d8d0c4') : null)); break;
+    case 'nether_gold_ore': paint('netherrack', p, r); p.fill((x, y) => ((x * 5 + y * 9) % 11 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex('#f2c83a') : null)); break;
+    case 'debris_top': p.fill((x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return vary(hex(d < 3 ? '#6a4a3a' : d < 5 ? '#4a3228' : '#3a2820'), r, 0.06); }); break;
+    case 'debris_side': p.fill((x, y) => vary(hex((y + (x % 3)) % 4 === 0 ? '#2a1c16' : '#4a3228'), r, 0.08)); break;
+    case 'nether_bricks': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#1a0a0c') : vary(hex('#3a1418'), r, 0.06); }); break;
+    case 'portal': p.fill((x, y) => { const v = Math.sin(x * 0.9 + y * 0.4) + Math.cos(y * 0.7 - x * 0.5); return hex(v > 0.8 ? '#c070ff' : v > -0.5 ? '#8a30d8' : '#5a1aa0'); }); break;
+    case 'wart_0': case 'wart_1': case 'wart_2': case 'wart_3': { const st = Number(name.slice(-1)); p.fill((x, y) => (y > 13 - st * 3 && (x % 4 === 1 || x % 4 === 2) ? hex(st === 3 ? '#c8202a' : '#8a2a2a') : null)); break; }
     case 'emerald_ore': paint('stone', p, r); p.fill((x, y) => ((x * 7 + y * 3) % 11 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#3ae08a' : '#1a9a5a') : null)); break;
     case 'bookshelf': p.fill((x, y) => { if (y < 2 || y > 13 || y === 7 || y === 8) return vary(hex('#a3733d'), r, 0.05); const cols = ['#a83a3a', '#3a6aa8', '#3a8a4a', '#c8a03a', '#7a4aa0']; return x % 3 === 2 ? hex('#3a2714') : hex(cols[((x / 3) | 0) % 5 + (y > 8 ? 1 : 0) - (y > 8 && ((x / 3) | 0) % 5 === 4 ? 5 : 0)]); }); break;
     case 'painting_back': p.fill((x, y) => vary(hex('#8a6436'), r, 0.06)); break;

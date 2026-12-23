@@ -53,6 +53,8 @@ export class SignTexts {
     this.meshes.set(k, mesh);
   }
 
+  setVisible(on: boolean) { for (const m of this.meshes.values()) m.visible = on; }
+
   has(k: string): boolean {
     return this.meshes.has(k);
   }

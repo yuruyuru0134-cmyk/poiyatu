@@ -1,47 +1,51 @@
 [
- {
-  "item": "coal",
-  "burnTime": 1600
- },
- {
-  "item": "log",
-  "burnTime": 300
- },
- {
-  "item": "planks",
-  "burnTime": 300
- },
- {
-  "item": "stick",
-  "burnTime": 100
- },
- {
-  "item": "crafting_table",
-  "burnTime": 300
- },
- {
-  "item": "chest",
-  "burnTime": 300
- },
- {
-  "item": "lava_bucket",
-  "burnTime": 20000,
-  "leaves": "bucket"
- },
- {
-  "item": "birch_log",
-  "burnTime": 300
- },
- {
-  "item": "birch_planks",
-  "burnTime": 300
- },
- {
-  "item": "spruce_log",
-  "burnTime": 300
- },
- {
-  "item": "spruce_planks",
-  "burnTime": 300
- }
+  {
+    "item": "coal",
+    "burnTime": 1600
+  },
+  {
+    "item": "log",
+    "burnTime": 300
+  },
+  {
+    "item": "planks",
+    "burnTime": 300
+  },
+  {
+    "item": "stick",
+    "burnTime": 100
+  },
+  {
+    "item": "crafting_table",
+    "burnTime": 300
+  },
+  {
+    "item": "chest",
+    "burnTime": 300
+  },
+  {
+    "item": "lava_bucket",
+    "burnTime": 20000,
+    "leaves": "bucket"
+  },
+  {
+    "item": "birch_log",
+    "burnTime": 300
+  },
+  {
+    "item": "birch_planks",
+    "burnTime": 300
+  },
+  {
+    "item": "spruce_log",
+    "burnTime": 300
+  },
+  {
+    "item": "spruce_planks",
+    "burnTime": 300
+  },
+  {
+    "item": "blaze_rod",
+    "burnTime": 2400
+  }
 ]

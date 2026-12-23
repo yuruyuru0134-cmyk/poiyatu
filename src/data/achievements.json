@@ -1,27 +1,173 @@
 [
-  { "key": "first_log", "name": "はじめの一歩", "desc": "木を切る", "on": "mine", "match": "log" },
-  { "key": "workbench", "name": "ものづくりの始まり", "desc": "作業台を作る", "on": "craft", "match": "crafting_table" },
-  { "key": "stone_age", "name": "石の時代", "desc": "石のつるはしを作る", "on": "craft", "match": "stone_pickaxe" },
-  { "key": "smelt_iron", "name": "鉄をとかそう", "desc": "かまどで鉄の延べ棒を作る", "on": "smelt", "match": "iron_ingot" },
-  { "key": "iron_wear", "name": "かたい服", "desc": "鉄の防具を着る", "on": "equip", "prefix": "iron_" },
-  { "key": "diamond", "name": "ダイヤだ！", "desc": "ダイヤを手に入れる", "on": "mine", "match": "diamond_ore" },
-  { "key": "monster", "name": "モンスターハンター", "desc": "敵を1体たおす", "on": "kill" },
-  { "key": "monster50", "name": "まちの守り手", "desc": "敵を50体たおす", "stat": "killed", "count": 50 },
-  { "key": "eat", "name": "いただきます", "desc": "何かを食べる", "on": "eat" },
-  { "key": "cake", "name": "おたんじょうび", "desc": "ケーキを作る", "on": "craft", "match": "cake" },
-  { "key": "sleep", "name": "おやすみなさい", "desc": "ベッドでねむる", "on": "sleep" },
-  { "key": "fish", "name": "つりびと", "desc": "魚を釣る", "on": "fish" },
-  { "key": "enchant", "name": "ふしぎな力", "desc": "道具を強化する", "on": "enchant" },
-  { "key": "anvil", "name": "なおし名人", "desc": "金床か砥石で直す", "on": "anvil" },
-  { "key": "level10", "name": "レベル10", "desc": "レベル10になる", "on": "level", "count": 10 },
-  { "key": "level30", "name": "レベル30", "desc": "レベル30になる", "on": "level", "count": 30 },
-  { "key": "tame", "name": "なかよし", "desc": "動物となかよくなる", "on": "tame" },
-  { "key": "ride", "name": "のってみた", "desc": "動物に乗る", "on": "ride" },
-  { "key": "trade", "name": "とりひき", "desc": "住人と交換する", "on": "trade" },
-  { "key": "warp", "name": "ワープ！", "desc": "ワープだまでワープする", "on": "warp" },
-  { "key": "name_tag", "name": "名前をつけよう", "desc": "名札で名前をつける", "on": "name" },
-  { "key": "bookshelf", "name": "本の虫", "desc": "本だなを作る", "on": "craft", "match": "bookshelf" },
-  { "key": "builder", "name": "建築家", "desc": "ブロックを500こ置く", "stat": "placed", "count": 500 },
-  { "key": "miner", "name": "ほりほり", "desc": "ブロックを1000こ掘る", "stat": "mined", "count": 1000 },
-  { "key": "walker", "name": "旅人", "desc": "合わせて10000マス歩く", "stat": "walked", "count": 10000 }
+  {
+    "key": "first_log",
+    "name": "はじめの一歩",
+    "desc": "木を切る",
+    "on": "mine",
+    "match": "log"
+  },
+  {
+    "key": "workbench",
+    "name": "ものづくりの始まり",
+    "desc": "作業台を作る",
+    "on": "craft",
+    "match": "crafting_table"
+  },
+  {
+    "key": "stone_age",
+    "name": "石の時代",
+    "desc": "石のつるはしを作る",
+    "on": "craft",
+    "match": "stone_pickaxe"
+  },
+  {
+    "key": "smelt_iron",
+    "name": "鉄をとかそう",
+    "desc": "かまどで鉄の延べ棒を作る",
+    "on": "smelt",
+    "match": "iron_ingot"
+  },
+  {
+    "key": "iron_wear",
+    "name": "かたい服",
+    "desc": "鉄の防具を着る",
+    "on": "equip",
+    "prefix": "iron_"
+  },
+  {
+    "key": "diamond",
+    "name": "ダイヤだ！",
+    "desc": "ダイヤを手に入れる",
+    "on": "mine",
+    "match": "diamond_ore"
+  },
+  {
+    "key": "monster",
+    "name": "モンスターハンター",
+    "desc": "敵を1体たおす",
+    "on": "kill"
+  },
+  {
+    "key": "monster50",
+    "name": "まちの守り手",
+    "desc": "敵を50体たおす",
+    "stat": "killed",
+    "count": 50
+  },
+  {
+    "key": "eat",
+    "name": "いただきます",
+    "desc": "何かを食べる",
+    "on": "eat"
+  },
+  {
+    "key": "cake",
+    "name": "おたんじょうび",
+    "desc": "ケーキを作る",
+    "on": "craft",
+    "match": "cake"
+  },
+  {
+    "key": "sleep",
+    "name": "おやすみなさい",
+    "desc": "ベッドでねむる",
+    "on": "sleep"
+  },
+  {
+    "key": "fish",
+    "name": "つりびと",
+    "desc": "魚を釣る",
+    "on": "fish"
+  },
+  {
+    "key": "enchant",
+    "name": "ふしぎな力",
+    "desc": "道具を強化する",
+    "on": "enchant"
+  },
+  {
+    "key": "anvil",
+    "name": "なおし名人",
+    "desc": "金床か砥石で直す",
+    "on": "anvil"
+  },
+  {
+    "key": "level10",
+    "name": "レベル10",
+    "desc": "レベル10になる",
+    "on": "level",
+    "count": 10
+  },
+  {
+    "key": "level30",
+    "name": "レベル30",
+    "desc": "レベル30になる",
+    "on": "level",
+    "count": 30
+  },
+  {
+    "key": "tame",
+    "name": "なかよし",
+    "desc": "動物となかよくなる",
+    "on": "tame"
+  },
+  {
+    "key": "ride",
+    "name": "のってみた",
+    "desc": "動物に乗る",
+    "on": "ride"
+  },
+  {
+    "key": "trade",
+    "name": "とりひき",
+    "desc": "住人と交換する",
+    "on": "trade"
+  },
+  {
+    "key": "warp",
+    "name": "ワープ！",
+    "desc": "ワープだまでワープする",
+    "on": "warp"
+  },
+  {
+    "key": "name_tag",
+    "name": "名前をつけよう",
+    "desc": "名札で名前をつける",
+    "on": "name"
+  },
+  {
+    "key": "bookshelf",
+    "name": "本の虫",
+    "desc": "本だなを作る",
+    "on": "craft",
+    "match": "bookshelf"
+  },
+  {
+    "key": "builder",
+    "name": "建築家",
+    "desc": "ブロックを500こ置く",
+    "stat": "placed",
+    "count": 500
+  },
+  {
+    "key": "miner",
+    "name": "ほりほり",
+    "desc": "ブロックを1000こ掘る",
+    "stat": "mined",
+    "count": 1000
+  },
+  {
+    "key": "walker",
+    "name": "旅人",
+    "desc": "合わせて10000マス歩く",
+    "stat": "walked",
+    "count": 10000
+  },
+  {
+    "key": "nether",
+    "name": "もえる世界へ",
+    "desc": "ネザーに行く",
+    "on": "dim",
+    "match": "nether"
+  }
 ]
