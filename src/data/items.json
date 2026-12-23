@@ -1337,5 +1337,63 @@
       "points": 3,
       "durability": 650
     }
+  },
+  {
+    "key": "flint",
+    "name": "火打ち石",
+    "maxStack": 64
+  },
+  {
+    "key": "arrow",
+    "name": "矢",
+    "maxStack": 64
+  },
+  {
+    "key": "shield",
+    "name": "盾",
+    "maxStack": 1,
+    "shield": {
+      "raiseTicks": 5
+    },
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 336
+    }
+  },
+  {
+    "key": "crossbow",
+    "name": "クロスボウ",
+    "maxStack": 1,
+    "weapon": {
+      "arrow": 9,
+      "cooldownTicks": 25,
+      "speed": 31.5
+    },
+    "tool": {
+      "type": "bow",
+      "tier": "none",
+      "speed": 1,
+      "durability": 465
+    }
+  },
+  {
+    "key": "trident",
+    "name": "トライデント",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 9,
+      "cooldownTicks": 18,
+      "thrown": 8,
+      "throwCooldownTicks": 10,
+      "throwSpeed": 25
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1,
+      "durability": 250
+    }
   }
 ]

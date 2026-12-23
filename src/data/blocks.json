@@ -194,8 +194,10 @@
     "minTier": "none",
     "drops": [
       {
-        "item": "gravel",
-        "count": 1
+        "item": "flint",
+        "count": 1,
+        "chance": 0.1,
+        "else": "gravel"
       }
     ],
     "light": 0,

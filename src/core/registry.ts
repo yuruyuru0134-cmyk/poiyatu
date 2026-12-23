@@ -15,7 +15,8 @@ export interface BlockDef {
   hardness: number;
   tool: ToolType;
   minTier: Tier;
-  drops: { item: string; count: number; chance?: number }[];
+  /** else：確率で出なかった時に代わりに出る物（砂利 → 火打ち石 10%、ほかは砂利。54 章） */
+  drops: { item: string; count: number; chance?: number; else?: string }[];
   light: number;
   gravity: boolean;
   blastResistance: number;
@@ -56,7 +57,9 @@ export interface ItemDef {
   /** 防具（23 の 3章）。slot 0頭 1胴 2脚 3足、points＝守り、durability＝耐久 */
   armor?: { slot: number; points: number; durability: number };
   /** 武器（52 章）：reach＝届く距離の足し引き、crit＝会心、knockMul＝ふっ飛ばしの倍率 */
-  weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number; reach?: number; crit?: { chance: number; mul: number }; knockMul?: number; element?: 'flame' | 'ice' | 'wind'; holyBonus?: number };
+  weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number; reach?: number; crit?: { chance: number; mul: number }; knockMul?: number; element?: 'flame' | 'ice' | 'wind'; holyBonus?: number; thrown?: number; throwCooldownTicks?: number; throwSpeed?: number };
+  /** 盾（54 章） */
+  shield?: { raiseTicks: number };
 }
 
 export const AIR = 0;

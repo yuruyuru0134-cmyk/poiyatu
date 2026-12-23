@@ -27,6 +27,8 @@ export class Player {
   inWater = false;
   /** 溶岩の中（51 の 4章）。動きが遅くなる */
   inLava = false;
+  /** 盾を構えている（54 章）。しゃがみと同じ速さになる */
+  guarding = false;
   /** はしごにつかまっているか（39 の 3章） */
   onLadder = false;
   /** 落ちている距離（16 の 2章。水に入ると 0） */
@@ -81,7 +83,7 @@ export class Player {
     // 水流：流れる水の中では流れの向きに押される（15 の 4章）
     const [fx, fy, fz] = flowAt(world, Math.floor(this.x), Math.floor(this.y + 0.2), Math.floor(this.z));
     this.current = fx || fz || fy ? [fx, fy, fz] : null;
-    const speed = input.sneak ? P.sneakSpeed : input.sprint ? P.sprintSpeed : P.walkSpeed;
+    const speed = input.sneak || this.guarding ? P.sneakSpeed : input.sprint ? P.sprintSpeed : P.walkSpeed;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     // 前＝カメラの向き（-z が正面）
     let mx = -sin * input.forward + cos * input.strafe;

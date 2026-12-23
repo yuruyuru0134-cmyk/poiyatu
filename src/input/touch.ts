@@ -28,7 +28,7 @@ export interface TouchCallbacks {
 
 export type ControlMode = 'tap' | 'crosshair';
 
-type Role = 'move' | 'jump' | 'sneak' | 'look' | 'ui' | 'break' | 'place';
+type Role = 'move' | 'jump' | 'sneak' | 'look' | 'ui' | 'break' | 'place' | 'guard';
 
 interface Finger {
   role: Role;
@@ -49,6 +49,8 @@ export class TouchInput {
   strafe = 0;
   jump = false;
   sneak = false;
+  /** 盾ボタンを押している（54 章） */
+  guard = false;
   sprint = false;
   private fingers = new Map<number, Finger>();
   private lastUpTap = 0;
@@ -119,6 +121,7 @@ export class TouchInput {
     if (el.dataset.ui) return { role: 'ui' };
     const dir = el.dataset.dir!;
     if (dir === 'jump') return { role: 'jump', dir };
+    if (dir === 'guard') return { role: 'guard', dir };
     if (dir === 'sneak') return { role: 'sneak', dir };
     if (dir === 'break') return { role: 'break', dir };
     if (dir === 'place') return { role: 'place', dir };
@@ -161,6 +164,8 @@ export class TouchInput {
       this.setDir(dir!, true);
     } else if (role === 'jump') {
       this.jump = true;
+    } else if (role === 'guard') {
+      this.guard = true;
     } else if (role === 'sneak') {
       this.sneakToggled = !this.sneakToggled;
       this.sneak = this.sneakToggled;
@@ -235,6 +240,7 @@ export class TouchInput {
       if (f.state === 'hold') this.cb.holdEnd();
     } else if (f.role === 'move') this.setDir(f.dir!, false);
     else if (f.role === 'jump') this.jump = false;
+    else if (f.role === 'guard') this.guard = false;
     else if (f.role === 'break') this.cb.breakButton(false);
   }
 
@@ -248,6 +254,7 @@ export class TouchInput {
     if (f.role === 'look' && f.state === 'hold') this.cb.holdEnd();
     if (f.role === 'move') this.setDir(f.dir!, false);
     if (f.role === 'jump') this.jump = false;
+    if (f.role === 'guard') this.guard = false;
     if (f.role === 'break') this.cb.breakButton(false);
   }
 
@@ -255,5 +262,6 @@ export class TouchInput {
     for (const [id] of this.fingers) this.cancel({ pointerId: id } as PointerEvent);
     this.forward = this.strafe = 0;
     this.jump = false;
+    this.guard = false;
   }
 }

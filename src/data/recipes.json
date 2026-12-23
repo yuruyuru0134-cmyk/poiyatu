@@ -1771,5 +1771,58 @@
       "count": 1
     },
     "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "F",
+      "S",
+      "H"
+    ],
+    "keys": {
+      "F": "flint",
+      "S": "stick",
+      "H": "hane"
+    },
+    "result": {
+      "item": "arrow",
+      "count": 4
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PIP",
+      "PPP",
+      " P "
+    ],
+    "keys": {
+      "P": "planks",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "shield",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SIS",
+      "TIT",
+      " S "
+    ],
+    "keys": {
+      "S": "stick",
+      "I": "iron_ingot",
+      "T": "shadow_thread"
+    },
+    "result": {
+      "item": "crossbow",
+      "count": 1
+    },
+    "level": 4
   }
 ]

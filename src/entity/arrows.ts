@@ -5,7 +5,7 @@ import { B } from '../core/balance';
 import type { World } from '../world/world';
 import type { Mob, Mobs } from './mobs';
 
-export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone'; damage: number; gravity: number }
+export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean }
 
 export class Arrows {
   list: Arrow[] = [];
@@ -13,6 +13,7 @@ export class Arrows {
   private tip = new THREE.MeshLambertMaterial({ color: 0xd6d6dc });
   private feather = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 });
   private boneMat = new THREE.MeshLambertMaterial({ color: 0xeee6d2 });
+  private prong = new THREE.MeshLambertMaterial({ color: 0x4fb8a8 });
 
   constructor(private scene: THREE.Scene) {}
 
@@ -30,7 +31,7 @@ export class Arrows {
     this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed + B.bone.lift, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'bone', damage, gravity: B.bone.gravity });
   }
 
-  shoot(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage = 6) {
+  shoot(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage = 6, pickup = false) {
     const g = new THREE.Group();
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.7), this.mat);
     const tip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.12), this.tip);
@@ -39,7 +40,24 @@ export class Arrows {
     fe.position.z = 0.3;
     g.add(shaft, tip, fe);
     this.scene.add(g);
-    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'arrow', damage, gravity: B.arrow.gravity });
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'arrow', damage, gravity: B.arrow.gravity, pickup });
+  }
+
+  /** トライデントを投げる（54 章）。刺さった所・当たった所に落ちて、拾えばもどる */
+  throwTrident(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage: number, extra?: Arrow['extra']) {
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.1), this.prong);
+    g.add(shaft);
+    for (const x0 of [-0.1, 0, 0.1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, x0 === 0 ? 0.3 : 0.22), this.prong);
+      p.position.set(x0, 0, -0.62);
+      g.add(p);
+    }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.04), this.prong);
+    bar.position.z = -0.5;
+    g.add(bar);
+    this.scene.add(g);
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'trident', damage, gravity: B.arrow.gravity, extra });
   }
 
   private remove(a: Arrow) {
@@ -54,7 +72,7 @@ export class Arrows {
     for (const a of [...this.list]) {
       a.age++;
       if (a.stuck) { if (++a.stuck > B.arrow.stuckTicks) this.remove(a); continue; }
-      if (a.age > B.arrow.maxTicks) { this.remove(a); continue; }
+      if (a.age > B.arrow.maxTicks) { if (a.kind === 'trident') land(a); this.remove(a); continue; }
       a.vy -= a.gravity * dt;
       const len = Math.hypot(a.vx, a.vy, a.vz) * dt;
       const dx = (a.vx * dt) / len, dy = (a.vy * dt) / len, dz = (a.vz * dt) / len;
@@ -64,7 +82,8 @@ export class Arrows {
       if (b) {
         a.x += dx * b.dist; a.y += dy * b.dist; a.z += dz * b.dist;
         // 骨は刺さらずに落ちて、拾える物になる
-        if (a.kind === 'bone') { land({ ...a, x: a.x - dx * 0.3, y: a.y - dy * 0.3 + 0.2, z: a.z - dz * 0.3 }); this.remove(a); continue; }
+        // 拾える矢（54 章）とトライデントも、刺さった所で拾える物になる
+        if (a.kind === 'bone' || a.kind === 'trident' || a.pickup) { land({ ...a, x: a.x - dx * 0.3, y: a.y - dy * 0.3 + 0.2, z: a.z - dz * 0.3 }); this.remove(a); continue; }
         a.stuck = 1;
       } else { a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; }
       a.mesh.position.set(a.x, a.y, a.z);

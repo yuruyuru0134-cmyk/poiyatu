@@ -331,6 +331,12 @@ export class Hud {
   }
 
   /** ダメージを受けた：画面のふちが赤くなり、ゲージが揺れる（03 の 4章） */
+  /** 盾ボタンを出す・隠す（54 章） */
+  setGuardButton(on: boolean) {
+    const el = document.querySelector('.pad.guard') as HTMLElement | null;
+    if (el && el.hidden === on) el.hidden = !on;
+  }
+
   private burnEl: HTMLDivElement | null = null;
   /** 燃えている間、画面のふちを赤く（51 の 4章） */
   setBurning(on: boolean) {

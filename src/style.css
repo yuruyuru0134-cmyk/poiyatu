@@ -95,6 +95,12 @@ h2 { margin: 0 0 8px; font-weight: 400; font-size: 20px; }
   right: calc(18px + var(--safe-r)); bottom: calc(18px + var(--safe-b)); width: calc(var(--u) * 1.5); height: calc(var(--u) * 1.5);
   border-radius: 50%; font-size: 14px;
 }
+/* 盾（54 章）：ジャンプの左上 */
+.pad.guard {
+  right: calc(18px + var(--safe-r) + var(--u) * 1.6); bottom: calc(18px + var(--safe-b) + var(--u) * 0.9); width: var(--u); height: var(--u);
+  border-radius: 30%; font-size: 13px; background: rgba(80, 120, 200, 0.35);
+}
+.pad.guard[hidden] { display: none; }
 
 /* ホットバー（中央下） */
 #bottom {

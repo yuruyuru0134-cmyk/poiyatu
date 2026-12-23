@@ -22,3 +22,33 @@ export function weaponInfo(name: string, w: Weapon): string {
   const base = t('weapon.info', { name, dmg: w.damage ?? 0, speed: speedWord(w), reach: r > 0 ? `+${r}` : `${r}` });
   return w.holyBonus ? base + t('weapon.holy', { n: w.holyBonus }) : base;
 }
+
+/** ブロックの落とし物を1つ決める（54 章）。else があれば、出なかった時に代わりの物 */
+export function rollDrop(d: { item: string; chance?: number; else?: string }, rand: () => number): string | null {
+  if (d.chance === undefined || rand() < d.chance) return d.item;
+  return d.else ?? null;
+}
+
+/** 矢を1本使う（54 章）。持ち物の前の方から減らす。無ければ false */
+export function takeAmmo(slots: { key: string; count: number }[], key = 'arrow'): boolean {
+  for (const s of slots) {
+    if (s.key === key && s.count > 0) {
+      s.count--;
+      if (s.count <= 0) { s.key = ''; s.count = 0; }
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 盾で防げるか（54 章）：構えて 5ティックたち、攻撃が前の半分（180度）から来た時。
+ *  lookX/lookZ はプレイヤーの向き、fromX/fromZ はプレイヤーから見た攻撃の元の向き */
+export function shieldBlocks(raisedTicks: number, raiseTicks: number, lookX: number, lookZ: number, fromX: number, fromZ: number): boolean {
+  if (raisedTicks < raiseTicks) return false;
+  return lookX * fromX + lookZ * fromZ > 0;
+}
+
+/** 盾が減る量（54 章）：3 以上の攻撃なら「切り捨て＋1」、それより弱ければ減らない */
+export function shieldWear(dmg: number, min = 3): number {
+  return dmg >= min ? Math.floor(dmg) + 1 : 0;
+}

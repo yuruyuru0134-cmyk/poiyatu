@@ -9,7 +9,7 @@ import type { Bgm } from './audio/bgm';
 import { pickScene } from './audio/compose';
 import { buildMapPalette, type RGB } from './render/mapColors';
 import { disassemble, undoRecipeOf, undoYield } from './gameplay/crafting';
-import { AIR, block, blockId, isLiquid, isPlant, isSolid, item } from './core/registry';
+import { AIR, block, blockId, isLiquid, isPlant, isSolid, item , type ItemDef } from './core/registry';
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { roughLight } from './world/light';
@@ -38,7 +38,7 @@ import { computeExplosion } from './gameplay/explosion';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
-import { weaponInfo } from './gameplay/weapon';
+import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
@@ -148,6 +148,8 @@ export class Game {
   fireTicks = 0;
   /** 次に武器を振れるまでのティック（52 の 1章） */
   attackCd = 0;
+  /** 盾を構えている時間（ティック）。5 たつと防げる（54 章） */
+  guardTicks = 0;
   health = new Health();
   mobs: Mobs;
   arrows: Arrows;
@@ -1061,7 +1063,7 @@ export class Game {
       this.effects.blockBreak(id, bx, by, bz);
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
       if (!this.creative && canHarvest(d, def)) {
-        for (const drop of d.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, bx + 0.5, by + 0.5, bz + 0.5);
+        for (const drop of d.drops) { const k = rollDrop(drop, Math.random); if (k) this.entities.dropItem(k, drop.count, bx + 0.5, by + 0.5, bz + 0.5); }
         const bxp = (B.xp.block as Record<string, number>)[d.key] ?? 0;
         this.gainXp(bxp);
         this.gainSkill('dig', B.skills.xp.dig + bxp);
@@ -1375,6 +1377,7 @@ export class Game {
     // 槍は遠くまで、短剣は近くだけ届く（52 の 1章）
     if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + (weapon?.reach ?? 0) + 0.6) return true;
     if (this.attackCd > 0) return true; // 振ったばかり（大剣・戦鎚は間が長い）
+    if (this.guardTicks > 0) return true; // 盾を構えている間は攻撃できない（本家と同じ）
     this.swing = 0.01;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
     let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack'));
@@ -1454,17 +1457,69 @@ export class Game {
       return true;
     }
     const w = key ? item(key)?.weapon : undefined;
+    if (key === 'trident' && w?.thrown) return this.throwTrident(sx, sy, w);
     if (!w?.arrow) return false;
+    if (this.guardTicks > 0) return true; // 盾を構えている間は撃てない（本家と同じ）
     if (this.bowCooldown > 0) return true;
+    // 矢を1本使う（54 章）。クリエイティブは減らない
+    if (!this.creative && !takeAmmo(this.allSlots())) { this.hud.toast(t('ammo.none'), 1400); this.bowCooldown = 10; return true; }
+    this.hud.renderHotbar();
     this.bowCooldown = w.cooldownTicks ?? 12;
     const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction;
     const p = this.player;
-    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]));
+    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]), !this.creative);
     this.swing = 0.01;
     this.sfx.hit();
     this.wearTool(1);
+    return true;
+  }
+
+  /** トライデントを投げる（54 章）。指の先に届く敵がいれば、投げずに突く（false を返して近接へ） */
+  private throwTrident(sx: number, sy: number, w: NonNullable<ItemDef['weapon']>): boolean {
+    if (this.guardTicks > 0) return true;
+    const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.renderer.camera);
+    const d = this.raycaster.ray.direction, o = this.renderer.camera.position, p = this.player;
+    const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
+    const got = this.mobs.pick(o.x, o.y, o.z, d.x, d.y, d.z, B.mobs.attackReach + camDist + 0.6);
+    if (got && Math.hypot(got.mob.x - p.x, got.mob.y + 0.9 - p.eyeY(), got.mob.z - p.z) <= B.mobs.attackReach + 0.6) return false;
+    if (this.bowCooldown > 0) return true;
+    const sl = this.slots[this.selected];
+    if (sl.broken || (sl.dur !== undefined && sl.dur <= 1)) { this.hud.toast(t('trident.worn'), 1600); return true; } // 本家：残り1では投げられない
+    this.bowCooldown = w.throwCooldownTicks ?? 10;
+    const extra = { dur: sl.dur !== undefined ? sl.dur - 1 : undefined, ench: sl.ench };
+    if (!this.creative) { this.slots[this.selected] = { key: '', count: 0 }; this.hud.renderHotbar(); }
+    this.arrows.throwTrident(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.throwSpeed ?? 25, w.thrown ?? 8, extra);
+    this.swing = 0.01;
+    this.sfx.hit();
+    return true;
+  }
+
+  /** 盾（54 章）：ホットバーにある最初の盾の枠。壊れていれば null */
+  private shieldSlot(): Slot | null {
+    for (let i = 0; i < this.slots.length; i++) { const s = this.slots[i]; if (s.key === 'shield' && s.count > 0 && !s.broken) return s; }
+    return null;
+  }
+
+  /** 盾で防げたら true。防いだら盾が減り、敵ははね返される */
+  private tryBlock(fromX: number, fromZ: number, dmg: number, attacker?: Mob): boolean {
+    const sh = this.shieldSlot();
+    if (!sh) return false;
+    const e = this.renderer.camera.matrixWorld.elements;
+    const lx = -e[8], lz = -e[10];
+    const p = this.player;
+    if (!shieldBlocks(this.guardTicks, B.shield.raiseTicks, lx, lz, fromX - p.x, fromZ - p.z)) return false;
+    const wear = shieldWear(dmg, B.shield.minWearDamage);
+    if (wear && !this.creative && sh.dur !== undefined) {
+      sh.dur = Math.max(0, sh.dur - wear);
+      if (sh.dur <= 0) { sh.broken = true; this.hud.toast(t('shield.broken'), 2200); }
+      this.hud.renderHotbar();
+    }
+    if (attacker) { const l = Math.hypot(attacker.x - p.x, attacker.z - p.z) || 1; attacker.vx += ((attacker.x - p.x) / l) * B.shield.knockback; attacker.vz += ((attacker.z - p.z) / l) * B.shield.knockback; }
+    this.sfx.place();
+    this.hud.toast(t('shield.block'), 600);
     return true;
   }
 
@@ -1597,7 +1652,7 @@ export class Game {
           continue;
         }
         // 爆発で壊れたブロックは全部落とす（13 の 1章）
-        for (const drop of d.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, x + 0.5, y + 0.5, z + 0.5, 1.5);
+        for (const drop of d.drops) { const k = rollDrop(drop, Math.random); if (k) this.entities.dropItem(k, drop.count, x + 0.5, y + 0.5, z + 0.5, 1.5); }
       }
       if (q.done >= q.blocks.length) {
         this.effects.explosionDebris(q.broken, q.cx, q.cy, q.cz, q.power);
@@ -1669,6 +1724,7 @@ export class Game {
     this.tickFireballs();
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {
+        if (this.tryBlock(m.x, m.z, dmg, m)) return; // 盾で防いだ（54 章）
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
         if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
         this.hurtPlayer(dmg, `${MOB_NAMES[m.kind]}に襲われた`);
@@ -1710,7 +1766,14 @@ export class Game {
     // 矢（17 の 6章）
     if (this.bowCooldown > 0) this.bowCooldown--;
     if (this.attackCd > 0) this.attackCd--;
+    // 盾（54 章）：盾ボタンを押している間だけ構える
+    const guarding = this.input.guard && !!this.shieldSlot() && !this.riding;
+    this.guardTicks = guarding ? this.guardTicks + 1 : 0;
+    this.player.guarding = guarding;
+    if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.slots.some((s) => s.key === "shield" && s.count > 0));
     this.arrows.tick(this.world, this.mobs, (m, a) => {
+      // 投げたトライデントは、当たった敵の足もとに落ちる（拾えばもどる。54 章）
+      if (a.kind === 'trident') this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });
       if (m.invuln > 0) return;
       this.sfx.hit();
       const l = Math.hypot(a.vx, a.vz) || 1;
@@ -1720,6 +1783,8 @@ export class Game {
     }, (a) => {
       // 外れた骨は地面に落ちて、拾える物になる
       if (a.kind === 'bone') this.entities.dropItem('bone', 1, a.x, a.y, a.z, 0.2);
+      else if (a.kind === 'trident') this.entities.dropItem('trident', 1, a.x, a.y, a.z, 0.1, { extra: a.extra });
+      else if (a.pickup) this.entities.dropItem('arrow', 1, a.x, a.y, a.z, 0.1);
     });
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
     // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）
@@ -1755,7 +1820,7 @@ export class Game {
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
     // 画面を開いている間は、長押しの操作をしない（NPC の画面が何度も開き直すのを防ぐ）
     if (aim && this.hud.anyScreenOpen()) { this.cancelHold(); return; }
-    if (aim && (this.tryShoot(aim.x, aim.y) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.holdNoMob = 0; this.renderer.hideTarget(); return; }
+    if (aim && ((this.heldKey() !== "trident" && this.tryShoot(aim.x, aim.y)) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.holdNoMob = 0; this.renderer.hideTarget(); return; }
     // 敵を押さえて始めた長押し：敵がいなくなってすぐはブロックを壊さない（うっかり掘らないように）。
     // 指の先に敵がいない時間が 0.6秒 続いたら、そのまま掘れるようにする（本家も押し続ければ掘る。45 の 3章）
     if (this.hold?.attackOnly) {

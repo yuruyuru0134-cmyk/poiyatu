@@ -267,6 +267,32 @@ ICONS.eiyu_sword = (px) => { recolor('iron_sword', '#f4f8ff', '#b8c8e0')((x, y, 
 // クレリアの剣：魔を払う光（白い光のつぶ）
 ICONS.kureria_sword = (px) => { recolor('iron_sword', '#ffffff', '#9fc8f0')(px); px(11, 2, '#e8f4ff'); px(15, 5, '#ffffff'); px(8, 1, '#cfe8ff'); };
 
+// 矢・盾・クロスボウ・トライデント・火打ち石（54 章）。オリジナルのドット絵
+ICONS.flint = (px) => { for (let y = 4; y <= 12; y++) for (let x = 4; x <= 11; x++) if (Math.abs(x - 7.5) + Math.abs(y - 8) * 0.8 < 5) px(x, y, (x + y) % 4 ? '#3a3a40' : y < 7 ? '#6a6a74' : '#26262c'); };
+ICONS.arrow = (px) => {
+  for (let i = 3; i <= 12; i++) px(i, 15 - i, '#8d6639');
+  for (const [x, y] of [[12, 2], [13, 2], [13, 3], [12, 1], [14, 1], [13, 1]]) px(x, y, '#d6d6dc');
+  for (const [x, y] of [[2, 12], [3, 13], [2, 13], [1, 13], [2, 14], [4, 13]]) px(x, y, '#f2f2f2');
+};
+ICONS.shield = (px) => {
+  for (let y = 1; y <= 14; y++) { const w = y < 10 ? 6 : 6 - (y - 9); for (let x = 8 - w; x <= 7 + w; x++) {
+    const edge = x === 8 - w || x === 7 + w || y === 1 || y === 14;
+    px(x, y, edge ? '#8f8f99' : (x === 7 || x === 8) ? '#d6d6dc' : (y + Math.floor(x / 3)) % 3 ? '#9a7044' : '#7a5633');
+  } }
+};
+ICONS.crossbow = (px) => {
+  for (let i = 3; i <= 13; i++) px(i, 16 - i, '#8d6639');
+  for (let i = 0; i < 6; i++) { px(9 + i, 1 + i, '#5e3f22'); px(9 - i, 1 + i, '#5e3f22'); }
+  for (let i = 0; i < 6; i++) px(9 - i + i, 1 + i, '#d6d6dc');
+  for (let x = 4; x <= 14; x++) px(x, 6, '#e8e8e8');
+  px(7, 8, '#8f8f99'); px(8, 8, '#8f8f99');
+};
+ICONS.trident = (px) => {
+  for (let i = 1; i <= 10; i++) px(i, 15 - i, '#3f9a8c');
+  for (const [x, y] of [[10, 5], [11, 4], [12, 3], [13, 2], [14, 1], [9, 4], [8, 3], [12, 6], [13, 7], [11, 5], [10, 4], [12, 4]]) px(x, y, '#6fe0d0');
+  px(8, 2, '#c8fff6'); px(14, 7, '#c8fff6'); px(15, 0, '#c8fff6');
+};
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }
