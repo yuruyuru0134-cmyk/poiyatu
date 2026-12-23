@@ -2071,5 +2071,11 @@
     "key": "rocket",
     "name": "ロケット花火",
     "maxStack": 64
+  },
+  {
+    "key": "redstone",
+    "name": "レッドストーンの粉",
+    "maxStack": 64,
+    "placeBlock": "redstone_wire"
   }
 ]

@@ -9,7 +9,9 @@ export interface BlockDef {
   id: number;
   key: string;
   name: string;
-  textures: { all?: string; top?: string; bottom?: string; side?: string };
+  textures: { all?: string; top?: string; bottom?: string; side?: string; /** 向きのある面（74 章）：front＝facing の面、back＝その反対 */ front?: string; back?: string };
+  /** 正面の向き（n=-z, s=+z, e=+x, w=-x, u=上, d=下） */
+  facing?: 'n' | 's' | 'e' | 'w' | 'u' | 'd';
   solid: boolean;
   transparent: boolean;
   hardness: number;
@@ -53,6 +55,15 @@ export interface BlockDef {
   deco?: 'item_frame' | 'painting';
   /** レールの形（73 章） */
   rail?: string;
+  /** レッドストーンの部品（74 章） */
+  rs?: string;
+  /** 入れ物（樽・ホッパー・ディスペンサー） */
+  container?: boolean;
+  /** オンの状態 */
+  on?: boolean;
+  /** ピストン：粘着・のびている */
+  sticky?: boolean;
+  extended?: boolean;
   /** 金のレール：トロッコが速くなる */
   powered?: boolean;
   /** ハーフ・階段の元のブロック（ハーフ2枚で元のブロックになる。58 章） */

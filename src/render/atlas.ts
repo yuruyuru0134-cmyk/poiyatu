@@ -34,6 +34,8 @@ export const TILE_NAMES = [
   'barrel_top', 'barrel_side', 'anvil', 'grindstone', 'lantern', 'glowstone', 'iron_block',
   'bookshelf', 'painting_back', 'emerald_ore',
   'rail_ns', 'rail_ew', 'rail_ne', 'rail_nw', 'rail_se', 'rail_sw', 'gold_rail_ns', 'gold_rail_ew',
+  'redstone_ore', 'wire_off', 'wire_on', 'lever_off', 'lever_on', 'rtorch_on', 'rtorch_top_on', 'rtorch_off', 'rtorch_top_off', 'repeater_off', 'repeater_on', 'redstone_block', 'lamp_off', 'lamp_on',
+  'piston_side', 'piston_face', 'sticky_face', 'piston_back', 'piston_inner', 'observer_side', 'observer_face', 'observer_back', 'hopper', 'dispenser_face', 'dropper_face',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -476,6 +478,24 @@ function paint(name: string, p: Painter, r: Rand) {
       });
       break;
     }
+    // 74 章：レッドストーン（オリジナルの絵）
+    case 'redstone_ore': paint('stone', p, r); p.fill((x, y) => ((x * 5 + y * 7) % 13 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#ff3a2a' : '#a8141a') : null)); break;
+    case 'wire_off': case 'wire_on': { const c = name === 'wire_on' ? '#ff2a1a' : '#5a1010'; p.fill((x, y) => ((x >= 6 && x <= 9) || (y >= 6 && y <= 9) ? hex(c) : null)); break; }
+    case 'lever_off': case 'lever_on': p.fill((x, y) => (x > 3 && x < 12 && y > 2 && y < 13 ? hex(y < 5 && name === 'lever_on' ? '#ff3a2a' : '#7a7a80') : null)); break;
+    case 'rtorch_on': case 'rtorch_off': p.fill((x, y) => (x >= 7 && x <= 8 ? (y < 6 ? hex(name === 'rtorch_on' ? '#ff3a2a' : '#5a1a1a') : y < 16 ? hex('#7a5633') : null) : null)); break;
+    case 'rtorch_top_on': case 'rtorch_top_off': p.fill((x, y) => (x >= 7 && x <= 8 && y >= 7 && y <= 8 ? hex(name === 'rtorch_top_on' ? '#ff6a4a' : '#5a1a1a') : null)); break;
+    case 'repeater_off': case 'repeater_on': p.fill((x, y) => (x >= 7 && x <= 8 && y > 1 && y < 14 ? hex(name === 'repeater_on' ? '#ff3a2a' : '#6a1a1a') : vary(hex('#b8b8bc'), r, 0.03))); break;
+    case 'redstone_block': p.fill((x, y) => vary(hex((x + y) % 5 === 0 ? '#ff5a3a' : '#c81a14'), r, 0.06)); break;
+    case 'lamp_off': case 'lamp_on': p.fill((x, y) => (x % 5 === 0 || y % 5 === 0 ? hex('#5a3a20') : vary(hex(name === 'lamp_on' ? '#ffe080' : '#7a5a30'), r, 0.06))); break;
+    case 'piston_side': p.fill((x, y) => (y < 4 ? vary(hex('#a3733d'), r, 0.05) : vary(hex('#7a7a80'), r, 0.06))); break;
+    case 'piston_face': case 'piston_inner': p.fill((x, y) => (name === 'piston_inner' ? (x > 5 && x < 10 && y > 5 && y < 10 ? hex('#a3733d') : vary(hex('#6a6a70'), r, 0.05)) : x < 1 || y < 1 || x > 14 || y > 14 ? hex('#7a5633') : vary(hex('#b8844a'), r, 0.05))); break;
+    case 'sticky_face': p.fill((x, y) => (x > 2 && x < 13 && y > 2 && y < 13 ? vary(hex('#6fd06a'), r, 0.08) : vary(hex('#b8844a'), r, 0.05))); break;
+    case 'piston_back': p.fill((x, y) => (x > 5 && x < 10 && y > 5 && y < 10 ? hex('#3a3a40') : vary(hex('#7a7a80'), r, 0.06))); break;
+    case 'observer_side': p.fill((x, y) => (y === 7 || y === 8 ? hex('#3a3a40') : vary(hex('#6a6a70'), r, 0.05))); break;
+    case 'observer_face': p.fill((x, y) => ((x >= 3 && x <= 6 || x >= 9 && x <= 12) && y >= 6 && y <= 9 ? hex('#1a1a1e') : vary(hex('#5a5a62'), r, 0.05))); break;
+    case 'observer_back': p.fill((x, y) => (x >= 6 && x <= 9 && y >= 6 && y <= 9 ? hex('#8a1a1a') : vary(hex('#5a5a62'), r, 0.05))); break;
+    case 'hopper': p.fill((x, y) => (x < 2 || x > 13 || y < 2 || y > 13 ? hex('#4a4a50') : vary(hex('#2e2e34'), r, 0.05))); break;
+    case 'dispenser_face': case 'dropper_face': paint('cobblestone', p, r); p.fill((x, y) => (name === 'dispenser_face' ? ((x - 7.5) ** 2 + (y - 7.5) ** 2 < 10 ? hex('#1a1a1e') : null) : x > 4 && x < 11 && y > 4 && y < 11 ? hex('#1a1a1e') : null)); break;
     case 'emerald_ore': paint('stone', p, r); p.fill((x, y) => ((x * 7 + y * 3) % 11 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#3ae08a' : '#1a9a5a') : null)); break;
     case 'bookshelf': p.fill((x, y) => { if (y < 2 || y > 13 || y === 7 || y === 8) return vary(hex('#a3733d'), r, 0.05); const cols = ['#a83a3a', '#3a6aa8', '#3a8a4a', '#c8a03a', '#7a4aa0']; return x % 3 === 2 ? hex('#3a2714') : hex(cols[((x / 3) | 0) % 5 + (y > 8 ? 1 : 0) - (y > 8 && ((x / 3) | 0) % 5 === 4 ? 5 : 0)]); }); break;
     case 'painting_back': p.fill((x, y) => vary(hex('#8a6436'), r, 0.06)); break;

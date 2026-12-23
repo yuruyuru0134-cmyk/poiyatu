@@ -8,8 +8,8 @@ export const MARGIN = 15;
 export const LW = CHUNK + MARGIN * 2; // 計算する範囲の幅
 
 // ブロック番号 → 光を通さないか／自分が出す光
-const OPAQUE = new Uint8Array(256);
-const EMIT = new Uint8Array(256);
+const OPAQUE = new Uint8Array(4096);
+const EMIT = new Uint8Array(4096);
 for (const b of allBlocks()) {
   OPAQUE[b.id] = b.solid && !b.transparent ? 1 : 0;
   EMIT[b.id] = b.light;
@@ -26,7 +26,7 @@ const idx = (x: number, y: number, z: number) => (y * LW + z) * LW + x;
 
 export function computeLight(world: World, cx: number, cz: number): LightGrid {
   const n = LW * LW * HEIGHT;
-  const vox = new Uint8Array(n);
+  const vox = new Uint16Array(n);
   // 3×3 チャンクから、必要な範囲だけ写す
   for (let dz = -1; dz <= 1; dz++)
     for (let dx = -1; dx <= 1; dx++) {
@@ -87,7 +87,7 @@ export function computeLight(world: World, cx: number, cz: number): LightGrid {
 }
 
 /** 幅優先で光を広げる（1マスごとに -1） */
-function spread(L: Uint8Array, vox: Uint8Array, q: Int32Array, head: number, tail: number) {
+function spread(L: Uint8Array, vox: Uint16Array, q: Int32Array, head: number, tail: number) {
   const LL = LW * LW;
   const n = L.length;
   while (head < tail) {

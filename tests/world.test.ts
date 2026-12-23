@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { TerrainGenerator } from '../src/world/terrain';
 
 // T-01：同じシードで2回作ると、地形が完全に同じ（09 の 7章）
-function fingerprint(arr: Uint8Array): number {
+function fingerprint(arr: Uint8Array | Uint16Array): number {
   let h = 2166136261;
   for (let i = 0; i < arr.length; i++) { h ^= arr[i]; h = Math.imul(h, 16777619); }
   return h >>> 0;

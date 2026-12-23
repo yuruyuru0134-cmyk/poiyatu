@@ -36,7 +36,12 @@ describe('保存データ（08 の 5〜6章）', () => {
     a.set(3, 70, 3, 5);
     expect(c.saveDirty).toBe(true);
     const b = new World('save-seed');
-    b.saved.set('0:0', c.blocks.slice());
+    b.saved.set('0:0', new Uint8Array(c.blocks.slice().buffer));
+    // 古い1バイトの保存も読める（74 章）
+    const old = new World('save-seed');
+    old.saved.set('0:0', Uint8Array.from(c.blocks));
+    old.ensureChunk(0, 0);
+    expect(old.get(3, 70, 3)).toBe(5);
     b.ensureChunk(0, 0);
     expect(b.get(3, 70, 3)).toBe(5);
     expect(b.getChunk(0, 0)!.modified).toBe(true);

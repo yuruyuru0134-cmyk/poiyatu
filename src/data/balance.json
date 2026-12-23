@@ -889,6 +889,16 @@
       "tries": 3,
       "minY": 4,
       "maxY": 100
+    },
+    "redstone": {
+      "_note": "74 章。高さ15より下（本家と同じくらい）",
+      "count": 4,
+      "minY": 2,
+      "maxY": 15,
+      "size": [
+        3,
+        7
+      ]
     }
   },
   "crafting": {
@@ -927,7 +937,8 @@
       "crystal_ore": 5,
       "raw_iron_block": 3,
       "raw_copper_block": 3,
-      "emerald_ore": 5
+      "emerald_ore": 5,
+      "redstone_ore": 3
     },
     "smelt": 1
   },
@@ -1840,5 +1851,19 @@
     "_note": "73 章。本家の式（1ティックごと、マス/ティック）。丈夫さ432、1秒ごとに1へる。ロケットで1秒おされる（R-171）",
     "durability": 432,
     "rocketTicks": 20
+  },
+  "redstone": {
+    "_note": "74 章。本家と同じ：線は1マスごとに強さが1へる（15から）、石のボタン1秒・木のボタン1.5秒、リピーター 0.1〜0.4秒、ピストンは12こまで押す、観察者は0.1秒の合図、ホッパーは0.4秒に1こ（R-172）",
+    "stoneButton": 20,
+    "woodButton": 30,
+    "repeaterDelays": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "pushLimit": 12,
+    "observerPulse": 2,
+    "hopperEvery": 8
   }
 }

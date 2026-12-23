@@ -2,7 +2,8 @@
 import { CHUNK, HEIGHT } from '../core/balance';
 
 export class Chunk {
-  readonly blocks = new Uint8Array(CHUNK * CHUNK * HEIGHT);
+  /** ブロック番号。256種類を超えたので 16ビット（74 章）。保存は 2バイトずつ（古い保存は1バイト） */
+  readonly blocks = new Uint16Array(CHUNK * CHUNK * HEIGHT);
   /** プレイヤーが変更したか（保存対象になる） */
   modified = false;
   /** 形の作り直しが必要か */

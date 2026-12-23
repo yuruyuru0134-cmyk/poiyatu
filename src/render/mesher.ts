@@ -19,12 +19,18 @@ export interface MeshData {
   indices: Uint32Array;
 }
 
-// ブロック番号 → 面ごとのタイル番号 [上, 下, 横]
-const faceTiles: [number, number, number][] = [];
+// ブロック番号 → 面ごとのタイル番号（FACES の順：東・西・上・下・南・北）。向きのある正面・背面（74 章）
+const faceTiles: number[][] = [];
+const FACE_DIR = ['e', 'w', 'u', 'd', 's', 'n'] as const;
+const OPP_DIR: Record<string, string> = { e: 'w', w: 'e', u: 'd', d: 'u', s: 'n', n: 's' };
 for (const b of allBlocks()) {
   const t = b.textures;
-  const side = tileIndex(t.side ?? t.all!);
-  faceTiles[b.id] = [tileIndex(t.top ?? t.all ?? t.side!), tileIndex(t.bottom ?? t.all ?? t.side!), side];
+  const side = tileIndex(t.side ?? t.all!), top = tileIndex(t.top ?? t.all ?? t.side!), bottom = tileIndex(t.bottom ?? t.all ?? t.side!);
+  faceTiles[b.id] = FACE_DIR.map((d) => {
+    if (b.facing && t.front && d === b.facing) return tileIndex(t.front);
+    if (b.facing && t.back && d === OPP_DIR[b.facing]) return tileIndex(t.back);
+    return d === 'u' ? top : d === 'd' ? bottom : side;
+  });
 }
 
 // 6方向の面：法線、4つの角、面の明るさ（向きで変える）
@@ -42,8 +48,8 @@ const UVCORNER = [[0, 0], [0, 1], [1, 1], [1, 0]];
 const P = CHUNK + 2; // 隣の1列も含めた幅
 
 /** 隣のチャンクの1列も含めて、一度に配列へ写す（毎回 World に聞くと遅いため） */
-function padded(world: World, cx: number, cz: number): Uint8Array {
-  const out = new Uint8Array(P * P * HEIGHT);
+function padded(world: World, cx: number, cz: number): Uint16Array {
+  const out = new Uint16Array(P * P * HEIGHT);
   for (let dz = -1; dz <= 1; dz++)
     for (let dx = -1; dx <= 1; dx++) {
       const c = world.getChunk(cx + dx, cz + dz);
@@ -92,7 +98,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         // 溶岩の面の高さ（51 の 7章）：上も溶岩ならつなげる。源 0.9、流れは段階ごとに低く
         const top = isWater ? (isLiquid(at(x, y + 1, z)) ? 1 : liquidHeight(id)) : lv ? (block(at(x, y + 1, z))?.lava ? 1 : lv.falling || lv.level === 0 ? 0.9 : (4 - lv.level) / 4.5) : 1;
         const flow = isWater ? waterFlow(world, at, id, x, y, z, cx * CHUNK + x, cz * CHUNK + z) : null;
-        for (const f of FACES) {
+        for (let fi = 0; fi < 6; fi++) {
+          const f = FACES[fi];
           const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
           const nid = at(nx, ny, nz);
           if (nid === id && def.transparent) continue; // 同じ透明ブロック同士の間は描かない
@@ -103,7 +110,7 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
             if (isWater && nid !== AIR && !nd?.transparent) continue;
           }
           if (isWater && f.n[1] !== 1 && nid !== AIR) continue;
-          const tile = faceTiles[id][f.tile];
+          const tile = faceTiles[id][fi];
           const [u0, v0, u1, v1] = tileUV(tile);
           const base = buf.pos.length / 3;
           // 面の明るさ：面が向いている先のマス（透明な小物は自分のマス）
@@ -198,6 +205,8 @@ const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: 
   // 70 章：金床・砥石・ランタン
   // 71 章：額縁・絵画（かべに うすい板。n＝北のかべ）
   rail: [0, 0, 0, 16, 1, 16],
+  // 74 章：レッドストーン
+  wire: [0, 0, 0, 16, 0.5, 16], lever: [[5, 0, 4, 11, 3, 12], [7, 3, 7, 9, 10, 9]], button: [5, 0, 6, 11, 2, 10], button_on: [5, 0, 6, 11, 1, 10], plate: [1, 0, 1, 15, 1, 15], plate_on: [1, 0, 1, 15, 0.5, 15], hopper: [[0, 10, 0, 16, 16, 16], [4, 4, 4, 12, 10, 12], [6, 0, 6, 10, 4, 10]], piston_base_n: [0, 0, 4, 16, 16, 16], piston_base_s: [0, 0, 0, 16, 16, 12], piston_base_e: [0, 0, 0, 12, 16, 16], piston_base_w: [4, 0, 0, 16, 16, 16], piston_base_u: [0, 0, 0, 16, 12, 16], piston_base_d: [0, 4, 0, 16, 16, 16], piston_head_n: [[0, 0, 0, 16, 16, 4], [6, 6, 4, 10, 10, 16]], piston_head_s: [[0, 0, 12, 16, 16, 16], [6, 6, 0, 10, 10, 12]], piston_head_e: [[12, 0, 0, 16, 16, 16], [0, 6, 6, 12, 10, 10]], piston_head_w: [[0, 0, 0, 4, 16, 16], [4, 6, 6, 16, 10, 10]], piston_head_u: [[0, 12, 0, 16, 16, 16], [6, 0, 6, 10, 12, 10]], piston_head_d: [[0, 0, 0, 16, 4, 16], [6, 4, 6, 10, 16, 10]], repeater_n: [[0, 0, 0, 16, 2, 16], [7, 2, 3, 9, 6, 5], [7, 2, 11, 9, 6, 13]], repeater_s: [[0, 0, 0, 16, 2, 16], [7, 2, 11, 9, 6, 13], [7, 2, 3, 9, 6, 5]], repeater_e: [[0, 0, 0, 16, 2, 16], [11, 2, 7, 13, 6, 9], [3, 2, 7, 5, 6, 9]], repeater_w: [[0, 0, 0, 16, 2, 16], [3, 2, 7, 5, 6, 9], [11, 2, 7, 13, 6, 9]],
   deco_n: [1, 1, 0, 15, 15, 1], deco_s: [1, 1, 15, 15, 15, 16], deco_e: [15, 1, 1, 16, 15, 15], deco_w: [0, 1, 1, 1, 15, 15],
   anvil: [[2, 0, 2, 14, 4, 14], [4, 4, 5, 12, 10, 11], [0, 10, 3, 16, 16, 13]], grindstone: [[4, 0, 4, 12, 2, 12], [2, 4, 3, 14, 14, 13]], lantern: [[5, 0, 5, 11, 7, 11], [6, 7, 6, 10, 9, 10]] } as const;
 
@@ -208,8 +217,9 @@ function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof S
   for (const bx of list) shapedOne(buf, bx.map((v) => v / 16), id, x, y, z, cx, cz, light);
 }
 function shapedOne(buf: ReturnType<typeof newBuf>, b: number[], id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
-  for (const f of FACES) {
-    const [u0, v0, u1, v1] = tileUV(faceTiles[id][f.tile]);
+  for (let fi = 0; fi < 6; fi++) {
+    const f = FACES[fi];
+    const [u0, v0, u1, v1] = tileUV(faceTiles[id][fi]);
     const base = buf.pos.length / 3;
     for (let k = 0; k < 4; k++) {
       const c = f.c[k];

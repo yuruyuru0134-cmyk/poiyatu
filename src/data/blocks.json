@@ -6515,5 +6515,2250 @@
     "rail": "aw",
     "powered": true,
     "variantOf": "gold_rail"
+  },
+  {
+    "id": 249,
+    "key": "redstone_ore",
+    "name": "レッドストーン鉱石",
+    "textures": {
+      "all": "redstone_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "redstone",
+        "count": 4
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
+  },
+  {
+    "id": 250,
+    "key": "redstone_wire",
+    "name": "レッドストーンの線",
+    "textures": {
+      "all": "wire_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "wire",
+    "rs": "wire"
+  },
+  {
+    "id": 251,
+    "key": "redstone_wire_on",
+    "name": "レッドストーンの線",
+    "textures": {
+      "all": "wire_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "wire",
+    "rs": "wire",
+    "on": true,
+    "variantOf": "redstone_wire"
+  },
+  {
+    "id": 252,
+    "key": "lever",
+    "name": "レバー",
+    "textures": {
+      "all": "cobblestone",
+      "top": "lever_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "lever",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "lever",
+    "rs": "lever"
+  },
+  {
+    "id": 253,
+    "key": "lever_on",
+    "name": "レバー",
+    "textures": {
+      "all": "cobblestone",
+      "top": "lever_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "lever",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "lever",
+    "rs": "lever",
+    "on": true,
+    "variantOf": "lever"
+  },
+  {
+    "id": 254,
+    "key": "stone_button",
+    "name": "石のボタン",
+    "textures": {
+      "all": "smooth_stone"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "stone_button",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "button",
+    "rs": "button"
+  },
+  {
+    "id": 255,
+    "key": "stone_button_on",
+    "name": "石のボタン",
+    "textures": {
+      "all": "smooth_stone"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "stone_button",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "button_on",
+    "rs": "button",
+    "on": true,
+    "variantOf": "stone_button"
+  },
+  {
+    "id": 256,
+    "key": "wood_button",
+    "name": "木のボタン",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wood_button",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "button",
+    "rs": "button"
+  },
+  {
+    "id": 257,
+    "key": "wood_button_on",
+    "name": "木のボタン",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wood_button",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "button_on",
+    "rs": "button",
+    "on": true,
+    "variantOf": "wood_button"
+  },
+  {
+    "id": 258,
+    "key": "stone_plate",
+    "name": "石の感圧板",
+    "textures": {
+      "all": "smooth_stone"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "stone_plate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "plate",
+    "rs": "plate"
+  },
+  {
+    "id": 259,
+    "key": "stone_plate_on",
+    "name": "石の感圧板",
+    "textures": {
+      "all": "smooth_stone"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "stone_plate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "plate_on",
+    "rs": "plate",
+    "on": true,
+    "variantOf": "stone_plate"
+  },
+  {
+    "id": 260,
+    "key": "wood_plate",
+    "name": "木の感圧板",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wood_plate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "plate",
+    "rs": "plate"
+  },
+  {
+    "id": 261,
+    "key": "wood_plate_on",
+    "name": "木の感圧板",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wood_plate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "plate_on",
+    "rs": "plate",
+    "on": true,
+    "variantOf": "wood_plate"
+  },
+  {
+    "id": 262,
+    "key": "redstone_torch",
+    "name": "レッドストーンのたいまつ",
+    "textures": {
+      "side": "rtorch_on",
+      "top": "rtorch_top_on",
+      "bottom": "rtorch_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone_torch",
+        "count": 1
+      }
+    ],
+    "light": 7,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "torch",
+    "rs": "torch",
+    "on": true,
+    "plant": true
+  },
+  {
+    "id": 263,
+    "key": "redstone_torch_off",
+    "name": "レッドストーンのたいまつ",
+    "textures": {
+      "side": "rtorch_off",
+      "top": "rtorch_top_off",
+      "bottom": "rtorch_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone_torch",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "torch",
+    "rs": "torch",
+    "variantOf": "redstone_torch",
+    "plant": true
+  },
+  {
+    "id": 264,
+    "key": "repeater_n",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_n",
+    "rs": "repeater",
+    "facing": "n"
+  },
+  {
+    "id": 265,
+    "key": "repeater_n_on",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_n",
+    "rs": "repeater",
+    "facing": "n",
+    "on": true,
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 266,
+    "key": "repeater_s",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_s",
+    "rs": "repeater",
+    "facing": "s",
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 267,
+    "key": "repeater_s_on",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_s",
+    "rs": "repeater",
+    "facing": "s",
+    "on": true,
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 268,
+    "key": "repeater_e",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_e",
+    "rs": "repeater",
+    "facing": "e",
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 269,
+    "key": "repeater_e_on",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_e",
+    "rs": "repeater",
+    "facing": "e",
+    "on": true,
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 270,
+    "key": "repeater_w",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_off"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_w",
+    "rs": "repeater",
+    "facing": "w",
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 271,
+    "key": "repeater_w_on",
+    "name": "リピーター",
+    "textures": {
+      "all": "smooth_stone",
+      "top": "repeater_on"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "repeater",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "repeater_w",
+    "rs": "repeater",
+    "facing": "w",
+    "on": true,
+    "variantOf": "repeater_n"
+  },
+  {
+    "id": 272,
+    "key": "redstone_block",
+    "name": "レッドストーンブロック",
+    "textures": {
+      "all": "redstone_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "rs": "source",
+    "on": true
+  },
+  {
+    "id": 273,
+    "key": "redstone_lamp",
+    "name": "レッドストーンランプ",
+    "textures": {
+      "all": "lamp_off"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone_lamp",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "rs": "lamp"
+  },
+  {
+    "id": 274,
+    "key": "redstone_lamp_on",
+    "name": "レッドストーンランプ",
+    "textures": {
+      "all": "lamp_on"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "redstone_lamp",
+        "count": 1
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "rs": "lamp",
+    "on": true,
+    "variantOf": "redstone_lamp"
+  },
+  {
+    "id": 275,
+    "key": "piston_n",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "n",
+    "sticky": false
+  },
+  {
+    "id": 276,
+    "key": "piston_ext_n",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "n",
+    "sticky": false,
+    "extended": true,
+    "shape": "piston_base_n",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 277,
+    "key": "piston_head_n",
+    "name": "ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "piston_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "n",
+    "sticky": false,
+    "shape": "piston_head_n",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 278,
+    "key": "piston_s",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "s",
+    "sticky": false,
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 279,
+    "key": "piston_ext_s",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "s",
+    "sticky": false,
+    "extended": true,
+    "shape": "piston_base_s",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 280,
+    "key": "piston_head_s",
+    "name": "ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "piston_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "s",
+    "sticky": false,
+    "shape": "piston_head_s",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 281,
+    "key": "piston_e",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "e",
+    "sticky": false,
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 282,
+    "key": "piston_ext_e",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "e",
+    "sticky": false,
+    "extended": true,
+    "shape": "piston_base_e",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 283,
+    "key": "piston_head_e",
+    "name": "ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "piston_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "e",
+    "sticky": false,
+    "shape": "piston_head_e",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 284,
+    "key": "piston_w",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "w",
+    "sticky": false,
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 285,
+    "key": "piston_ext_w",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "w",
+    "sticky": false,
+    "extended": true,
+    "shape": "piston_base_w",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 286,
+    "key": "piston_head_w",
+    "name": "ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "piston_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "w",
+    "sticky": false,
+    "shape": "piston_head_w",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 287,
+    "key": "piston_u",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "u",
+    "sticky": false,
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 288,
+    "key": "piston_ext_u",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "u",
+    "sticky": false,
+    "extended": true,
+    "shape": "piston_base_u",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 289,
+    "key": "piston_head_u",
+    "name": "ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "piston_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "u",
+    "sticky": false,
+    "shape": "piston_head_u",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 290,
+    "key": "piston_d",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "d",
+    "sticky": false,
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 291,
+    "key": "piston_ext_d",
+    "name": "ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "d",
+    "sticky": false,
+    "extended": true,
+    "shape": "piston_base_d",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 292,
+    "key": "piston_head_d",
+    "name": "ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "piston_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "d",
+    "sticky": false,
+    "shape": "piston_head_d",
+    "variantOf": "piston_n"
+  },
+  {
+    "id": 293,
+    "key": "sticky_piston_n",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "n",
+    "sticky": true
+  },
+  {
+    "id": 294,
+    "key": "sticky_piston_ext_n",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "n",
+    "sticky": true,
+    "extended": true,
+    "shape": "piston_base_n",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 295,
+    "key": "sticky_piston_head_n",
+    "name": "粘着ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "n",
+    "sticky": true,
+    "shape": "piston_head_n",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 296,
+    "key": "sticky_piston_s",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "s",
+    "sticky": true,
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 297,
+    "key": "sticky_piston_ext_s",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "s",
+    "sticky": true,
+    "extended": true,
+    "shape": "piston_base_s",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 298,
+    "key": "sticky_piston_head_s",
+    "name": "粘着ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "s",
+    "sticky": true,
+    "shape": "piston_head_s",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 299,
+    "key": "sticky_piston_e",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "e",
+    "sticky": true,
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 300,
+    "key": "sticky_piston_ext_e",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "e",
+    "sticky": true,
+    "extended": true,
+    "shape": "piston_base_e",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 301,
+    "key": "sticky_piston_head_e",
+    "name": "粘着ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "e",
+    "sticky": true,
+    "shape": "piston_head_e",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 302,
+    "key": "sticky_piston_w",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "w",
+    "sticky": true,
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 303,
+    "key": "sticky_piston_ext_w",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "w",
+    "sticky": true,
+    "extended": true,
+    "shape": "piston_base_w",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 304,
+    "key": "sticky_piston_head_w",
+    "name": "粘着ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "w",
+    "sticky": true,
+    "shape": "piston_head_w",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 305,
+    "key": "sticky_piston_u",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "u",
+    "sticky": true,
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 306,
+    "key": "sticky_piston_ext_u",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "u",
+    "sticky": true,
+    "extended": true,
+    "shape": "piston_base_u",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 307,
+    "key": "sticky_piston_head_u",
+    "name": "粘着ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "u",
+    "sticky": true,
+    "shape": "piston_head_u",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 308,
+    "key": "sticky_piston_d",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "d",
+    "sticky": true,
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 309,
+    "key": "sticky_piston_ext_d",
+    "name": "粘着ピストン",
+    "textures": {
+      "side": "piston_side",
+      "front": "piston_inner",
+      "back": "piston_back",
+      "top": "piston_side",
+      "bottom": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "sticky_piston_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "piston",
+    "facing": "d",
+    "sticky": true,
+    "extended": true,
+    "shape": "piston_base_d",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 310,
+    "key": "sticky_piston_head_d",
+    "name": "粘着ピストン",
+    "textures": {
+      "all": "piston_side",
+      "front": "sticky_face",
+      "back": "piston_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "rs": "head",
+    "facing": "d",
+    "sticky": true,
+    "shape": "piston_head_d",
+    "variantOf": "sticky_piston_n"
+  },
+  {
+    "id": 311,
+    "key": "observer_n",
+    "name": "観察者",
+    "textures": {
+      "side": "observer_side",
+      "front": "observer_face",
+      "back": "observer_back",
+      "top": "observer_side",
+      "bottom": "observer_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "observer_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "rs": "observer",
+    "facing": "n"
+  },
+  {
+    "id": 312,
+    "key": "observer_s",
+    "name": "観察者",
+    "textures": {
+      "side": "observer_side",
+      "front": "observer_face",
+      "back": "observer_back",
+      "top": "observer_side",
+      "bottom": "observer_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "observer_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "rs": "observer",
+    "facing": "s",
+    "variantOf": "observer_n"
+  },
+  {
+    "id": 313,
+    "key": "observer_e",
+    "name": "観察者",
+    "textures": {
+      "side": "observer_side",
+      "front": "observer_face",
+      "back": "observer_back",
+      "top": "observer_side",
+      "bottom": "observer_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "observer_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "rs": "observer",
+    "facing": "e",
+    "variantOf": "observer_n"
+  },
+  {
+    "id": 314,
+    "key": "observer_w",
+    "name": "観察者",
+    "textures": {
+      "side": "observer_side",
+      "front": "observer_face",
+      "back": "observer_back",
+      "top": "observer_side",
+      "bottom": "observer_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "observer_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "rs": "observer",
+    "facing": "w",
+    "variantOf": "observer_n"
+  },
+  {
+    "id": 315,
+    "key": "observer_u",
+    "name": "観察者",
+    "textures": {
+      "side": "observer_side",
+      "front": "observer_face",
+      "back": "observer_back",
+      "top": "observer_side",
+      "bottom": "observer_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "observer_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "rs": "observer",
+    "facing": "u",
+    "variantOf": "observer_n"
+  },
+  {
+    "id": 316,
+    "key": "observer_d",
+    "name": "観察者",
+    "textures": {
+      "side": "observer_side",
+      "front": "observer_face",
+      "back": "observer_back",
+      "top": "observer_side",
+      "bottom": "observer_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "observer_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "rs": "observer",
+    "facing": "d",
+    "variantOf": "observer_n"
+  },
+  {
+    "id": 317,
+    "key": "hopper",
+    "name": "ホッパー",
+    "textures": {
+      "all": "hopper"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "hopper",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 4.8,
+    "rs": "hopper",
+    "shape": "hopper",
+    "container": true
+  },
+  {
+    "id": 318,
+    "key": "dispenser_n",
+    "name": "ディスペンサー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dispenser_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dispenser_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dispenser",
+    "facing": "n",
+    "container": true
+  },
+  {
+    "id": 319,
+    "key": "dispenser_s",
+    "name": "ディスペンサー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dispenser_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dispenser_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dispenser",
+    "facing": "s",
+    "variantOf": "dispenser_n",
+    "container": true
+  },
+  {
+    "id": 320,
+    "key": "dispenser_e",
+    "name": "ディスペンサー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dispenser_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dispenser_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dispenser",
+    "facing": "e",
+    "variantOf": "dispenser_n",
+    "container": true
+  },
+  {
+    "id": 321,
+    "key": "dispenser_w",
+    "name": "ディスペンサー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dispenser_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dispenser_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dispenser",
+    "facing": "w",
+    "variantOf": "dispenser_n",
+    "container": true
+  },
+  {
+    "id": 322,
+    "key": "dispenser_u",
+    "name": "ディスペンサー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dispenser_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dispenser_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dispenser",
+    "facing": "u",
+    "variantOf": "dispenser_n",
+    "container": true
+  },
+  {
+    "id": 323,
+    "key": "dispenser_d",
+    "name": "ディスペンサー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dispenser_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dispenser_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dispenser",
+    "facing": "d",
+    "variantOf": "dispenser_n",
+    "container": true
+  },
+  {
+    "id": 324,
+    "key": "dropper_n",
+    "name": "ドロッパー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dropper_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dropper_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dropper",
+    "facing": "n",
+    "container": true
+  },
+  {
+    "id": 325,
+    "key": "dropper_s",
+    "name": "ドロッパー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dropper_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dropper_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dropper",
+    "facing": "s",
+    "variantOf": "dropper_n",
+    "container": true
+  },
+  {
+    "id": 326,
+    "key": "dropper_e",
+    "name": "ドロッパー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dropper_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dropper_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dropper",
+    "facing": "e",
+    "variantOf": "dropper_n",
+    "container": true
+  },
+  {
+    "id": 327,
+    "key": "dropper_w",
+    "name": "ドロッパー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dropper_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dropper_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dropper",
+    "facing": "w",
+    "variantOf": "dropper_n",
+    "container": true
+  },
+  {
+    "id": 328,
+    "key": "dropper_u",
+    "name": "ドロッパー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dropper_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dropper_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dropper",
+    "facing": "u",
+    "variantOf": "dropper_n",
+    "container": true
+  },
+  {
+    "id": 329,
+    "key": "dropper_d",
+    "name": "ドロッパー",
+    "textures": {
+      "side": "furnace_top",
+      "front": "dropper_face",
+      "top": "furnace_top",
+      "bottom": "furnace_top"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dropper_n",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "rs": "dropper",
+    "facing": "d",
+    "variantOf": "dropper_n",
+    "container": true
   }
 ]

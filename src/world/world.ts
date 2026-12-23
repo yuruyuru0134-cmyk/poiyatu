@@ -25,6 +25,10 @@ export class World {
   onChunkLoaded: ((c: Chunk) => void) | null = null;
   /** 保存から読み込んだチャンク（"cx:cz" → ブロック） */
   saved = new Map<string, Uint8Array>();
+  /** ブロックが変わった時に知らせる（レッドストーン。74 章） */
+  onSet?: (x: number, y: number, z: number, old: number, id: number) => void;
+  /** 保存してあったチャンクを読み込んだ時に知らせる */
+  onLoadChunk?: (cx: number, cz: number, blocks: Uint16Array) => void;
 
   constructor(readonly seed: string) {
     this.gen = new TerrainGenerator(seed);
@@ -41,7 +45,12 @@ export class World {
       c = this.gen.generate(cx, cz);
       // 保存してあるチャンクは、作り直したあとで保存した中身に置きかえる（04 の 3章：変えたチャンクだけ保存）
       const saved = this.saved.get(cx + ':' + cz);
-      if (saved && saved.length === c.blocks.length) { c.blocks.set(saved); c.modified = true; }
+      if (saved) {
+        // 古い保存（1バイト）と新しい保存（2バイト。74 章）の両方を読む
+        if (saved.length === c.blocks.length) { c.blocks.set(saved); c.modified = true; }
+        else if (saved.length === c.blocks.length * 2) { c.blocks.set(new Uint16Array(saved.slice().buffer)); c.modified = true; }
+        this.onLoadChunk?.(cx, cz, c.blocks);
+      }
       this.chunks.set(k, c);
       // 隣のチャンクの境目の面を描き直す
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -74,6 +83,7 @@ export class World {
     const old = c.get(lx, y, lz);
     if (old === id) return;
     c.set(lx, y, lz, id);
+    this.onSet?.(x, y, z, old, id);
     if (!natural) { c.modified = true; c.saveDirty = true; }
     c.dirty = true;
     // チャンクの端なら隣も作り直す（13 の 2.3）

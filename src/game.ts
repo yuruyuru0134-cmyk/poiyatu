@@ -39,6 +39,7 @@ import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repa
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
 import { Decor } from './render/decor';
+import { FV, Redstone, placeFacing, type Face, type RsHost } from './gameplay/redstone';
 import { Vehicles, type Vehicle } from './entity/vehicles';
 import { DIRV, exits, shapeFrom, type Dir, type RailShape } from './gameplay/rails';
 import { planOf, structChestTable, structsNear } from './world/villages';
@@ -114,6 +115,7 @@ export class Game {
   /** ボートとトロッコ（73 章） */
   vehicles!: Vehicles;
   vehicle: Vehicle | null = null;
+  rs!: Redstone;
   /** 実績と記録（71 章） */
   ach = new Achievements();
   /** 植えたサトウキビ（いちばん下の場所 → 前に伸びた時間。65 章） */
@@ -236,6 +238,11 @@ export class Game {
     for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
     this.world = new World(info.seed);
     if (saved) this.world.saved = saved.chunks;
+    // レッドストーン（74 章）
+    this.rs = new Redstone(this.rsHost());
+    this.world.onSet = (x, y, z, o, n) => this.rs.changed(x, y, z, o, n);
+    this.world.onLoadChunk = (cx, cz, b) => this.rs.scanChunk(cx, cz, b);
+    for (const [k, v] of Object.entries(info.repeaters ?? {})) this.rs.delays.set(k, v);
     for (const k of info.lootedChests) this.lootedChests.add(k);
     for (const k of info.discovered ?? []) this.discovered.add(k);
     this.map = WorldMap.decode(info.map);
@@ -738,9 +745,9 @@ export class Game {
   }
 
   /** チェストの中身（無ければ空で作る。19 の 3章） */
-  chest(key: string): Slot[] {
+  chest(key: string, size: number = B.crafting.chestSize): Slot[] {
     let c = this.chests.get(key);
-    if (!c) { c = Array.from({ length: B.crafting.chestSize }, empty); this.chests.set(key, c); }
+    if (!c) { c = Array.from({ length: size }, empty); this.chests.set(key, c); }
     return c;
   }
 
@@ -877,7 +884,7 @@ export class Game {
     const marked: Chunk[] = [];
     for (const c of this.world.chunks.values()) {
       if (!c.saveDirty) continue;
-      changed.set(c.cx + ':' + c.cz, c.blocks.slice());
+      changed.set(c.cx + ':' + c.cz, new Uint8Array(c.blocks.slice().buffer));
       c.saveDirty = false;
       marked.push(c);
     }
@@ -892,6 +899,7 @@ export class Game {
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
     this.info.frames = Object.fromEntries(this.frames);
+    this.info.repeaters = Object.fromEntries(this.rs.delays);
     this.info.vehicles = this.vehicles.list.map((v) => ({ kind: v.kind, x: v.x, y: v.y, z: v.z, yaw: v.yaw }));
     this.info.canes = Object.fromEntries(this.canes);
     this.info.furnaces = Object.fromEntries(this.furnaces);
@@ -1064,6 +1072,9 @@ export class Game {
     if (hit.id === ENHANCE) { this.hud.inv.open('enchant'); return; }
     if (hit.id === ANVIL) { this.hud.inv.open('anvil'); return; } // 金床（70 章）
     if (hit.id === GRIND) { this.hud.inv.open('grindstone'); return; } // 砥石（70 章）
+    // レッドストーン（74 章）：レバー・ボタン・リピーターをタップ。ホッパー・ディスペンサー・ドロッパーは中を開く
+    if (target?.rs === 'lever' || target?.rs === 'button' || target?.rs === 'repeater') { if (this.rs.press(hit.x, hit.y, hit.z)) { this.sfx.place(); if (target.rs === 'repeater') this.hud.toast(t('rs.delay', { n: (this.rs.delays.get(bkey) ?? 2) / 10 }), 1200); } return; }
+    if (target?.rs === 'hopper' || target?.rs === 'dispenser' || target?.rs === 'dropper') { this.chest(bkey, target.rs === 'hopper' ? 5 : 9); this.hud.inv.open('chest', bkey); return; }
     if (hit.id === BARREL) { this.chest(bkey); this.hud.inv.open('chest', bkey); return; } // 樽：上がふさがっていても開く（70 章）
     // かまど（19 の 4章）
     if (hit.id === FURNACE) { this.hud.inv.open('furnace', bkey); return; }
@@ -1120,6 +1131,7 @@ export class Game {
     // ボート・トロッコ・レール（73 章）
     if (def?.key === 'boat' || def?.key === 'minecart') { this.placeVehicle(def.key, hit, sx, sy); return; }
     if (def?.key === 'rail' || def?.key === 'gold_rail') { this.placeRail(def.key, hit); return; }
+    if (def?.placeBlock && this.placeRedstone(def.placeBlock, hit)) return;
     if (def?.placeBlock) {
       const px = hit.x + hit.nx, py = hit.y + hit.ny, pz = hit.z + hit.nz;
       const cur = this.world.get(px, py, pz);
@@ -1350,6 +1362,8 @@ export class Game {
       const d = block(id);
       if (!d || id === AIR) continue;
       const partner = d.door ? this.doorPartner(bx, by, bz) : null;
+      // ピストン（74 章）：頭をこわすと台もこわれる。のびた台をこわすと頭も消える
+      if (d.rs === 'head' || (d.rs === 'piston' && d.extended)) { const [fx, fy, fz] = FV[d.facing as Face]; const s = d.rs === 'head' ? -1 : 1; const ox = bx + fx * s, oy = by + fy * s, oz = bz + fz * s; if (block(this.world.get(ox, oy, oz))?.rs === (d.rs === 'head' ? 'piston' : 'head')) this.world.set(ox, oy, oz, AIR); }
       // 氷は こわすと水になる（下が空でなければ。本家と同じ。62 章）
       this.world.set(bx, by, bz, d.ice && !this.creative && this.world.get(bx, by - 1, bz) !== AIR ? blockId('water') : AIR);
       if (partner !== null) this.world.set(bx, partner, bz, AIR); // ドアは上下いっしょに壊れる（落ちるのは1つ）
@@ -2188,6 +2202,80 @@ export class Game {
     this.useOne(); this.sfx.place(); this.hud.renderHotbar();
   }
 
+  /** レッドストーンの部品を置く（74 章）：向きのある物は 見ている向きで決める。置いたら true */
+  private placeRedstone(key: string, hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }): boolean {
+    const d = block(blockId(key));
+    if (!d?.rs || d.rs === 'source' || d.rs === 'lamp' || d.rs === 'hopper') return false;
+    const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
+    const cur = this.world.get(x, y, z);
+    if (cur !== AIR && !isLiquid(cur) && !isPlant(cur)) return true;
+    const p = this.player;
+    const floor = d.rs === 'wire' || d.rs === 'lever' || d.rs === 'button' || d.rs === 'plate' || d.rs === 'torch' || d.rs === 'repeater';
+    if (floor && !isSolid(this.world.get(x, y - 1, z))) { this.hud.toast(t('rs.floor'), 1600); return true; }
+    let k = key;
+    if (d.rs === 'repeater') { const f = placeFacing(p.yaw, 0, true); k = `repeater_${f === 'u' || f === 'd' ? 'n' : f}`; }
+    else if (d.rs === 'piston' || d.rs === 'dispenser' || d.rs === 'dropper') k = key.replace(/_[nsewud]$/, '_' + placeFacing(p.yaw, -p.pitch));
+    else if (d.rs === 'observer') k = key.replace(/_[nsewud]$/, '_' + placeFacing(p.yaw, -p.pitch, true));
+    if (d.rs !== 'wire' && d.rs !== 'lever' && d.rs !== 'button' && d.rs !== 'plate' && d.rs !== 'torch' && p.overlapsBlock(x, y, z)) return true;
+    this.world.set(x, y, z, blockId(k));
+    this.sfx.place(); this.useOne(); this.hud.renderHotbar();
+    this.achieve(this.ach.add('placed'));
+    return true;
+  }
+
+  /** レッドストーンから ゲームへ（74 章） */
+  private rsHost(): RsHost {
+    return {
+      world: this.world,
+      occupied: (x, y, z, wood) => {
+        const p = this.player;
+        if (!this.spectator && Math.floor(p.x) === x && Math.floor(p.z) === z && Math.floor(p.y + 0.05) === y) return true;
+        if (this.mobs.list.some((m) => Math.floor(m.x) === x && Math.floor(m.z) === z && Math.floor(m.y + 0.05) === y)) return true;
+        return wood && this.entities.items.some((e) => Math.floor(e.x) === x && Math.floor(e.z) === z && Math.floor(e.y + 0.05) === y);
+      },
+      ignite: (x, y, z, id) => { const d = block(id); if (!d?.explosive) return; this.world.set(x, y, z, AIR); this.entities.ignite(id, x, y, z, d.explosive.fuseTicks); this.sfx.fuse(); },
+      setDoor: (x, y, z, open) => { const d = block(this.world.get(x, y, z))?.door; if (d && d.open !== open) this.toggleDoor(x, y, z); },
+      dispense: (x, y, z, face, dropper) => this.dispense(x, y, z, face, dropper),
+      hopper: (x, y, z) => this.hopperTick(x, y, z),
+    };
+  }
+
+  /** ディスペンサー・ドロッパー：中の物を1つ 前へ出す（本家と同じく、ディスペンサーは矢・雪玉を撃ち、バケツの水をまく） */
+  private dispense(x: number, y: number, z: number, face: Face, dropper: boolean) {
+    const k = `${x},${y},${z}`, c = this.chest(k, 9);
+    const i = c.findIndex((s) => !isEmpty(s));
+    if (i < 0) return;
+    const s = c[i], [dx, dy, dz] = FV[face];
+    const fx = x + 0.5 + dx * 0.7, fy = y + 0.5 + dy * 0.7, fz = z + 0.5 + dz * 0.7;
+    const take = () => { s.count--; if (s.count <= 0) c[i] = empty(); };
+    if (dropper) {
+      const fk = `${x + dx},${y + dy},${z + dz}`, fd = block(this.world.get(x + dx, y + dy, z + dz));
+      if (fd && (fd.key === 'chest' || fd.container)) { if (addItem(this.chest(fk), s.key, 1) === 0) take(); return; }
+    } else if (s.key === 'arrow') { this.arrows.shoot(fx, fy, fz, dx, dy + 0.1, dz, 24, 6, true); take(); this.sfx.hit(); return; }
+    else if (s.key === 'snowball') { this.arrows.throwSnowball(fx, fy, fz, dx, dy + 0.1, dz, B.snowball.speed); take(); return; }
+    else if ((s.key === 'water_bucket' || s.key === 'lava_bucket') && this.world.get(x + dx, y + dy, z + dz) === AIR) { this.world.set(x + dx, y + dy, z + dz, s.key === 'water_bucket' ? SOURCE_WATER : LAVA); c[i] = { key: 'bucket', count: 1 }; return; }
+    this.entities.dropItem(s.key, 1, fx, fy, fz, 0.3, s.dur !== undefined || s.ench ? { extra: { dur: s.dur, ench: s.ench } } : undefined);
+    take();
+    this.sfx.place();
+  }
+
+  /** ホッパー：上の入れ物から1つ取り、下の入れ物へ1つ渡す。上に落ちている物も吸いこむ（74 章） */
+  private hopperTick(x: number, y: number, z: number) {
+    const me = this.chest(`${x},${y},${z}`, 5);
+    const cont = (a: number, b: number, c: number) => { const d = block(this.world.get(a, b, c)); return d && (d.key === 'chest' || d.container) ? this.chest(`${a},${b},${c}`, d.rs === 'hopper' ? 5 : d.rs === 'dispenser' || d.rs === 'dropper' ? 9 : B.crafting.chestSize) : null; };
+    const fur = this.furnaces.get(`${x},${y + 1},${z}`);
+    const up = cont(x, y + 1, z);
+    if (up) { const s = up.find((q) => !isEmpty(q)); if (s && addItem(me, s.key, 1, s.dur !== undefined || s.ench ? { dur: s.dur, ench: s.ench } : undefined) === 0) { s.count--; if (s.count <= 0) { s.key = ''; s.count = 0; } } }
+    else if (fur && !isEmpty(fur.output)) { if (addItem(me, fur.output.key, 1) === 0) { fur.output.count--; if (fur.output.count <= 0) fur.output = empty(); } }
+    else this.entities.suckInto(x, y + 1, z, (key: string, n: number, extra?: ItemExtra) => addItem(me, key, n, extra));
+    const down = cont(x, y - 1, z);
+    const dfur = this.furnaces.get(`${x},${y - 1},${z}`);
+    const s = me.find((q) => !isEmpty(q));
+    if (!s) return;
+    if (down) { if (addItem(down, s.key, 1, s.dur !== undefined || s.ench ? { dur: s.dur, ench: s.ench } : undefined) === 0) { s.count--; if (s.count <= 0) { s.key = ''; s.count = 0; } } }
+    else if (dfur) { const target = smeltOf(s.key) ? dfur.input : burnTime(s.key) ? dfur.fuel : null; if (target && (isEmpty(target) || target.key === s.key) && target.count < 64) { if (isEmpty(target)) { target.key = s.key; target.count = 0; } target.count++; s.count--; if (s.count <= 0) { s.key = ''; s.count = 0; } } }
+  }
+
   /** 名札で名前を付ける（71 章） */
   private nameMob(m: Mob) {
     this.cancelHold();
@@ -2617,6 +2705,7 @@ export class Game {
     for (const b of boom) this.explode(b);
     this.processBlasts();
     this.water.step(B.water.flowPerTick);
+    this.rs.tick(); // レッドストーン（74 章）
     this.fluid.step(B.water.flowChecksPerTick);
     this.lava.step(B.lava.flowChecksPerTick);
 

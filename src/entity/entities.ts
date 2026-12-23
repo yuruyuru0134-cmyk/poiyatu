@@ -73,6 +73,19 @@ export class Entities {
   }
 
   /** 落とし物を出す。近くに同じ物があれば1つの山にまとめる（13 の 4.5） */
+  /** ホッパー（74 章）：そのマスにある落とし物を吸いこむ。give は入りきらなかった数を返す */
+  suckInto(x: number, y: number, z: number, give: (key: string, n: number, extra?: ItemExtra) => number) {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i];
+      if (Math.floor(it.x) !== x || Math.floor(it.z) !== z || Math.floor(it.y) !== y) continue;
+      const left = give(it.key, it.count, it.extra);
+      if (left > 0) { it.count = left; continue; }
+      this.r.scene.remove(it.mesh);
+      this.items.splice(i, 1);
+      return;
+    }
+  }
+
   dropItem(key: string, count: number, x: number, y: number, z: number, burst = 1, opt?: { extra?: ItemExtra; vel?: [number, number, number]; delay?: number }) {
     const plain = !opt?.extra || Object.values(opt.extra).every((v) => v === undefined);
     if (plain && !opt?.delay) for (const it of this.items) {

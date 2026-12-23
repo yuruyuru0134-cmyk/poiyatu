@@ -240,6 +240,8 @@ export class TerrainGenerator {
       const o = O[key];
       this.veins(c, r, id, o.count, o.minY, o.maxY, o.size[0], o.size[1]);
     }
+    // レッドストーン鉱石（74 章）：今までの鉱石の場所が変わらないように、別の乱数
+    { const rr0 = rngFor(this.seed, 'redstone', cx, cz), o = O.redstone; this.veins(c, rr0, blockId('redstone_ore'), o.count, o.minY, o.maxY, o.size[0], o.size[1]); }
     // 大きな鉱脈（18 の 2章）：細長くうねる帯。上の層は銅＋赤みかげ石、下の層は鉄＋灰凝石
     const V = O.veins;
     const vr = rngFor(this.seed, 'vein', cx, cz);

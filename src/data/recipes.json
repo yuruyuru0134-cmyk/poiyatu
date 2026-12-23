@@ -3408,23 +3408,6 @@
   {
     "type": "shaped",
     "pattern": [
-      " G ",
-      "GDG",
-      " G "
-    ],
-    "keys": {
-      "G": "gold_ingot",
-      "D": "glowstone_dust"
-    },
-    "result": {
-      "item": "clock",
-      "count": 1
-    },
-    "level": 4
-  },
-  {
-    "type": "shaped",
-    "pattern": [
       "SS ",
       "SB ",
       "  S"
@@ -3544,5 +3527,258 @@
       "item": "rocket",
       "count": 3
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "S",
+      "C"
+    ],
+    "keys": {
+      "S": "stick",
+      "C": "cobblestone"
+    },
+    "result": {
+      "item": "lever",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "stone"
+    ],
+    "result": {
+      "item": "stone_button",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "planks"
+    ],
+    "result": {
+      "item": "wood_button",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SS"
+    ],
+    "keys": {
+      "S": "stone"
+    },
+    "result": {
+      "item": "stone_plate",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "wood_plate",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "R",
+      "S"
+    ],
+    "keys": {
+      "R": "redstone",
+      "S": "stick"
+    },
+    "result": {
+      "item": "redstone_torch",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TRT",
+      "SSS"
+    ],
+    "keys": {
+      "T": "redstone_torch",
+      "R": "redstone",
+      "S": "stone"
+    },
+    "result": {
+      "item": "repeater_n",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "RRR",
+      "RRR",
+      "RRR"
+    ],
+    "keys": {
+      "R": "redstone"
+    },
+    "result": {
+      "item": "redstone_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "redstone_block"
+    ],
+    "result": {
+      "item": "redstone",
+      "count": 9
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " R ",
+      "RGR",
+      " R "
+    ],
+    "keys": {
+      "R": "redstone",
+      "G": "glowstone"
+    },
+    "result": {
+      "item": "redstone_lamp",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "CIC",
+      "CRC"
+    ],
+    "keys": {
+      "P": "planks",
+      "C": "cobblestone",
+      "I": "iron_ingot",
+      "R": "redstone"
+    },
+    "result": {
+      "item": "piston_n",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "piston_n",
+      "purupuru_dama"
+    ],
+    "result": {
+      "item": "sticky_piston_n",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CCC",
+      "RRQ",
+      "CCC"
+    ],
+    "keys": {
+      "C": "cobblestone",
+      "R": "redstone",
+      "Q": "quartz"
+    },
+    "result": {
+      "item": "observer_n",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "ICI",
+      " I "
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "C": "chest"
+    },
+    "result": {
+      "item": "hopper",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CCC",
+      "CBC",
+      "CRC"
+    ],
+    "keys": {
+      "C": "cobblestone",
+      "B": "bow",
+      "R": "redstone"
+    },
+    "result": {
+      "item": "dispenser_n",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CCC",
+      "C C",
+      "CRC"
+    ],
+    "keys": {
+      "C": "cobblestone",
+      "R": "redstone"
+    },
+    "result": {
+      "item": "dropper_n",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " G ",
+      "GRG",
+      " G "
+    ],
+    "keys": {
+      "G": "gold_ingot",
+      "R": "redstone"
+    },
+    "result": {
+      "item": "clock",
+      "count": 1
+    },
+    "level": 4
   }
 ]

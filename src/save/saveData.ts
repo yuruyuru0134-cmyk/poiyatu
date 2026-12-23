@@ -35,6 +35,8 @@ export interface WorldInfo {
   signs?: Record<string, string>;
   /** 額縁の中身（71 章） */
   frames?: Record<string, string>;
+  /** リピーターの遅れ（74 章） */
+  repeaters?: Record<string, number>;
   /** 置いたボート・トロッコ（73 章） */
   vehicles?: { kind: 'boat' | 'minecart'; x: number; y: number; z: number; yaw: number }[];
   /** 植えたサトウキビ（65 章） */

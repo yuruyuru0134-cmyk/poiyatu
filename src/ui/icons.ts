@@ -433,3 +433,4 @@ ICONS.rail = (px) => { for (let y = 2; y <= 13; y++) { px(4, y, '#a8aab2'); px(1
 ICONS.gold_rail = (px) => { for (let y = 2; y <= 13; y++) { px(4, y, '#f2c83a'); px(11, y, '#f2c83a'); if (y % 3 === 0) for (let x = 3; x <= 12; x++) if (x !== 4 && x !== 11) px(x, y, y % 6 === 0 ? '#d8303a' : '#7a5633'); } };
 ICONS.elytra = (px) => { for (let y = 3; y <= 12; y++) for (let x = 2; x <= 13; x++) { const w = Math.abs(x - 7.5); if (w > 1 && w < 6 - (y - 3) * 0.35 && y > 2) px(x, y, (x + y) % 4 === 0 ? '#8a9ad8' : '#5a6ab0'); } };
 ICONS.rocket = (px) => { for (let y = 5; y <= 12; y++) for (let x = 6; x <= 9; x++) px(x, y, y % 3 === 0 ? '#d8303a' : '#f4f2ea'); px(7, 4, '#2a2a2a'); px(8, 3, '#2a2a2a'); };
+ICONS.redstone = (px) => { for (const [x, y] of [[6, 7], [7, 7], [8, 8], [9, 7], [7, 9], [8, 10], [6, 10], [10, 9], [5, 8], [9, 11], [7, 11], [10, 6]]) px(x, y, (x + y) % 2 ? '#ff2a1a' : '#a8141a'); };

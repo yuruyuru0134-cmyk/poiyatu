@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.56（ボート・トロッコ・エリトラ）",
+  "app.subtitle": "試作版 v0.57（レッドストーン）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -274,6 +274,8 @@
   "veh.railFloor": "レールは かたいブロックの上に置けるよ",
   "veh.rocketGlide": "ロケット花火は、エリトラで飛んでいる時に使うよ",
   "veh.elytraBroke": "エリトラが傷んで飛べない。金床でヨゾラエイの膜で直そう",
+  "rs.delay": "リピーターの遅れ：{n}秒",
+  "rs.floor": "かたいブロックの上に置いてね",
   "rules.hard": "むずかしさ：むずかしい（敵のこうげき1.5倍・おなかがへりすぎると倒れる）",
   "sign.title": "看板に書く",
   "sign.hint": "{lines}行まで・1行{cols}文字まで",
