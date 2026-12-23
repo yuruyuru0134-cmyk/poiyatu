@@ -106,6 +106,10 @@ export class Game {
   furnaces = new Map<string, Furnace>();
   /** 経験値の合計（20 の 2章） */
   xp = 0;
+  /** ハードコア（68 章）：命は1回きり。むずかしさは「むずかしい」から変えられない */
+  hardcore = false;
+  /** ハードコアで倒れたあと：見て回るだけ（何もさわれない・ダメージを受けない・敵に見つからない） */
+  spectator = false;
   xpOrbs!: XpOrbs;
   /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
   crops = new Map<string, number>();
@@ -186,6 +190,8 @@ export class Game {
   ) {
     this.seed = info.seed;
     this.creative = (info.mode ?? 'creative') === 'creative';
+    this.hardcore = info.mode === 'hardcore';
+    this.spectator = !!info.hardcoreOver;
     if (this.creative) {
       // 今までどおり：よく使う物はホットバーに、全部の物は「…」の一覧から取り出せる
       this.slots = (B.creativeHotbar as string[]).map((k) => newStack(k, Infinity));
@@ -871,7 +877,7 @@ export class Game {
 
   /** タップ：置く・使う（爆弾に着火） */
   private use(sx: number, sy: number) {
-    if (this.paused || this.dead) return;
+    if (this.paused || this.dead || this.spectator) return;
     this.sfx.resume();
     if (this.tryShoot(sx, sy)) return; // 弓を持っていたら矢を撃つ（ブロックは置かない）
     if (this.tryAttack(sx, sy)) return; // 敵をタップしたらブロックは置かない
@@ -1326,7 +1332,7 @@ export class Game {
   }
 
   hurtPlayer(n: number, cause: string, bypassArmor = false) {
-    if (this.creative) return; // クリエイティブはダメージなし（02 の 12章）
+    if (this.creative || this.spectator) return; // クリエイティブはダメージなし（02 の 12章）
     const raw = n;
     // 防具で減らす（落下は減らない。本家と同じ）
     if (!bypassArmor) n = armoredDamage(n, this.armorPoints());
@@ -1356,11 +1362,23 @@ export class Game {
     this.hold = null;
     this.breakBtn = false;
     this.breaking = null;
-    this.hud.showDeath(this.health.cause);
+    if (this.hardcore) { this.info.hardcoreOver = true; void this.saveNow(); } // ハードコアは1回きり（68 章）
+    this.hud.showDeath(this.health.cause, this.hardcore);
+  }
+
+  /** ハードコアで倒れたあと：その場で見て回る（68 章） */
+  spectate() {
+    this.spectator = true;
+    this.health.reset();
+    this.dead = false;
+    this.hud.hideDeath();
+    this.hud.renderStatus();
+    this.hud.toast(t('hc.spectate'), 4000);
   }
 
   /** リスポーン：小屋の前に戻る。試作版は持ち物をそのまま持って戻る（16 の 2章） */
   respawn() {
+    if (this.hardcore) { this.spectate(); return; }
     const p = this.player;
     const s = this.spawnPoint;
     p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = -0.15;
@@ -1523,7 +1541,7 @@ export class Game {
 
   /** 画面の点の先に敵がいれば攻撃する（16 の 5章）。攻撃したら true */
   private tryAttack(sx: number, sy: number): boolean {
-    if (this.paused || this.dead) return false;
+    if (this.paused || this.dead || this.spectator) return false;
     const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction, o = this.renderer.camera.position;
@@ -1698,18 +1716,21 @@ export class Game {
   }
 
   /** やさしいルール（56 章）。設定で切りかえる。はじめは やさしい */
-  get easy(): boolean { return kidRules(this.settings.rules); }
-  get peaceful(): boolean { return this.settings.rules === 'peaceful'; }
+  /** 今の難しさ。ハードコアは いつも むずかしい（68 章） */
+  get diff(): Difficulty { return this.hardcore ? 'hard' : this.settings.rules; }
+  get easy(): boolean { return kidRules(this.diff); }
+  get peaceful(): boolean { return this.diff === 'peaceful'; }
   /** 敵から受けるダメージ：難しさで変わる（本家と同じ。67 章） */
-  private enemyDmg(n: number): number { return mobDamage(this.settings.rules, n); }
+  private enemyDmg(n: number): number { return mobDamage(this.diff, n); }
   setRules(r: Difficulty) {
+    if (this.hardcore) return; // ハードコアは変えられない（68 章）
     this.settings.rules = r;
     saveSettings(this.settings);
     this.applyRules();
   }
   /** 難しさを今の世界に当てはめる。ピースにしたら、いる敵は消える（本家と同じ） */
   private applyRules() {
-    const r = this.settings.rules;
+    const r = this.diff;
     this.player.noKnockback = kidRules(r);
     this.mobs.easy = kidRules(r);
     this.health.starveFloor = starveFloor(r);
@@ -1982,7 +2003,7 @@ export class Game {
     const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z))) && this.armor[0]?.key !== 'sensui_helmet';
     p.floatBoots = this.armor[3]?.key === 'fuyu_boots';
     const before = this.health.hp;
-    const drown = this.health.tick(headIn);
+    const drown = this.spectator ? 0 : this.health.tick(headIn);
     if (drown) { this.sfx.hurt(); this.hud.hurt(); if (this.health.dead) this.die(); }
     if (p.landedFall > 0) {
       let d = p.inWater || p.floatBoots ? 0 : fallDamage(p.landedFall);
@@ -2029,7 +2050,7 @@ export class Game {
       else if (md < B.animals.mediumShare.water + B.animals.mediumShare.air) this.mobs.trySpawnCreature(this.world, p.x, p.y, p.z, Math.random, night, 'air');
     }
     this.tickFireballs();
-    this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
+    this.mobs.tick(this.world, p.x, this.spectator ? p.y + 10000 : p.y, p.z, Math.random, { // 見て回る人は敵に見つからない（68 章）
       layEgg: (m) => { this.entities.dropItem('egg', 1, m.x, m.y + 0.3, m.z, 0.1); }, // コケドリの卵（65 章）
       hitPlayer: (m, dmg) => {
         if (this.tryBlock(m.x, m.z, dmg, m)) {
@@ -2125,7 +2146,7 @@ export class Game {
       if (left) this.entities.dropItem('trident', 1, p.x, p.y + 1, p.z, 0.2, { extra: a.extra });
       this.sfx.place();
     });
-    this.xpOrbs.tick(p.x, p.y, p.z, (x, y, z) => isSolid(this.world.get(x, y, z)), (v) => { this.gainXp(v); this.sfx.xp(); });
+    if (!this.spectator) this.xpOrbs.tick(p.x, p.y, p.z, (x, y, z) => isSolid(this.world.get(x, y, z)), (v) => { this.gainXp(v); this.sfx.xp(); });
     this.arrows.home = { x: p.x, y: p.eyeY() - 0.4, z: p.z };
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
     // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）
@@ -2176,7 +2197,7 @@ export class Game {
     if (aim && this.swing === 0) this.swing = 0.01; // 壊している間は腕を振り続ける
     // 指（照準）の先に敵がいれば、壊すより攻撃を優先する。押している間は 0.5秒ごとに当たる（16 の 5章）
     // 画面を開いている間は、長押しの操作をしない（NPC の画面が何度も開き直すのを防ぐ）
-    if (aim && this.hud.anyScreenOpen()) { this.cancelHold(); return; }
+    if (aim && (this.hud.anyScreenOpen() || this.spectator)) { this.cancelHold(); return; } // 見て回るだけの時はさわれない（68 章）
     if (aim && ((this.heldKey() !== "trident" && this.heldKey() !== "fishing_rod" && this.tryShoot(aim.x, aim.y)) || this.tryAttack(aim.x, aim.y))) { this.breaking = null; this.holdNoMob = 0; this.renderer.hideTarget(); return; }
     // 敵を押さえて始めた長押し：敵がいなくなってすぐはブロックを壊さない（うっかり掘らないように）。
     // 指の先に敵がいない時間が 0.6秒 続いたら、そのまま掘れるようにする（本家も押し続ければ掘る。45 の 3章）

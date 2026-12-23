@@ -96,7 +96,7 @@ export class Hud {
     ctlLabel();
     // 難しさ（67 章）：ピース→やさしい→ふつう→むずかしい
     const rl = this.pauseEl.querySelector('[data-act="rules"]') as HTMLButtonElement;
-    const rlLabel = () => { rl.textContent = t('rules.' + this.game.settings.rules); };
+    const rlLabel = () => { rl.textContent = this.game.hardcore ? t('rules.hardcore') : t('rules.' + this.game.settings.rules); rl.disabled = this.game.hardcore; };
     rl.addEventListener('click', (e) => { e.stopPropagation(); this.game.setRules(nextDifficulty(this.game.settings.rules)); rlLabel(); });
     rlLabel();
     // 全画面の切りかえ（26 章）
@@ -374,8 +374,9 @@ export class Hud {
     v.classList.add('shake');
   }
 
-  showDeath(cause: string) {
-    (document.getElementById('death-cause') as HTMLElement).textContent = cause ? `原因：${cause}` : '';
+  showDeath(cause: string, hardcore = false) {
+    (document.getElementById('death-cause') as HTMLElement).textContent = (cause ? `原因：${cause}` : '') + (hardcore ? `\n${t('hc.over')}` : '');
+    (this.deathEl.querySelector('[data-act="respawn"]') as HTMLElement).textContent = t(hardcore ? 'hc.watch' : 'death.respawn');
     this.deathEl.hidden = false;
     this.game.bgm?.duck(true);
   }

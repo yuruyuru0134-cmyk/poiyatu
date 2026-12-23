@@ -27,8 +27,10 @@ const loading = document.getElementById('loading')!;
 const bar = document.getElementById('loadbar')!;
 const worldsEl = document.getElementById('worlds')!;
 // 遊び方の選択（19 の 5章）：サバイバル／クリエイティブ
-let mode: 'survival' | 'creative' = 'survival';
-document.querySelectorAll<HTMLButtonElement>('#modes [data-mode]').forEach((b) => b.addEventListener('click', () => {
+let mode: 'survival' | 'creative' | 'hardcore' = 'survival';
+document.querySelectorAll<HTMLButtonElement>('#modes [data-mode]').forEach((b) => b.addEventListener('click', async () => {
+  // ハードコア（68 章）：うっかり選ばないよう 2回たしかめる
+  if (b.dataset.mode === 'hardcore' && mode !== 'hardcore' && !(await confirmDialog(t('hc.confirm1')) && await confirmDialog(t('hc.confirm2')))) return;
   mode = b.dataset.mode as typeof mode;
   document.querySelectorAll('#modes [data-mode]').forEach((x) => x.classList.toggle('on', x === b));
 }));
@@ -55,7 +57,8 @@ async function play(info: WorldInfo, saved: { player: PlayerSave | null; chunks:
   document.getElementById('hud')!.hidden = false;
   game.hud.toast(`${character.name} で${saved ? '続きから' : '開始'}。${t('notice.prototype')}`, 3500);
   game.start();
-  game.hud.mquiz.show(saved ? 'resume' : 'start'); // 始める時のクイズ（48 章）
+  if (game.spectator) game.hud.toast(t('hc.spectate'), 4000); // ハードコアで倒れた世界（68 章）
+  else game.hud.mquiz.show(saved ? 'resume' : 'start'); // 始める時のクイズ（48 章）
   if (!saved) void game.saveNow(); // 作った世界をすぐ一覧に出す
 }
 
@@ -87,7 +90,7 @@ async function renderWorlds() {
     info.className = 'winfo';
     info.innerHTML = '<b></b><span></span>';
     info.querySelector('b')!.textContent = w.name;
-    info.querySelector('span')!.textContent = `${t((w.mode ?? 'creative') === 'creative' ? 'title.mode.creative' : 'title.mode.survival')}・最後に遊んだ日 ${fmtDate(w.lastPlayedAt)}・シード ${w.seed}`;
+    info.querySelector('span')!.textContent = `${(w.hardcoreOver ? t('hc.badge') : t('title.mode.' + (w.mode ?? 'creative')))}・最後に遊んだ日 ${fmtDate(w.lastPlayedAt)}・シード ${w.seed}`;
     const go = document.createElement('button');
     go.className = 'btn small go';
     go.textContent = '続きから';
