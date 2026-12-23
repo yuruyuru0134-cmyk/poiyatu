@@ -31,6 +31,7 @@ export const TILE_NAMES = [
   'snow', 'snowy_grass_side', 'ice', 'cactus_side', 'cactus_top', 'lily_pad',
   'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d',
   'sugar_cane', 'cake_top', 'cake_side', 'cake_bottom',
+  'barrel_top', 'barrel_side', 'anvil', 'grindstone', 'lantern', 'glowstone', 'iron_block',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -447,6 +448,14 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'cake_top': p.fill((x, y) => vary(hex(((x * 3 + y * 5) % 11 === 0) ? '#e83a3a' : '#f8f4ec'), r, 0.02)); break;
     case 'cake_side': p.fill((x, y) => (y < 4 ? vary(hex(y === 3 && x % 3 === 0 ? '#f8f4ec' : '#f4f0e8'), r, 0.02) : y === 10 ? hex('#e8d8c0') : vary(hex('#b8743a'), r, 0.05))); break;
     case 'cake_bottom': p.fill(() => vary(hex('#a8642e'), r, 0.04)); break;
+    // 70 章：樽・金床・砥石・ランタン・光る石・鉄ブロック（オリジナルの絵）
+    case 'barrel_top': p.fill((x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7 ? hex('#4a3a2a') : d < 2.5 ? hex('#5a3c1f') : vary(hex((x + y) % 5 === 0 ? '#8a5c30' : '#9a6a38'), r, 0.05); }); break;
+    case 'barrel_side': p.fill((x, y) => (y === 2 || y === 13 ? hex('#5a5a62') : x % 4 === 0 ? hex('#6a4626') : vary(hex('#946436'), r, 0.06))); break;
+    case 'anvil': p.fill((x, y) => vary(hex((x + y) % 7 === 0 ? '#5a5c64' : '#46484f'), r, 0.05)); break;
+    case 'grindstone': p.fill((x, y) => (x < 3 || x > 12 ? vary(hex('#8a6436'), r, 0.05) : vary(hex(y % 3 === 0 ? '#a8a8ac' : '#8e8e94'), r, 0.06))); break;
+    case 'lantern': p.fill((x, y) => (y < 2 || y > 13 || x < 2 || x > 13 ? hex('#3a3c44') : (x === 7 || x === 8) && y > 3 && y < 12 ? hex('#fff2a8') : vary(hex('#ffc860'), r, 0.08))); break;
+    case 'glowstone': p.fill((x, y) => { const v = Math.sin(x * 1.7 + y * 0.9) + Math.cos(y * 1.3 - x * 0.6); return vary(hex(v > 1 ? '#fff4b0' : v > 0 ? '#f0c860' : '#b07a30'), r, 0.06); }); break;
+    case 'iron_block': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#a8aab2') : vary(hex(y < 3 ? '#f2f3f6' : '#dcdee4'), r, 0.03))); break;
     case 'repair_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? hex('#5e5f64') : vary(hex((x + y) % 6 === 0 ? '#c9ccd4' : '#aeb2bb'), r, 0.05))); break;
     case 'repair_side':
       p.fill((x, y) => (y < 3 ? hex('#aeb2bb') : y < 5 ? hex('#4a4b50') : vary(hex('#7d7e82'), r, 0.1)));

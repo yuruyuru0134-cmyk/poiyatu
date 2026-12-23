@@ -35,6 +35,7 @@ import { addItem, countOf, empty, isEmpty, newStack, removeItem, type ItemExtra 
 import { burnTime, craft, furnaceTick, levelOk, newFurnace, smeltOf, unlockedAt, type Furnace, type Recipe } from './gameplay/crafting';
 import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
+import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repairMaterial } from './gameplay/anvil';
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
 import { EnemyShots, pickPotion, type Shot } from './entity/enemyShots';
@@ -74,6 +75,9 @@ const TABLE = blockId('crafting_table');
 const FURNACE = blockId('furnace');
 const REPAIR = blockId('repair_table');
 const ENHANCE = blockId('enhance_table');
+const BARREL = blockId('barrel');
+const ANVIL = blockId('anvil');
+const GRIND = blockId('grindstone');
 
 interface QueuedBlast { blocks: [number, number, number][]; power: number; cx: number; cy: number; cz: number; done: number; broken: { id: number; x: number; y: number; z: number }[] }
 
@@ -371,6 +375,11 @@ export class Game {
 
   armorPoints(): number {
     return this.armor.reduce((n, s) => n + (isEmpty(s) ? 0 : (item(s.key)?.armor?.points ?? 0) + guardBonus(s)), 0);
+  }
+
+  /** 防具のかたさ（ダイヤ。70 章。本家と同じく 強い攻撃ほど効く） */
+  armorToughness(): number {
+    return this.armor.reduce((n, s) => n + (isEmpty(s) || s.broken ? 0 : item(s.key)?.armor?.toughness ?? 0), 0);
   }
 
   /** 着ている防具の攻撃の上乗せ（バトルアーマー。55 の 4章） */
@@ -744,9 +753,58 @@ export class Game {
   moveStack(from: Slot[], i: number, to: Slot[]) {
     const s = from[i];
     if (isEmpty(s)) return;
-    const left = addItem(to, s.key, s.count, s.dur !== undefined ? { dur: s.dur, broken: s.broken } : undefined);
+    const left = addItem(to, s.key, s.count, s.dur !== undefined || s.ench ? { dur: s.dur, broken: s.broken, ench: s.ench } : undefined);
     if (left > 0) s.count = left; else from[i] = empty();
     this.hud.renderHotbar();
+  }
+
+  /** チェストへ入れる（70 章）：ラージチェストは 1つ目がいっぱいなら 2つ目へ */
+  moveToChest(from: Slot[], i: number, key: string) {
+    for (const k of key.split('|')) { if (isEmpty(from[i])) break; this.moveStack(from, i, this.chest(k)); }
+  }
+
+  /** となりのチェスト（ラージチェスト。70 章）。東西南北で最初に見つかった1つ */
+  private chestPartner(x: number, y: number, z: number): string | null {
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.world.get(x + dx, y, z + dz) === CHEST) return `${x + dx},${y},${z + dz}`;
+    return null;
+  }
+
+  /** 金床・砥石でできること（70 章） */
+  anvilOptions(i: number, anvil: boolean): { label: string; cost: string; ok: boolean; why?: string; run: () => void }[] {
+    const all = this.allSlots();
+    const s = all[i];
+    const out: { label: string; cost: string; ok: boolean; why?: string; run: () => void }[] = [];
+    if (!s || isEmpty(s) || !maxDur(s.key)) return out;
+    const lv = levelOf(this.xp).level;
+    const name = item(s.key)?.name ?? s.key;
+    const j = all.findIndex((o, k) => k !== i && !isEmpty(o) && o.key === s.key);
+    const done = (msg: string) => { this.sfx.place(); this.hud.toast(msg, 1800); this.hud.renderHotbar(); };
+    if (anvil) {
+      if (j >= 0) {
+        const c = anvilCombine(s, all[j])!;
+        const tooMuch = c.levels >= B.anvil.tooExpensive;
+        out.push({ label: t('anvil.combine', { name }), cost: tooMuch ? t('anvil.tooMuch') : t('anvil.cost', { lv: c.levels }), ok: !tooMuch && (this.creative || lv >= c.levels), why: tooMuch ? t('anvil.tooMuch') : undefined,
+          run: () => { if (!this.creative) this.xp = spendLevels(this.xp, c.levels); Object.assign(s, c.result); if (!c.result.ench) delete s.ench; s.broken = false; all[j].count = 0; all[j].key = ''; done(t('anvil.done', { name })); } });
+      }
+      const mat = repairMaterial(s.key);
+      if (mat) {
+        const have = countOf(all, mat);
+        const r = anvilRepair(s, have);
+        const mn = item(mat)?.name ?? mat;
+        out.push({ label: t('anvil.repair', { mat: mn }), cost: r ? t('anvil.costMat', { lv: r.levels, n: r.used, mat: mn }) : (s.dur ?? 0) >= maxDur(s.key) ? t('anvil.full') : t('anvil.noMat', { mat: mn }), ok: !!r && (this.creative || lv >= r.levels), why: r ? undefined : (s.dur ?? 0) >= maxDur(s.key) ? t('anvil.full') : t('anvil.noMat', { mat: mn }),
+          run: () => { if (!r) return; if (!this.creative) { this.xp = spendLevels(this.xp, r.levels); removeItem(all, mat, r.used); } s.dur = r.dur; s.broken = false; done(t('anvil.done', { name })); } });
+      }
+    } else {
+      if (j >= 0) {
+        const c = grindCombine(s, all[j])!;
+        out.push({ label: t('grind.combine', { name }), cost: t('grind.free'), ok: true, run: () => { Object.assign(s, c); delete s.ench; s.broken = false; all[j].count = 0; all[j].key = ''; done(t('anvil.done', { name })); } });
+      }
+      if (rankSum(s.ench)) {
+        const xp = grindXp(s);
+        out.push({ label: t('grind.strip'), cost: t('grind.xp', { n: xp }), ok: true, run: () => { delete s.ench; if (!this.creative) this.xpOrbs.spawn(this.player.x, this.player.y + 1, this.player.z, xp); done(t('grind.stripped', { name })); } });
+      }
+    }
+    return out;
   }
 
   private applyPlayer(sp: PlayerSave) {
@@ -900,7 +958,7 @@ export class Game {
     // 食べ物を持ってタップ → どこをタップしても食べる（空でもよい。生肉もそのまま食べられる。21 の 1章）
     const hit = this.pick(sx, sy);
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
-    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BED || !!block(hit.id)?.door);
+    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BARREL || hit.id === ANVIL || hit.id === GRIND || hit.id === BED || !!block(hit.id)?.door);
     // ニンジン・ジャガイモは、畑の上をタップすると植える（本家と同じ。64 章）
     const plantHere = !!(held && item(held)?.plant && hit && hit.id === FARMLAND && hit.ny === 1);
     if (held && item(held)?.food && !interactive && !plantHere) { this.eat(held); return; }
@@ -926,7 +984,9 @@ export class Game {
       const table = this.lootedChests.has(bkey) ? null : siteChestTable(this.world.gen, hit.x, hit.y, hit.z);
       if (table) for (const l of B.loot[table]) addItem(c, l.item, l.count);
       this.lootedChests.add(bkey);
-      this.hud.inv.open('chest', bkey);
+      const pk = this.chestPartner(hit.x, hit.y, hit.z); // ラージチェスト（70 章）
+      if (pk) this.chest(pk);
+      this.hud.inv.open('chest', pk ? [bkey, pk].sort().join('|') : bkey);
       return;
     }
     // ケーキ（65 章）：タップで1切れ食べる（おなかがいっぱいなら食べない。本家と同じ）
@@ -964,6 +1024,9 @@ export class Game {
     // 作業台：3×3 が要る物も作れる画面（19 の 2章）
     if (hit.id === TABLE) { this.hud.inv.open('table'); return; }
     if (hit.id === ENHANCE) { this.hud.inv.open('enchant'); return; }
+    if (hit.id === ANVIL) { this.hud.inv.open('anvil'); return; } // 金床（70 章）
+    if (hit.id === GRIND) { this.hud.inv.open('grindstone'); return; } // 砥石（70 章）
+    if (hit.id === BARREL) { this.chest(bkey); this.hud.inv.open('chest', bkey); return; } // 樽：上がふさがっていても開く（70 章）
     // かまど（19 の 4章）
     if (hit.id === FURNACE) { this.hud.inv.open('furnace', bkey); return; }
     // 修理台：持っている道具を直す（02 の 8.1）
@@ -1346,7 +1409,7 @@ export class Game {
     if (this.creative || this.spectator) return; // クリエイティブはダメージなし（02 の 12章）
     const raw = n;
     // 防具で減らす（落下は減らない。本家と同じ）
-    if (!bypassArmor) n = armoredDamage(n, this.armorPoints());
+    if (!bypassArmor) n = armoredDamage(n, this.armorPoints(), this.armorToughness());
     if (this.dead || !this.health.damage(n, cause)) return;
     if (!bypassArmor) this.wearArmor(raw);
     this.health.exhaust(B.food.exhaust.damage);

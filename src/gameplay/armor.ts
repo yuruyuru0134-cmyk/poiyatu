@@ -9,9 +9,9 @@ export function armorReduce(dmg: number, points: number, toughness = 0): number 
 }
 
 /** 体力は整数なので四捨五入。0 より大きいダメージは最低 B.armor.minDamage */
-export function armoredDamage(dmg: number, points: number): number {
+export function armoredDamage(dmg: number, points: number, toughness = 0): number {
   if (dmg <= 0) return 0;
-  return Math.max(B.armor.minDamage, Math.round(armorReduce(dmg, points)));
+  return Math.max(B.armor.minDamage, Math.round(armorReduce(dmg, points, toughness)));
 }
 
 export const ARMOR_SLOTS = ['head', 'chest', 'legs', 'feet'] as const;

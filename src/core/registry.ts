@@ -80,7 +80,7 @@ export interface ItemDef {
   plant?: string;
   /** 防具（23 の 3章）。slot 0頭 1胴 2脚 3足、points＝守り、durability＝耐久 */
   /** attackBonus＝着ていると攻撃 +、reflect＝受けた攻撃の何割を敵へはね返すか（55 の 4章） */
-  armor?: { slot: number; points: number; durability: number; attackBonus?: number; reflect?: number };
+  armor?: { slot: number; points: number; durability: number; attackBonus?: number; reflect?: number; /** かたさ（ダイヤ 2。70 章） */ toughness?: number };
   /** 武器（52 章）：reach＝届く距離の足し引き、crit＝会心、knockMul＝ふっ飛ばしの倍率 */
   weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number; reach?: number; crit?: { chance: number; mul: number }; knockMul?: number; element?: 'flame' | 'ice' | 'wind'; holyBonus?: number; thrown?: number; throwCooldownTicks?: number; throwSpeed?: number };
   /** 盾（54 章） */

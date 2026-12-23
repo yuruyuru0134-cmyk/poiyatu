@@ -3082,5 +3082,285 @@
       "count": 1
     },
     "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "gold_ingot"
+    },
+    "result": {
+      "item": "gold_helmet",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "gold_ingot"
+    },
+    "result": {
+      "item": "gold_chestplate",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "gold_ingot"
+    },
+    "result": {
+      "item": "gold_leggings",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "gold_ingot"
+    },
+    "result": {
+      "item": "gold_boots",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "diamond"
+    },
+    "result": {
+      "item": "diamond_helmet",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "diamond"
+    },
+    "result": {
+      "item": "diamond_chestplate",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "diamond"
+    },
+    "result": {
+      "item": "diamond_leggings",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "diamond"
+    },
+    "result": {
+      "item": "diamond_boots",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PSP",
+      "P P",
+      "PSP"
+    ],
+    "keys": {
+      "P": "planks",
+      "S": "planks_slab"
+    },
+    "result": {
+      "item": "barrel",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "BBB",
+      " I ",
+      "III"
+    ],
+    "keys": {
+      "B": "iron_block",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "anvil",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SLS",
+      "P P"
+    ],
+    "keys": {
+      "S": "stick",
+      "L": "stone_slab",
+      "P": "planks"
+    },
+    "result": {
+      "item": "grindstone",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "NNN",
+      "NTN",
+      "NNN"
+    ],
+    "keys": {
+      "N": "iron_nugget",
+      "T": "torch"
+    },
+    "result": {
+      "item": "lantern",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "GG",
+      "GG"
+    ],
+    "keys": {
+      "G": "glowstone_dust"
+    },
+    "result": {
+      "item": "glowstone",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "iron_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_block"
+    ],
+    "result": {
+      "item": "iron_ingot",
+      "count": 9
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot"
+    ],
+    "result": {
+      "item": "iron_nugget",
+      "count": 9
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "gold_ingot"
+    ],
+    "result": {
+      "item": "gold_nugget",
+      "count": 9
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "NNN",
+      "NNN",
+      "NNN"
+    ],
+    "keys": {
+      "N": "iron_nugget"
+    },
+    "result": {
+      "item": "iron_ingot",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "NNN",
+      "NNN",
+      "NNN"
+    ],
+    "keys": {
+      "N": "gold_nugget"
+    },
+    "result": {
+      "item": "gold_ingot",
+      "count": 1
+    }
   }
 ]

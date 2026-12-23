@@ -757,7 +757,8 @@
     "_note": "19 の 2章",
     "tableReach": 4.5,
     "invSize": 36,
-    "chestSize": 27
+    "chestSize": 27,
+    "largeChest": 54
   },
   "creativeHotbar": [
     "iron_pickaxe",
@@ -1618,5 +1619,16 @@
       "normal": 6,
       "hard": 2
     }
+  },
+  "anvil": {
+    "_note": "70 章。本家と同じ：同じ物2つで 2つの残り＋最大の12%、材料1つで最大の25%。強化は合わせる（同じ段階なら+1）。40レベル以上は高すぎてできない",
+    "combineBonus": 0.12,
+    "materialRepair": 0.25,
+    "tooExpensive": 40
+  },
+  "grindstone": {
+    "_note": "70 章。本家と同じ：同じ物2つで 残り＋最大の5%。強化を外すと経験値がもどる",
+    "combineBonus": 0.05,
+    "xpPerRank": 3
   }
 }

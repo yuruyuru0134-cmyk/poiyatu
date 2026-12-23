@@ -14,7 +14,7 @@ import { QUIZ_ITEMS, learnLevel, pickQuiz } from '../gameplay/learn';
 import { B } from '../core/balance';
 import type { Hud } from './hud';
 
-type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade';
+type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade' | 'anvil' | 'grindstone';
 
 export class InvScreen {
   private el = document.getElementById('inventory')!;
@@ -49,7 +49,7 @@ export class InvScreen {
     this.quiz = null;
     this.act = 'normal';
     if (mode === 'trade') { const n = (NPCS as NpcDef[]).find((x) => x.key === key); this.line = n ? n.lines[Math.floor(Math.random() * n.lines.length)] : ''; }
-    if (mode === 'enchant') this.target = this.game.selected;
+    if (mode === 'enchant' || mode === 'anvil' || mode === 'grindstone') this.target = this.game.selected;
     this.el.hidden = false;
     this.game.input.releaseAll();
     this.game.cancelHold();
@@ -64,15 +64,16 @@ export class InvScreen {
   refresh() {
     if (!this.isOpen) return;
     const g = this.game;
-    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title') }[this.mode];
+    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title'), anvil: t('anvil.title'), grindstone: t('grind.title') }[this.mode];
     document.getElementById('inv-title')!.textContent = title;
-    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'trade' ? t('trade.tip') : this.act === 'undo' ? t('inv.tipUndo') : this.act === 'drop' ? t('inv.tipDrop') : t('inv.tipInv');
+    document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'anvil' || this.mode === 'grindstone' ? t('anvil.tip') : this.mode === 'trade' ? t('trade.tip') : this.act === 'undo' ? t('inv.tipUndo') : this.act === 'drop' ? t('inv.tipDrop') : t('inv.tipInv');
     this.left.innerHTML = '';
     if (this.mode === 'inv' && !g.creative) this.renderSkills();
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
     else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
     else if (this.mode === 'chest') this.renderChest();
     else if (this.mode === 'enchant') this.renderEnchant();
+    else if (this.mode === 'anvil' || this.mode === 'grindstone') this.renderAnvil();
     else if (this.mode === 'trade') this.renderTrade();
     else this.renderFurnace();
     this.renderGrid();
@@ -141,9 +142,9 @@ export class InvScreen {
       if (acting && this.act === 'undo') return g.disassembleSlot(i);
       if (acting && this.act === 'drop') return g.throwSlot(i);
       if (this.mode === 'inv' && item(s.key)?.armor) return i < 9 ? g.equipArmor(g.slots, i) : g.equipArmor(g.storage, i - 9);
-      if (this.mode === 'chest') return g.moveStack(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, g.chest(this.key));
+      if (this.mode === 'chest') return g.moveToChest(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, this.key);
       if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);
-      if (this.mode === 'enchant') { this.target = i; return; }
+      if (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone') { this.target = i; this.refresh(); return; }
       if (i < 9) return g.select(i);
       if (s.key === 'repair_kit') return g.useRepairKit();
       g.swapStorage(i - 9);
@@ -151,12 +152,12 @@ export class InvScreen {
     for (let r = 0; r < 3; r++) {
       const row = document.createElement('div');
       row.className = 'irow';
-      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i), this.mode === 'enchant' && i === this.target ? 'sel' : '')); }
+      for (let c = 0; c < 9; c++) { const i = 9 + r * 9 + c; row.appendChild(this.slotButton(all[i], () => onTap(i), (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone') && i === this.target ? 'sel' : '')); }
       this.grid.appendChild(row);
     }
     const hot = document.createElement('div');
     hot.className = 'irow hot';
-    const mark = (i: number) => (this.mode === 'enchant' ? (i === this.target ? 'sel' : '') : i === g.selected ? 'sel' : '');
+    const mark = (i: number) => (this.mode === 'enchant' || this.mode === 'anvil' || this.mode === 'grindstone' ? (i === this.target ? 'sel' : '') : i === g.selected ? 'sel' : '');
     for (let i = 0; i < 9; i++) hot.appendChild(this.slotButton(all[i], () => onTap(i), mark(i)));
     this.grid.appendChild(hot);
   }
@@ -368,13 +369,50 @@ export class InvScreen {
     this.left.append(box);
   }
 
+  /** 金床・砥石（70 章）：持ち物から1つ選んで、できることを並べる */
+  private renderAnvil() {
+    const g = this.game;
+    const all = g.allSlots();
+    const s = all[this.target];
+    const box = document.createElement('div');
+    box.className = 'enchant';
+    const head = document.createElement('p');
+    head.className = 'ihead';
+    head.textContent = `Lv.${levelOf(g.xp).level}`;
+    box.appendChild(head);
+    const msg = (txt: string) => { const p = document.createElement('p'); p.className = 'emsg'; p.textContent = txt; box.appendChild(p); };
+    if (!s || isEmpty(s)) { msg(t('anvil.pick')); this.left.append(box); return; }
+    const top = document.createElement('div');
+    top.className = 'etarget';
+    top.innerHTML = '<img alt=""><span></span>';
+    (top.querySelector('img') as HTMLImageElement).src = this.hud.icon(s.key);
+    const lab = enchantLabel(s);
+    top.querySelector('span')!.textContent = (item(s.key)?.name ?? s.key) + (lab ? `：${lab}` : '') + (s.dur !== undefined ? `（${s.dur}）` : '');
+    box.appendChild(top);
+    const opts = g.anvilOptions(this.target, this.mode === 'anvil');
+    if (!opts.length) msg(t('anvil.none'));
+    for (const o of opts) {
+      const b = document.createElement('button');
+      b.className = 'recipe' + (o.ok ? '' : ' off');
+      b.innerHTML = '<span class="rn"></span><span class="rm"></span>';
+      b.querySelector('.rn')!.textContent = o.label;
+      b.querySelector('.rm')!.textContent = o.cost;
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); if (o.ok) { o.run(); this.refresh(); } else this.hud.toast(o.why ?? t('ench.need'), 1600); });
+      box.appendChild(b);
+    }
+    this.left.append(box);
+  }
+
   private renderChest() {
     const g = this.game;
-    const c = g.chest(this.key);
-    const box = document.createElement('div');
-    box.className = 'chestgrid';
-    c.forEach((s, i) => box.appendChild(this.slotButton(s, () => g.moveStack(c, i, g.allSlots()))));
-    this.left.append(box);
+    // ラージチェスト（70 章）：となり合った2つを いっしょに見せる（27＋27）
+    for (const k of this.key.split('|')) {
+      const c = g.chest(k);
+      const box = document.createElement('div');
+      box.className = 'chestgrid';
+      c.forEach((s, i) => box.appendChild(this.slotButton(s, () => g.moveStack(c, i, g.allSlots()))));
+      this.left.append(box);
+    }
   }
 
   private renderFurnace() {

@@ -5655,5 +5655,215 @@
     ],
     "cakeBites": 6,
     "variantOf": "cake"
+  },
+  {
+    "id": 217,
+    "key": "barrel",
+    "name": "樽",
+    "textures": {
+      "top": "barrel_top",
+      "bottom": "barrel_top",
+      "side": "barrel_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "barrel",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 2.5,
+    "container": true
+  },
+  {
+    "id": 218,
+    "key": "anvil",
+    "name": "金床",
+    "textures": {
+      "all": "anvil"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "anvil",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 1200,
+    "shape": "anvil",
+    "boxes": [
+      [
+        2,
+        0,
+        2,
+        14,
+        4,
+        14
+      ],
+      [
+        4,
+        4,
+        5,
+        12,
+        10,
+        11
+      ],
+      [
+        0,
+        10,
+        3,
+        16,
+        16,
+        13
+      ]
+    ]
+  },
+  {
+    "id": 219,
+    "key": "grindstone",
+    "name": "砥石",
+    "textures": {
+      "all": "grindstone"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "grindstone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "grindstone",
+    "boxes": [
+      [
+        4,
+        0,
+        4,
+        12,
+        2,
+        12
+      ],
+      [
+        2,
+        4,
+        3,
+        14,
+        14,
+        13
+      ]
+    ]
+  },
+  {
+    "id": 220,
+    "key": "lantern",
+    "name": "ランタン",
+    "textures": {
+      "all": "lantern"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "lantern",
+        "count": 1
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 3.5,
+    "shape": "lantern",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        7,
+        11
+      ],
+      [
+        6,
+        7,
+        6,
+        10,
+        9,
+        10
+      ]
+    ]
+  },
+  {
+    "id": 221,
+    "key": "glowstone",
+    "name": "光る石",
+    "textures": {
+      "all": "glowstone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "glowstone_dust",
+        "count": 2
+      },
+      {
+        "item": "glowstone_dust",
+        "count": 1,
+        "chance": 0.5
+      },
+      {
+        "item": "glowstone_dust",
+        "count": 1,
+        "chance": 0.5
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 0.3
+  },
+  {
+    "id": 222,
+    "key": "iron_block",
+    "name": "鉄ブロック",
+    "textures": {
+      "all": "iron_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "iron_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
   }
 ]

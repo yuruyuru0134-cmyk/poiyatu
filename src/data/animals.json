@@ -7694,6 +7694,12 @@
         "min": 1,
         "max": 1,
         "chance": 0.05
+      },
+      {
+        "item": "glowstone_dust",
+        "min": 0,
+        "max": 2,
+        "chance": 0.125
       }
     ],
     "parts": [

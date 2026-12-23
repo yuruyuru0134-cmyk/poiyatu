@@ -407,3 +407,11 @@ ICONS.warp_dama = ballIcon('#2f9a84', '#9af0dc', '#155a4c');
 ICONS.purupuru_dama = ballIcon('#6fd06a', '#c8f7b8', '#3f9a40');
 ICONS.yatsume = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 13) px(x, y, d < 3 ? '#1a0a0a' : d < 7 ? '#e0303a' : '#9a1a24'); } };
 ICONS.yozora_maku = (px) => { for (let y = 3; y <= 12; y++) for (let x = 2; x <= 13; x++) if (Math.abs(x - 7.5) + Math.abs(y - 7.5) * 1.4 < 7.5) px(x, y, (x + y) % 4 === 0 ? '#8a9ad8' : '#5a6ab0'); };
+
+// 70 章：金とダイヤの防具、つぶ、光る粉
+armorSet('gold', P4, '#f2c83a', '#b8861e', (_i, px) => { px(6, 4, '#fff4b0'); });
+armorSet('diamond', P4, '#5fe0e0', '#2a9aa8', (_i, px) => { px(6, 4, '#d8ffff'); px(9, 6, '#d8ffff'); });
+const nugget = (c: string, d: string): Draw => (px) => { for (const [x, y] of [[6, 7], [7, 7], [8, 7], [6, 8], [7, 8], [8, 8], [9, 8], [7, 9], [8, 9], [7, 6]]) px(x, y, (x + y) % 3 ? c : d); };
+ICONS.iron_nugget = nugget('#dcdee4', '#9a9ca4');
+ICONS.gold_nugget = nugget('#f2c83a', '#b8861e');
+ICONS.glowstone_dust = (px) => { for (const [x, y] of [[5, 9], [6, 8], [7, 9], [8, 8], [9, 9], [10, 10], [6, 10], [8, 10], [7, 7], [9, 7], [5, 11], [11, 11]]) px(x, y, (x * y) % 2 ? '#fff4b0' : '#f0c860'); };
