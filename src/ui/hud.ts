@@ -1,3 +1,4 @@
+import { nextDifficulty } from '../gameplay/difficulty';
 // 画面の表示（HUD・ポーズ・拾った物の一覧）。文言は ja.json から（03 UI設計書）
 import { SignEditor } from './signEditor';
 import { block, blockId, item } from '../core/registry';
@@ -93,10 +94,10 @@ export class Hud {
       ctlLabel();
     });
     ctlLabel();
-    // ルール（56 章）：やさしい（低学年向け）／ふつう（本家と同じ）
+    // 難しさ（67 章）：ピース→やさしい→ふつう→むずかしい
     const rl = this.pauseEl.querySelector('[data-act="rules"]') as HTMLButtonElement;
-    const rlLabel = () => { rl.textContent = t(this.game.settings.rules === 'normal' ? 'rules.normal' : 'rules.easy'); };
-    rl.addEventListener('click', (e) => { e.stopPropagation(); this.game.setRules(this.game.settings.rules === 'normal' ? 'easy' : 'normal'); rlLabel(); });
+    const rlLabel = () => { rl.textContent = t('rules.' + this.game.settings.rules); };
+    rl.addEventListener('click', (e) => { e.stopPropagation(); this.game.setRules(nextDifficulty(this.game.settings.rules)); rlLabel(); });
     rlLabel();
     // 全画面の切りかえ（26 章）
     const fs = this.pauseEl.querySelector('[data-act="fullscreen"]') as HTMLButtonElement;

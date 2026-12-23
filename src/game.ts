@@ -35,12 +35,14 @@ import { addItem, countOf, empty, isEmpty, newStack, removeItem, type ItemExtra 
 import { burnTime, craft, furnaceTick, levelOk, newFurnace, smeltOf, unlockedAt, type Furnace, type Recipe } from './gameplay/crafting';
 import { allItems } from './core/registry';
 import { computeExplosion } from './gameplay/explosion';
+import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
+import { XpOrbs } from './entity/xpOrbs';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
 import { LavaSim, isLava, LAVA } from './gameplay/lava';
 import { SignTexts } from './render/signs';
 import { rollCatch, waitTicks } from './gameplay/fishing';
-import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear, easyDamage } from './gameplay/weapon';
+import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
@@ -104,6 +106,7 @@ export class Game {
   furnaces = new Map<string, Furnace>();
   /** 経験値の合計（20 の 2章） */
   xp = 0;
+  xpOrbs!: XpOrbs;
   /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
   crops = new Map<string, number>();
   /** 天気（23 の 4章） */
@@ -249,8 +252,8 @@ export class Game {
     this.renderer.scene.add(this.avatar.root);
     this.viewModel = new ViewModel(this.renderer, character);
     this.hud = new Hud(this);
-    this.player.noKnockback = this.settings.rules !== 'normal'; // やさしいルール（56 章）
-    this.mobs.easy = this.settings.rules !== 'normal';
+    this.xpOrbs = new XpOrbs(this.renderer.scene);
+    this.applyRules(); // 難しさ（67 章）
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
       breakButton: (down) => {
@@ -1233,7 +1236,7 @@ export class Game {
       if (!this.creative && canHarvest(d, def)) {
         for (const drop of d.drops) { const k = rollDrop(drop, Math.random); if (k) this.entities.dropItem(k, drop.count, bx + 0.5, by + 0.5, bz + 0.5); }
         const bxp = (B.xp.block as Record<string, number>)[d.key] ?? 0;
-        this.gainXp(bxp);
+        if (bxp) this.xpOrbs.spawn(bx + 0.5, by + 0.5, bz + 0.5, bxp); // 経験値のつぶ（67 章）
         this.gainSkill('dig', B.skills.xp.dig + bxp);
         if (d.crop === 7) this.gainSkill('life', B.skills.xp.harvest); // 育ちきった作物の収穫（36 の 1章）
       }
@@ -1695,14 +1698,23 @@ export class Game {
   }
 
   /** やさしいルール（56 章）。設定で切りかえる。はじめは やさしい */
-  get easy(): boolean { return this.settings.rules !== 'normal'; }
-  /** 敵から受けるダメージ：やさしいルールでは本家の「イージー」と同じ（半分＋1） */
-  private enemyDmg(n: number): number { return this.easy ? easyDamage(n) : n; }
-  setRules(r: 'easy' | 'normal') {
+  get easy(): boolean { return kidRules(this.settings.rules); }
+  get peaceful(): boolean { return this.settings.rules === 'peaceful'; }
+  /** 敵から受けるダメージ：難しさで変わる（本家と同じ。67 章） */
+  private enemyDmg(n: number): number { return mobDamage(this.settings.rules, n); }
+  setRules(r: Difficulty) {
     this.settings.rules = r;
     saveSettings(this.settings);
-    this.player.noKnockback = r !== 'normal';
-    this.mobs.easy = r !== 'normal';
+    this.applyRules();
+  }
+  /** 難しさを今の世界に当てはめる。ピースにしたら、いる敵は消える（本家と同じ） */
+  private applyRules() {
+    const r = this.settings.rules;
+    this.player.noKnockback = kidRules(r);
+    this.mobs.easy = kidRules(r);
+    this.health.starveFloor = starveFloor(r);
+    this.health.peaceful = r === 'peaceful';
+    if (r === 'peaceful') for (const m of [...this.mobs.list]) if (isMonster(m) && !ANIMAL_DEFS[m.kind]?.npc) this.mobs.remove(m);
   }
 
   /** 釣り竿（66 章）：水へ うきを投げる。うきが しずんだ時にタップすると釣れる。それ以外でタップすると引きあげるだけ */
@@ -1881,7 +1893,7 @@ export class Game {
     if (!this.mobs.list.includes(m)) return;
     const def = ANIMAL_DEFS[m.kind];
     const kxp = def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0;
-    this.gainXp(kxp);
+    if (!this.creative && kxp) this.xpOrbs.spawn(m.x, m.y + 0.5, m.z, kxp); // 経験値のつぶ（67 章）
     this.gainSkill('attack', kxp);
     const table = def ? def.drops : (B.loot as unknown as Record<string, LootEntry[]>)[m.kind] ?? [];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
@@ -1983,7 +1995,7 @@ export class Game {
     // 敵（16 の 3〜4章）
     const night = isNight(this.time);
     // 敵はたいまつなどの光の近くには出ない（昼の地上にも出る。22 の 3章・v0.8.1 で変更）
-    this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0));
+    if (!this.peaceful) this.mobs.trySpawn(this.world, p.x, p.z, Math.random, night, (x, y, z) => roughLight(this.world, x, y, z, 0)); // ピースは敵が出ない（67 章）
     this.mobs.trySpawnAnimal(this.world, p.x, p.z, Math.random, night);
     // 遺跡の生き物（31 の 6章）と、遺跡に着いたときのお知らせ
     if (this.tickCount % B.sites.spawnEveryTicks === 0) {
@@ -1993,7 +2005,7 @@ export class Game {
       this.lastSite = key;
       if (site) {
         const P = B.sites[site.kind];
-        this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax, this.tickCount % B.sites.hostileEveryTicks === 0); // 敵は10秒に1組ずつ（着いた瞬間に囲まれないように）
+        this.mobs.spawnSite(site.kind, site, () => siteSpawnSpot(site, Math.random, (x, y, z) => this.world.get(x, y, z), p.x, p.z), Math.random, P.hostileMax, P.animalMax, !this.peaceful && this.tickCount % B.sites.hostileEveryTicks === 0); // 敵は10秒に1組ずつ（着いた瞬間に囲まれないように）
       }
     }
     // ペット（35 の 2章）：保存から戻す・ネコのそばでは体力の回復が速い・くつの効果
@@ -2007,7 +2019,8 @@ export class Game {
     // 遺跡コンパス（31 の 4章）：持っている間、向きと距離を出す
     if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : null);
     if (this.tickCount % 60 === 0) {
-      if (this.mobs.trySpawnKaiju(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('kaiju.start'), 4500); this.sfx.explosion(1, 30); }
+      if (this.peaceful) { /* ピースは大きな敵も来ない */ }
+      else if (this.mobs.trySpawnKaiju(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('kaiju.start'), 4500); this.sfx.explosion(1, 30); }
       else if (this.mobs.trySpawnDragon(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('dragon.come'), 3500); this.sfx.explosion(0.6, 40); }
       else if (this.mobs.trySpawnLeviathan(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('levi.come'), 3500); this.sfx.explosion(0.6, 30); }
       // 水と空の生き物
@@ -2112,6 +2125,7 @@ export class Game {
       if (left) this.entities.dropItem('trident', 1, p.x, p.y + 1, p.z, 0.2, { extra: a.extra });
       this.sfx.place();
     });
+    this.xpOrbs.tick(p.x, p.y, p.z, (x, y, z) => isSolid(this.world.get(x, y, z)), (v) => { this.gainXp(v); this.sfx.xp(); });
     this.arrows.home = { x: p.x, y: p.eyeY() - 0.4, z: p.z };
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
     // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）
@@ -2331,6 +2345,7 @@ export class Game {
     this.updateAnimation(dt);
     this.updateCamera(dt);
     this.entities.frame(now / 1000);
+    this.xpOrbs.frame(now / 1000);
     this.mobs.frame(Math.min(1, this.acc * TPS), now / 1000);
     const tt = this.time + Math.min(1, this.acc * TPS);
     // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）

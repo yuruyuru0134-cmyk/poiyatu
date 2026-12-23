@@ -33,6 +33,11 @@ export class Health {
   /** 満腹度を使うか（クリエイティブは使わない） */
   hunger = true;
   private starve = 0;
+  /** おなかがすきすぎた時に体力が減る下限（難しさで変わる。67 章） */
+  starveFloor = B.food.starveFloor;
+  /** ピース（67 章）：満腹度が減らず、自分で増え、体力も早く治る */
+  peaceful = false;
+  private peaceT = 0;
   /** 効き目（43 の 2章）：再生（ゆっくり治る）と衝撃吸収（黄色の体力。先に減る） */
   regenLevel = 0;
   regenLeft = 0;
@@ -56,7 +61,7 @@ export class Health {
 
   /** 行動で疲れがたまる。4 たまるごとに隠し満腹度（0 なら満腹度）が 1 減る */
   exhaust(n: number) {
-    if (!this.hunger) return;
+    if (!this.hunger || this.peaceful) return;
     this.exhaustion += n;
     while (this.exhaustion >= 4) {
       this.exhaustion -= 4;
@@ -100,6 +105,12 @@ export class Health {
     if (this.hp < this.maxHp && (fast || this.food >= B.food.regenMin)) {
       if (++this.regen >= need) { this.regen = 0; this.hp++; this.exhaust(B.food.regenCost); }
     } else this.regen = 0;
+    // ピース（67 章）：0.5秒ごとに満腹度+1、1秒ごとに体力+1（本家と同じ）
+    if (this.peaceful) {
+      this.peaceT++;
+      if (this.peaceT % B.difficulty.peacefulFoodEvery === 0 && this.food < H.max) this.food++;
+      if (this.peaceT % B.difficulty.peacefulHealEvery === 0) this.heal(1);
+    }
     // 効き目（43 の 2章）
     if (this.regenLeft > 0) {
       this.regenLeft--;
@@ -108,7 +119,7 @@ export class Health {
       if (this.regenLeft === 0) this.regenLevel = 0;
     }
     if (this.absorbLeft > 0 && --this.absorbLeft === 0) this.absorb = 0;
-    if (this.hunger && this.food <= 0 && this.hp > B.food.starveFloor && ++this.starve >= H.regenTicks) { this.starve = 0; this.invuln = 0; this.damage(1, 'おなかがすきすぎた'); }
+    if (this.hunger && this.food <= 0 && this.hp > this.starveFloor && ++this.starve >= H.regenTicks) { this.starve = 0; this.invuln = 0; this.damage(1, 'おなかがすきすぎた'); }
     if (!headInWater) { this.air = Math.min(H.airTicks, this.air + H.airRefillPerTick); this.drown = 0; return 0; }
     if (this.air > 0) { this.air--; return 0; }
     if (++this.drown >= H.drownInterval) {

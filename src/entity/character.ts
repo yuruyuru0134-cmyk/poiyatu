@@ -1,3 +1,4 @@
+import { DIFFICULTIES, type Difficulty } from '../gameplay/difficulty';
 // キャラの見た目の設定と保存（14 キャラクター・視点仕様書 2〜3章）
 import { B } from '../core/balance';
 
@@ -101,12 +102,12 @@ export function setLastCharacter(id: string) {
 }
 
 // ---- 設定（視点・操作方式） ----
-/** rules：やさしい（低学年向け。56 章）／ふつう（本家と同じ） */
-export interface Settings { view: 'first' | 'third'; control: 'tap' | 'crosshair'; rules: 'easy' | 'normal' }
+/** rules：難しさ（67 章）。ピース／やさしい（低学年向け。56 章）／ふつう（本家と同じ）／むずかしい */
+export interface Settings { view: 'first' | 'third'; control: 'tap' | 'crosshair'; rules: Difficulty }
 export function loadSettings(): Settings {
   try {
     const v = JSON.parse(localStorage.getItem('poi.settings') ?? '{}');
-    return { view: v.view === 'third' ? 'third' : 'first', control: v.control === 'crosshair' ? 'crosshair' : 'tap', rules: v.rules === 'normal' ? 'normal' : 'easy' };
+    return { view: v.view === 'third' ? 'third' : 'first', control: v.control === 'crosshair' ? 'crosshair' : 'tap', rules: (DIFFICULTIES as string[]).includes(v.rules) ? v.rules : 'easy' };
   } catch {
     return { view: 'first', control: 'tap', rules: 'easy' };
   }

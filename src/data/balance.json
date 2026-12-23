@@ -1551,5 +1551,27 @@
         ]
       }
     ]
+  },
+  "difficulty": {
+    "_note": "67 章。本家と同じ：むずかしいは敵のダメージ1.5倍。おなかがすきすぎて減る下限（やさしい10・ふつう1・むずかしい0）。ピースは 0.5秒ごとに満腹度+1、1秒ごとに体力+1",
+    "hardMul": 1.5,
+    "starveFloor": {
+      "peaceful": 10,
+      "easy": 10,
+      "normal": 1,
+      "hard": 0
+    },
+    "peacefulFoodEvery": 10,
+    "peacefulHealEvery": 20
+  },
+  "xpOrb": {
+    "_note": "67 章。本家と同じ：7.25マス以内で吸いよせ、2ティックに1つ吸う、5分（6000ティック）で消える",
+    "attractRange": 7.25,
+    "pullMax": 1.6,
+    "pickupRange": 0.9,
+    "pickupDelay": 10,
+    "pickupEvery": 2,
+    "despawnTicks": 6000,
+    "gravity": 6
   }
 }

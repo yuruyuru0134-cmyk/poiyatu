@@ -49,6 +49,8 @@ export class Sfx {
   hurt() { this.burst(0.12, 700, 0.35); this.burst(0.1, 400, 0.3, 0.08); }
   /** 敵を叩いた */
   hit() { this.burst(0.08, 1600, 0.3); }
+  /** 経験値のつぶを拾った（67 章） */
+  xp() { this.burst(0.05, 3400, 0.12); }
   /** 敵が倒れた */
   mobDeath() { this.burst(0.35, 1200, 0.3); this.burst(0.3, 300, 0.25, 0.05); }
 
