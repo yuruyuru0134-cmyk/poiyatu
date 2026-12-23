@@ -523,7 +523,12 @@
       "barDist": 48
     },
     "maxSpawnLight": 7,
-    "caveShare": 0.3
+    "caveShare": 0.3,
+    "masakari": {
+      "_note": "55 章。夜の森にまれに出る。本家のヴィンディケーター（体力24、ふつうの難しさで斧13）と同じ強さ",
+      "share": 0.12,
+      "biome": "forest"
+    }
   },
   "save": {
     "_note": "04 の 5章",
@@ -1374,6 +1379,7 @@
     "_note": "54 章。本家と同じ（R-141）",
     "raiseTicks": 5,
     "minWearDamage": 3,
-    "knockback": 4
+    "knockback": 4,
+    "axeDisableTicks": 100
   }
 }

@@ -150,6 +150,8 @@ export class Game {
   attackCd = 0;
   /** 盾を構えている時間（ティック）。5 たつと防げる（54 章） */
   guardTicks = 0;
+  /** 盾が使えない残りティック（斧で はじかれた。55 章） */
+  shieldOff = 0;
   health = new Health();
   mobs: Mobs;
   arrows: Arrows;
@@ -1724,7 +1726,11 @@ export class Game {
     this.tickFireballs();
     this.mobs.tick(this.world, p.x, p.y, p.z, Math.random, {
       hitPlayer: (m, dmg) => {
-        if (this.tryBlock(m.x, m.z, dmg, m)) return; // 盾で防いだ（54 章）
+        if (this.tryBlock(m.x, m.z, dmg, m)) {
+          // 斧の一撃は防いでも、盾が 5秒使えなくなる（55 章。本家と同じ）
+          if (ANIMAL_DEFS[m.kind]?.axe) { this.shieldOff = B.shield.axeDisableTicks; this.guardTicks = 0; this.hud.toast(t('shield.disabled'), 2000); }
+          return; // 盾で防いだ（54 章）
+        }
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
         if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
         this.hurtPlayer(dmg, `${MOB_NAMES[m.kind]}に襲われた`);
@@ -1767,7 +1773,9 @@ export class Game {
     if (this.bowCooldown > 0) this.bowCooldown--;
     if (this.attackCd > 0) this.attackCd--;
     // 盾（54 章）：盾ボタンを押している間だけ構える
-    const guarding = this.input.guard && !!this.shieldSlot() && !this.riding;
+    if (this.shieldOff > 0) this.shieldOff--;
+    const guarding = this.input.guard && !!this.shieldSlot() && !this.riding && this.shieldOff === 0;
+    this.hud.setGuardOff(this.shieldOff > 0);
     this.guardTicks = guarding ? this.guardTicks + 1 : 0;
     this.player.guarding = guarding;
     if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.slots.some((s) => s.key === "shield" && s.count > 0));

@@ -337,6 +337,12 @@ export class Hud {
     if (el && el.hidden === on) el.hidden = !on;
   }
 
+  /** 盾が使えない間は、盾ボタンをうすく（55 章） */
+  setGuardOff(off: boolean) {
+    const el = document.querySelector('.pad.guard') as HTMLElement | null;
+    if (el && el.classList.contains('off') !== off) el.classList.toggle('off', off);
+  }
+
   private burnEl: HTMLDivElement | null = null;
   /** 燃えている間、画面のふちを赤く（51 の 4章） */
   setBurning(on: boolean) {

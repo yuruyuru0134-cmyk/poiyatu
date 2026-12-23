@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.35（矢・盾・クロスボウ・トライデント）",
+  "app.subtitle": "試作版 v0.36（マサカリ兵）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -206,5 +206,6 @@
   "ammo.none": "矢がない（火打ち石・棒・羽根で作れる）",
   "trident.worn": "トライデントが傷みすぎて投げられない",
   "shield.block": "🛡 ガード！",
-  "shield.broken": "盾が壊れた。修理台で直せる"
+  "shield.broken": "盾が壊れた。修理台で直せる",
+  "shield.disabled": "斧で盾がはじかれた！5秒使えない"
 }

@@ -50,3 +50,14 @@ describe('矢・盾・クロスボウ・トライデント（54 章）', () => {
     expect(has('crossbow')).toBeDefined();
   });
 });
+
+import { ANIMAL_DEFS } from '../src/entity/mobs';
+describe('マサカリ兵（55 の 1章）', () => {
+  it('T-55-1：体力 24・斧 13・斧を持つ・盾は 100ティック使えなくなる', () => {
+    const d = ANIMAL_DEFS.masakari;
+    expect(d.hp).toBe(24);
+    expect(d.neutral?.attack).toBe(13);
+    expect(d.axe).toBe(true);
+    expect(B.shield.axeDisableTicks).toBe(100);
+  });
+});

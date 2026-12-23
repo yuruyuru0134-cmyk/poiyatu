@@ -101,6 +101,7 @@ h2 { margin: 0 0 8px; font-weight: 400; font-size: 20px; }
   border-radius: 30%; font-size: 13px; background: rgba(80, 120, 200, 0.35);
 }
 .pad.guard[hidden] { display: none; }
+.pad.guard.off { opacity: 0.3; filter: grayscale(1); }
 
 /* ホットバー（中央下） */
 #bottom {

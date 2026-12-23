@@ -33,6 +33,8 @@ export interface AnimalDef {
   key: string; name: string; replaces: string; hp: number; speed: number; width: number; height: number;
   biomes: string[]; weight: number; group: [number, number]; move: 'walk' | 'hop' | 'swim' | 'fly'; parts: AnimalPart[];
   glow?: boolean; sting?: number; night?: boolean;
+  /** 斧を持っている：盾を 5秒使えなくする（55 章） */
+  axe?: boolean;
   drops: { item: string; min: number; max: number; chance: number }[]; xp: number;
   neutral?: { attack: number; reach: number; pack?: boolean; spit?: boolean; ram?: boolean; sting?: boolean };
   /** 遺跡の敵：見つけたら追ってくる（31 章）。sight＝見える距離 */
@@ -435,6 +437,7 @@ export class Mobs {
     let kind: MobKind;
     if (night && !this.list.some((m) => m.kind === 'giant') && rand() < M.giantChance) kind = 'giant';
     else if (night && rand() < M.shadowShare) kind = 'shadow';
+    else if (night && rand() < M.masakari.share) kind = 'masakari'; // 夜の森のマサカリ兵（55 章）
     else kind = rand() < M.zombieShare ? 'zombie' : 'bomb_mushroom';
     const minD = kind === 'giant' ? M.giant.minDist : M.minDist;
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -444,7 +447,8 @@ export class Mobs {
       let y = world.surfaceY(x, z);
       if (y <= 0) continue; // まだ読み込んでいない所
       // 半分は地下（洞窟）の暗い空き地を探す（22 の 3章）。巨人とカゲノコは地上だけ
-      if (kind !== 'giant' && kind !== 'shadow' && rand() < M.caveShare) {
+      if (kind === 'masakari' && world.gen.biomeAt(x, z, y) !== M.masakari.biome) continue;
+      if (kind !== 'giant' && kind !== 'shadow' && kind !== 'masakari' && rand() < M.caveShare) {
         let yy = 5 + Math.floor(rand() * Math.max(1, y - 8)), found = -1;
         for (let k = 0; k < 24 && yy > 1; k++, yy--) if (isSolid(world.get(x, yy, z)) && world.get(x, yy + 1, z) === 0 && world.get(x, yy + 2, z) === 0) { found = yy; break; }
         if (found < 0) continue;
