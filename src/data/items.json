@@ -1725,5 +1725,15 @@
       "speed": 1,
       "durability": 2000
     }
+  },
+  {
+    "key": "clay_ball",
+    "name": "粘土玉",
+    "maxStack": 64
+  },
+  {
+    "key": "brick",
+    "name": "レンガ（1個）",
+    "maxStack": 64
   }
 ]

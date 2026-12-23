@@ -13,6 +13,7 @@ const ID = {
   stone: blockId('stone'),
   magma: blockId('magma_block'),
   lava: blockId('lava'),
+  clay: blockId('clay'),
   tallGrass: blockId('tall_grass'),
   copper: blockId('copper_ore'),
   gold: blockId('gold_ore'),
@@ -165,7 +166,8 @@ export class TerrainGenerator {
           else if (y <= h - 4) id = ID.stone;
           else if (y < h) id = biome === 'beach' || biome === 'ocean' ? ID.sand : ID.dirt;
           else if (y === h) {
-            if (biome === 'ocean') id = (wx * 7 + wz * 13) % 5 === 0 ? ID.gravel : ID.sand;
+            // 海の底：ところどころ砂利、まとまった所に粘土（57 章。本家も水の底に粘土の かたまり）
+            if (biome === 'ocean') id = q(this.cave2(wx / 9 + 700, 3, wz / 9)) > 0.62 ? ID.clay : (wx * 7 + wz * 13) % 5 === 0 ? ID.gravel : ID.sand;
             else if (biome === 'beach') id = ID.sand;
             else if (biome === 'mountain' && h > SEA + 34) id = ID.stone;
             else id = ID.grass;

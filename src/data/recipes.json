@@ -2263,5 +2263,98 @@
       "count": 1
     },
     "level": 10
+  },
+  {
+    "type": "smelt",
+    "input": "clay_ball",
+    "result": {
+      "item": "brick",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "stone",
+    "result": {
+      "item": "smooth_stone",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "BB",
+      "BB"
+    ],
+    "keys": {
+      "B": "brick"
+    },
+    "result": {
+      "item": "bricks",
+      "count": 1
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SS",
+      "SS"
+    ],
+    "keys": {
+      "S": "stone"
+    },
+    "result": {
+      "item": "stone_bricks",
+      "count": 4
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SS",
+      "SS"
+    ],
+    "keys": {
+      "S": "sand"
+    },
+    "result": {
+      "item": "sandstone",
+      "count": 1
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CC",
+      "CC"
+    ],
+    "keys": {
+      "C": "clay_ball"
+    },
+    "result": {
+      "item": "clay",
+      "count": 1
+    },
+    "level": 2
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "WW",
+      "WW"
+    ],
+    "keys": {
+      "W": "wata"
+    },
+    "result": {
+      "item": "wata_block",
+      "count": 1
+    },
+    "level": 2
   }
 ]

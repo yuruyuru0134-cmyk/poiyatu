@@ -1897,5 +1897,139 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 1200
+  },
+  {
+    "id": 89,
+    "key": "clay",
+    "name": "粘土",
+    "textures": {
+      "all": "clay"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.6,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "clay_ball",
+        "count": 4
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.6
+  },
+  {
+    "id": 90,
+    "key": "bricks",
+    "name": "レンガ",
+    "textures": {
+      "all": "bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 91,
+    "key": "stone_bricks",
+    "name": "石レンガ",
+    "textures": {
+      "all": "stone_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stone_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 92,
+    "key": "smooth_stone",
+    "name": "なめらかな石",
+    "textures": {
+      "all": "smooth_stone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "smooth_stone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 93,
+    "key": "sandstone",
+    "name": "砂岩",
+    "textures": {
+      "top": "sandstone_top",
+      "bottom": "sandstone_top",
+      "side": "sandstone_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "sandstone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
+  },
+  {
+    "id": 94,
+    "key": "wata_block",
+    "name": "わたブロック",
+    "textures": {
+      "all": "wata_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.8,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "wata_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.8
   }
 ]
