@@ -1,6 +1,6 @@
 {
   "app.title": "POIYATU（仮）",
-  "app.subtitle": "試作版 v0.36（マサカリ兵）",
+  "app.subtitle": "試作版 v0.37（トライデントの力）",
   "title.play": "新しい世界をつくる",
   "title.seed": "シード値（空欄ならランダム）",
   "loading.generating": "ワールドを生成しています…",
@@ -207,5 +207,7 @@
   "trident.worn": "トライデントが傷みすぎて投げられない",
   "shield.block": "🛡 ガード！",
   "shield.broken": "盾が壊れた。修理台で直せる",
-  "shield.disabled": "斧で盾がはじかれた！5秒使えない"
+  "shield.disabled": "斧で盾がはじかれた！5秒使えない",
+  "trident.riptideDry": "激流は 水の中か 雨の中でしか使えない",
+  "trident.lightning": "⚡ 雷が落ちた！"
 }

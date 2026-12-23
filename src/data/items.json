@@ -1394,6 +1394,7 @@
       "tier": "iron",
       "speed": 1,
       "durability": 250
-    }
+    },
+    "enchKind": "trident"
   }
 ]

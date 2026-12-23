@@ -58,6 +58,10 @@ export function statusSpeed(m: { freeze?: number; slow?: number }): number {
 export function isMonster(m: { kind: MobKind }): boolean {
   return !isAnimal(m.kind) || !!ANIMAL_DEFS[m.kind]?.hostile;
 }
+/** 水の生き物か（串刺しが効く。55 の 2章）：泳ぐ生き物とリバイアサン */
+export function isAquatic(m: { kind: MobKind }): boolean {
+  return m.kind === 'leviathan' || ANIMAL_DEFS[m.kind]?.move === 'swim';
+}
 export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in ANIMAL_DEFS;
 const A = B.animals;
 const PE = B.pets;

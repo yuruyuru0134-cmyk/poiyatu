@@ -1381,5 +1381,22 @@
     "minWearDamage": 3,
     "knockback": 4,
     "axeDisableTicks": 100
+  },
+  "trident": {
+    "_note": "55 の 2章。本家と同じ（R-145）",
+    "loyaltySpeed": [
+      0,
+      10.14,
+      15.96,
+      26.55
+    ],
+    "riptideDashTicks": 10,
+    "riptideBase": 3,
+    "riptidePerLevelWet": 6,
+    "riptidePerLevelUnder": 4,
+    "lightningDamage": 5,
+    "lightningFireTicks": 160,
+    "impalingPerLevel": 2.5,
+    "returnPickupDist": 1.5
   }
 }

@@ -44,10 +44,10 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { rollLoot, type LootEntry } from './gameplay/loot';
-import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, type Mob } from './entity/mobs';
+import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, isAquatic, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
 import { levelOf, maxHpFor, spendLevels, xpForLevel } from './gameplay/level';
-import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, type EnchantKey } from './gameplay/enchant';
+import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, loyaltyRank, riptideRank, channelingRank, impalingRank, riptideDistance, type EnchantKey } from './gameplay/enchant';
 import { decodeSlots, encodeFile, encodeSlots, type PlayerSave, type WorldInfo } from './save/saveData';
 import { loadWorld, saveWorld } from './save/store';
 import { Sfx } from './audio/sfx';
@@ -1387,6 +1387,7 @@ export class Game {
     this.attackCd = weapon?.cooldownTicks ?? 0;
     // クレリアの剣：魔物（襲ってくる敵）には威力が上がる（52 の 3章）
     if (weapon?.holyBonus && isMonster(m)) dmg += weapon.holyBonus;
+    if (key === 'trident' && isAquatic(m)) dmg += impalingRank(this.slots[this.selected]) * B.trident.impalingPerLevel; // 串刺し（55 の 2章）
     // 会心（短剣・刀・レイピア）
     if (weapon?.crit && Math.random() < weapon.crit.chance) {
       dmg *= weapon.crit.mul;
@@ -1490,13 +1491,42 @@ export class Game {
     if (this.bowCooldown > 0) return true;
     const sl = this.slots[this.selected];
     if (sl.broken || (sl.dur !== undefined && sl.dur <= 1)) { this.hud.toast(t('trident.worn'), 1600); return true; } // 本家：残り1では投げられない
+    // 激流（55 の 2章）：投げずに自分が飛び出す。水の中か雨の中だけ（本家と同じ）
+    const rip = riptideRank(sl);
+    if (rip > 0) {
+      const sky = this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) <= p.y;
+      const under = p.inWater && isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z)));
+      if (!p.inWater && !(this.weather.raining && sky)) { this.hud.toast(t('trident.riptideDry'), 1600); return true; }
+      const T = B.trident, dist = riptideDistance(rip, under), sp = dist / (T.riptideDashTicks / 20);
+      p.dash = { vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, t: T.riptideDashTicks / 20 };
+      this.bowCooldown = w.throwCooldownTicks ?? 10;
+      this.wearTool(1);
+      this.swing = 0.01;
+      this.sfx.hit();
+      this.effects.blockBreak(blockId('water'), p.x - 0.5, p.y, p.z - 0.5);
+      return true;
+    }
     this.bowCooldown = w.throwCooldownTicks ?? 10;
     const extra = { dur: sl.dur !== undefined ? sl.dur - 1 : undefined, ench: sl.ench };
     if (!this.creative) { this.slots[this.selected] = { key: '', count: 0 }; this.hud.renderHotbar(); }
-    this.arrows.throwTrident(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.throwSpeed ?? 25, w.thrown ?? 8, extra);
+    this.arrows.throwTrident(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.throwSpeed ?? 25, w.thrown ?? 8, extra, { loyal: loyaltyRank(sl), channel: channelingRank(sl) > 0, impale: impalingRank(sl) });
     this.swing = 0.01;
     this.sfx.hit();
     return true;
+  }
+
+  /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
+  private lightning(m: Mob) {
+    const T = B.trident;
+    m.invuln = 0; // 雷はすぐあとに落ちる（本家も別のダメージとして入る）
+    const dead = this.mobs.hurt(m, T.lightningDamage, m.x, m.z, 0);
+    if (!dead) this.mobs.addStatus(m, 'burn', T.lightningFireTicks);
+    this.effects.explosion(m.x, m.y + 1, m.z, 0.6, Math.hypot(m.x - this.player.x, m.z - this.player.z));
+    const fl = document.getElementById('flash');
+    if (fl) { fl.style.transition = 'none'; fl.style.opacity = '0.8'; requestAnimationFrame(() => { fl.style.transition = 'opacity .4s'; fl.style.opacity = '0'; }); }
+    this.sfx.explosion(0.8, Math.hypot(m.x - this.player.x, m.z - this.player.z));
+    this.hud.toast(t('trident.lightning'), 900);
+    if (dead) this.killMob(m);
   }
 
   /** 盾（54 章）：ホットバーにある最初の盾の枠。壊れていれば null */
@@ -1781,11 +1811,18 @@ export class Game {
     if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.slots.some((s) => s.key === "shield" && s.count > 0));
     this.arrows.tick(this.world, this.mobs, (m, a) => {
       // 投げたトライデントは、当たった敵の足もとに落ちる（拾えばもどる。54 章）
-      if (a.kind === 'trident') this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });
+      if (a.kind === 'trident' && !a.loyal) this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });
       if (m.invuln > 0) return;
+      let strike = false;
+      // 串刺し：水の生き物に +2.5×段階、召雷：雨の中、空の下の敵に雷（55 の 2章）
+      if (a.kind === 'trident') {
+        if (a.impale && isAquatic(m)) a.damage += a.impale * B.trident.impalingPerLevel;
+        if (a.channel && this.weather.raining && this.world.surfaceY(Math.floor(m.x), Math.floor(m.z)) <= m.y + 0.5) strike = true;
+      }
       this.sfx.hit();
       const l = Math.hypot(a.vx, a.vz) || 1;
       if (this.mobs.hurt(m, a.damage, m.x - a.vx / l, m.z - a.vz / l, B.mobs.knockback * (a.kind === 'bone' ? B.bone.knockback : 0.6))) this.killMob(m);
+      if (strike && m.hp > 0) this.lightning(m);
       // 当たった骨は、その場に落ちる（拾えば何度でも投げられる）
       if (a.kind === 'bone' && Math.random() < B.bone.recoverOnHit) this.entities.dropItem('bone', 1, m.x, m.y + 1, m.z, 0.3);
     }, (a) => {
@@ -1793,7 +1830,13 @@ export class Game {
       if (a.kind === 'bone') this.entities.dropItem('bone', 1, a.x, a.y, a.z, 0.2);
       else if (a.kind === 'trident') this.entities.dropItem('trident', 1, a.x, a.y, a.z, 0.1, { extra: a.extra });
       else if (a.pickup) this.entities.dropItem('arrow', 1, a.x, a.y, a.z, 0.1);
+    }, (a) => {
+      // 忠誠のトライデントがもどってきた：空いている枠（なければ持ち物）へ
+      const left = this.give('trident', 1, a.extra);
+      if (left) this.entities.dropItem('trident', 1, p.x, p.y + 1, p.z, 0.2, { extra: a.extra });
+      this.sfx.place();
     });
+    this.arrows.home = { x: p.x, y: p.eyeY() - 0.4, z: p.z };
     // マグマブロックの上ではやけど（17 の 5章）。0.5秒の無敵時間で、実際は 0.5秒ごとに 1
     // しゃがんでいれば、やけどしない（23 の 1章。本家と同じ）
     if (p.onGround && !p.sneaking) {

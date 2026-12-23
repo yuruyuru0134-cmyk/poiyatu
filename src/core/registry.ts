@@ -60,6 +60,8 @@ export interface ItemDef {
   weapon?: { damage?: number; sweep?: number; sweepRadius?: number; arrow?: number; cooldownTicks?: number; speed?: number; reach?: number; crit?: { chance: number; mul: number }; knockMul?: number; element?: 'flame' | 'ice' | 'wind'; holyBonus?: number; thrown?: number; throwCooldownTicks?: number; throwSpeed?: number };
   /** 盾（54 章） */
   shield?: { raiseTicks: number };
+  /** 強化の種類を道具の種類と別にする（トライデント。55 の 2章） */
+  enchKind?: string;
 }
 
 export const AIR = 0;

@@ -29,6 +29,9 @@ export class Player {
   inLava = false;
   /** 盾を構えている（54 章）。しゃがみと同じ速さになる */
   guarding = false;
+  /** 激流で飛び出している間の速さと残り秒（55 の 2章）。画面の速さに左右されないよう秒で数える */
+  dash: { vx: number; vy: number; vz: number; t: number } | null = null;
+  private carry = 0;
   /** はしごにつかまっているか（39 の 3章） */
   onLadder = false;
   /** 落ちている距離（16 の 2章。水に入ると 0） */
@@ -128,6 +131,13 @@ export class Player {
       if (this.collides(world, ax, this.y + 0.01, az) && !this.collides(world, ax, this.y + 1.01, az) && !this.collides(world, this.x, this.y + 1.01, this.z)) this.vy = P.jumpVelocity * 0.92;
     }
 
+    // 激流（55 の 2章）：決まった速さで飛ぶ。落下ダメージは数えない
+    if (this.dash && this.dash.t > 0) {
+      this.vx = this.dash.vx; this.vy = this.dash.vy; this.vz = this.dash.vz;
+      this.dash.t -= dt; this.fallDistance = 0; this.onGround = false;
+      if (this.dash.t <= 0) { this.dash = null; this.carry = 0.1; } // 飛び終わったら勢いをほぼ止める
+    }
+    else if (this.carry) { this.vx *= this.carry; this.vz *= this.carry; this.vy = Math.min(this.vy, 2); this.carry = 0; }
     // 軸ごとに動かしてぶつかったら止める
     const nx = this.x + this.vx * dt;
     if (!this.collides(world, nx, this.y, this.z) && !(input.sneak && this.onGround && !this.groundBelow(world, nx, this.z))) this.x = nx;

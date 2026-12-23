@@ -5,7 +5,7 @@ import { B } from '../core/balance';
 import type { World } from '../world/world';
 import type { Mob, Mobs } from './mobs';
 
-export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean }
+export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number }
 
 export class Arrows {
   list: Arrow[] = [];
@@ -15,6 +15,8 @@ export class Arrows {
   private boneMat = new THREE.MeshLambertMaterial({ color: 0xeee6d2 });
   private prong = new THREE.MeshLambertMaterial({ color: 0x4fb8a8 });
 
+  /** 忠誠のトライデントがもどる先（プレイヤーの胸。毎ティック ゲーム側で合わせる） */
+  home = { x: 0, y: 0, z: 0 };
   constructor(private scene: THREE.Scene) {}
 
   /** 骨を投げる（25 の 1章）：くるくる回りながら山なりに飛ぶ */
@@ -44,7 +46,7 @@ export class Arrows {
   }
 
   /** トライデントを投げる（54 章）。刺さった所・当たった所に落ちて、拾えばもどる */
-  throwTrident(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage: number, extra?: Arrow['extra']) {
+  throwTrident(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, damage: number, extra?: Arrow['extra'], opt: { loyal?: number; channel?: boolean; impale?: number } = {}) {
     const g = new THREE.Group();
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.1), this.prong);
     g.add(shaft);
@@ -57,7 +59,7 @@ export class Arrows {
     bar.position.z = -0.5;
     g.add(bar);
     this.scene.add(g);
-    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'trident', damage, gravity: B.arrow.gravity, extra });
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: g, kind: 'trident', damage, gravity: B.arrow.gravity, extra, ...opt });
   }
 
   private remove(a: Arrow) {
@@ -67,22 +69,39 @@ export class Arrows {
   }
 
   /** 1ティック分。当たった敵を hit で知らせる */
-  tick(world: World, mobs: Mobs, hit: (m: Mob, a: Arrow) => void, land: (a: Arrow) => void = () => {}) {
+  /** 忠誠：当たった・刺さったトライデントを、もどる動きに切りかえる */
+  startReturn(a: Arrow) {
+    a.returning = true; a.stuck = 0; a.age = 0;
+  }
+
+  tick(world: World, mobs: Mobs, hit: (m: Mob, a: Arrow) => void, land: (a: Arrow) => void = () => {}, back: (a: Arrow) => void = () => {}) {
     const dt = 1 / B.ticksPerSecond;
     for (const a of [...this.list]) {
       a.age++;
+      // 忠誠（55 の 2章）：壁も通りぬけて、プレイヤーへまっすぐもどる。段階が高いほど速い
+      if (a.returning) {
+        const dx = this.home.x - a.x, dy = this.home.y - a.y, dz = this.home.z - a.z, d = Math.hypot(dx, dy, dz) || 1;
+        const sp = B.trident.loyaltySpeed[a.loyal ?? 1] * dt;
+        if (d <= Math.max(B.trident.returnPickupDist, sp)) { back(a); this.remove(a); continue; }
+        a.x += (dx / d) * sp; a.y += (dy / d) * sp; a.z += (dz / d) * sp;
+        a.vx = dx; a.vy = dy; a.vz = dz;
+        a.mesh.position.set(a.x, a.y, a.z);
+        a.mesh.lookAt(a.x - a.vx, a.y - a.vy, a.z - a.vz);
+        continue;
+      }
       if (a.stuck) { if (++a.stuck > B.arrow.stuckTicks) this.remove(a); continue; }
-      if (a.age > B.arrow.maxTicks) { if (a.kind === 'trident') land(a); this.remove(a); continue; }
+      if (a.age > B.arrow.maxTicks) { if (a.kind === 'trident' && a.loyal) { this.startReturn(a); continue; } if (a.kind === 'trident') land(a); this.remove(a); continue; }
       a.vy -= a.gravity * dt;
       const len = Math.hypot(a.vx, a.vy, a.vz) * dt;
       const dx = (a.vx * dt) / len, dy = (a.vy * dt) / len, dz = (a.vz * dt) / len;
       const m = mobs.pick(a.x, a.y, a.z, dx, dy, dz, len);
       const b = world.raycast(a.x, a.y, a.z, dx, dy, dz, len);
-      if (m && (!b || m.dist < b.dist)) { hit(m.mob, a); this.remove(a); continue; }
+      if (m && (!b || m.dist < b.dist)) { hit(m.mob, a); if (a.kind === 'trident' && a.loyal) { this.startReturn(a); a.vx = -a.vx; } else this.remove(a); continue; }
       if (b) {
         a.x += dx * b.dist; a.y += dy * b.dist; a.z += dz * b.dist;
         // 骨は刺さらずに落ちて、拾える物になる
         // 拾える矢（54 章）とトライデントも、刺さった所で拾える物になる
+        if (a.kind === 'trident' && a.loyal) { this.startReturn(a); continue; }
         if (a.kind === 'bone' || a.kind === 'trident' || a.pickup) { land({ ...a, x: a.x - dx * 0.3, y: a.y - dy * 0.3 + 0.2, z: a.z - dz * 0.3 }); this.remove(a); continue; }
         a.stuck = 1;
       } else { a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; }
