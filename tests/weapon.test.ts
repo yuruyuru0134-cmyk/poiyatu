@@ -74,3 +74,22 @@ describe('やさしいルール（56 章）', () => {
     expect(easyDamage(1)).toBe(1);
   });
 });
+
+describe('鎧のいろいろ（55 の 4章）', () => {
+  it('T-55-7：鎖は本家と同じ 2・5・4・1、丈夫さ 165・240・225・195', () => {
+    const P = ['helmet', 'chestplate', 'leggings', 'boots'];
+    expect(P.map((p) => item(`chain_${p}`)!.armor!.points)).toEqual([2, 5, 4, 1]);
+    expect(P.map((p) => item(`chain_${p}`)!.armor!.durability)).toEqual([165, 240, 225, 195]);
+  });
+  it('T-55-8：どの鎧も作れて、守りは ダイヤ（3・8・6・3）をこえない', () => {
+    const keys = ['chain_helmet', 'oyoroi_kabuto', 'oyoroi_do', 'oyoroi_haidate', 'oyoroi_suneate', 'plate_chestplate', 'battle_helmet', 'battle_chestplate', 'reflect_mail'];
+    const max = [3, 8, 6, 3];
+    for (const k of keys) {
+      const a = item(k)!.armor!;
+      expect(a.points).toBeLessThanOrEqual(max[a.slot]);
+      expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === k), k).toBe(true);
+    }
+    expect(item('battle_chestplate')!.armor!.attackBonus).toBe(1);
+    expect(item('reflect_mail')!.armor!.reflect).toBe(0.5);
+  });
+});

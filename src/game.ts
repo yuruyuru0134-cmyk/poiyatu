@@ -335,6 +335,15 @@ export class Game {
     return this.armor.reduce((n, s) => n + (isEmpty(s) ? 0 : (item(s.key)?.armor?.points ?? 0) + guardBonus(s)), 0);
   }
 
+  /** 着ている防具の攻撃の上乗せ（バトルアーマー。55 の 4章） */
+  armorAttack(): number {
+    return this.armor.reduce((n, s) => n + (isEmpty(s) || s.broken ? 0 : item(s.key)?.armor?.attackBonus ?? 0), 0);
+  }
+  /** 受けた攻撃をはね返す割合（リフレクトメイル。55 の 4章） */
+  armorReflect(): number {
+    return this.armor.reduce((n, s) => n + (isEmpty(s) || s.broken ? 0 : item(s.key)?.armor?.reflect ?? 0), 0);
+  }
+
   /** 持ち物の i 番の防具を身に着ける（着けていた物と入れかえ） */
   equipArmor(slots: Slot[], i: number) {
     const a = item(slots[i].key)?.armor;
@@ -1383,7 +1392,7 @@ export class Game {
     if (this.guardTicks > 0) return true; // 盾を構えている間は攻撃できない（本家と同じ）
     this.swing = 0.01;
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
-    let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack'));
+    let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack')) + this.armorAttack();
     if (m.invuln > 0) return true;
     this.attackCd = weapon?.cooldownTicks ?? 0;
     // クレリアの剣：魔物（襲ってくる敵）には威力が上がる（52 の 3章）
@@ -1775,6 +1784,12 @@ export class Game {
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
         if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
         this.hurtPlayer(this.enemyDmg(dmg), `${MOB_NAMES[m.kind]}に襲われた`);
+        // リフレクトメイル：殴ってきた敵に、元の攻撃の半分をはね返す（55 の 4章）
+        const rf = this.armorReflect();
+        if (rf > 0 && m.hp > 0) {
+          if (this.mobs.hurt(m, Math.min(B.armorExtra.reflectMax, dmg * rf), p.x, p.z, B.mobs.knockback * 0.5)) this.killMob(m);
+          this.effects.blockBreak(blockId('glass'), m.x - 0.5, m.y + 0.8, m.z - 0.5);
+        }
       },
       explode: (m) => this.explodeAt(m.x, m.y + 0.6, m.z, B.mobs.bomb_mushroom.power, 'ボムキノコの爆発', B.mobs.mobExplosionBreaksTerrain),
       slam: (m) => this.giantSlam(m),

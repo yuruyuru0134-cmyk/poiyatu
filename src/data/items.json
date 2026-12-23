@@ -1431,5 +1431,190 @@
       "speed": 1,
       "durability": 420
     }
+  },
+  {
+    "key": "kusari",
+    "name": "鎖",
+    "maxStack": 64
+  },
+  {
+    "key": "kozane",
+    "name": "小札（こざね）",
+    "maxStack": 64
+  },
+  {
+    "key": "chain_helmet",
+    "name": "鎖のずきん",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 2,
+      "durability": 165
+    }
+  },
+  {
+    "key": "chain_chestplate",
+    "name": "鎖かたびら",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 5,
+      "durability": 240
+    }
+  },
+  {
+    "key": "chain_leggings",
+    "name": "鎖のすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 4,
+      "durability": 225
+    }
+  },
+  {
+    "key": "chain_boots",
+    "name": "鎖のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 1,
+      "durability": 195
+    }
+  },
+  {
+    "key": "oyoroi_kabuto",
+    "name": "大鎧の兜",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 2,
+      "durability": 200
+    }
+  },
+  {
+    "key": "oyoroi_do",
+    "name": "大鎧の胴",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 6,
+      "durability": 290
+    }
+  },
+  {
+    "key": "oyoroi_haidate",
+    "name": "大鎧の佩楯（はいだて）",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 5,
+      "durability": 270
+    }
+  },
+  {
+    "key": "oyoroi_suneate",
+    "name": "大鎧の脛当（すねあて）",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 2,
+      "durability": 230
+    }
+  },
+  {
+    "key": "plate_helmet",
+    "name": "板金のかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 220
+    }
+  },
+  {
+    "key": "plate_chestplate",
+    "name": "板金よろい",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 7,
+      "durability": 320
+    }
+  },
+  {
+    "key": "plate_leggings",
+    "name": "板金のすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 5,
+      "durability": 300
+    }
+  },
+  {
+    "key": "plate_boots",
+    "name": "板金のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 2,
+      "durability": 260
+    }
+  },
+  {
+    "key": "battle_helmet",
+    "name": "バトルヘルム",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 450,
+      "attackBonus": 1
+    }
+  },
+  {
+    "key": "battle_chestplate",
+    "name": "バトルアーマー",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 8,
+      "durability": 650,
+      "attackBonus": 1
+    }
+  },
+  {
+    "key": "battle_leggings",
+    "name": "バトルレッグ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 6,
+      "durability": 610,
+      "attackBonus": 1
+    }
+  },
+  {
+    "key": "battle_boots",
+    "name": "バトルブーツ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 3,
+      "durability": 530,
+      "attackBonus": 1
+    }
+  },
+  {
+    "key": "reflect_mail",
+    "name": "リフレクトメイル",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 7,
+      "durability": 600,
+      "reflect": 0.5
+    }
   }
 ]

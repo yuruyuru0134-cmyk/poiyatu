@@ -310,6 +310,30 @@ ICONS.yumi = (px) => {
   px(8, 10, '#7a2a2a'); px(8, 11, '#7a2a2a'); px(9, 10, '#7a2a2a');
 };
 
+// 鎧のいろいろ（55 の 4章）。鉄の防具の形を色がえ＋もよう
+const armorSet = (pre: string, names: string[], c1: string, c2: string, deco?: (part: number, px: (x: number, y: number, c: string) => void) => void) => {
+  names.forEach((n, i) => {
+    const base = ['iron_helmet', 'iron_chestplate', 'iron_leggings', 'iron_boots'][i];
+    ICONS[`${pre}_${n}`] = (px) => { ICONS[base]((x, y, c) => px(x, y, c === IRON ? c1 : c === IRON_D ? c2 : c)); deco?.(i, px); };
+  });
+};
+const P4 = ['helmet', 'chestplate', 'leggings', 'boots'];
+// 鎖：灰色に、点々の輪
+armorSet('chain', P4, '#a8acb4', '#6e727a', (i, px) => { for (let y = 4; y <= 10; y += 2) for (let x = 5; x <= 10; x += 2) px(x, y + (i === 0 ? -1 : 0), '#d8dce4'); });
+// 大鎧：黒うるしに赤いひもの横すじ、兜には金の くわがた
+armorSet('oyoroi', ['kabuto', 'do', 'haidate', 'suneate'], '#c8303a', '#4a4250', (i, px) => {
+  for (let x = 4; x <= 11; x++) { px(x, 6, '#d83a3a'); px(x, 9, '#d83a3a'); }
+  if (i === 0) { px(5, 1, '#e8c04a'); px(4, 0, '#e8c04a'); px(10, 1, '#e8c04a'); px(11, 0, '#e8c04a'); }
+});
+// 板金：明るい銀に光のすじ
+armorSet('plate', P4, '#eef0f6', '#9aa0aa', (_i, px) => { px(6, 4, '#ffffff'); px(7, 5, '#ffffff'); });
+// バトル：赤黒に とげ
+armorSet('battle', P4, '#7a1a1a', '#2a1a1a', (_i, px) => { px(3, 2, '#d8d8e0'); px(12, 2, '#d8d8e0'); px(7, 7, '#ff6a3a'); });
+// リフレクトメイル：鏡のような水色に白い光
+ICONS.reflect_mail = (px) => { ICONS.iron_chestplate((x, y, c) => px(x, y, c === IRON ? '#e8fcff' : c === IRON_D ? '#6fd0e8' : c)); for (const [x, y] of [[5, 4], [6, 5], [9, 7], [10, 8], [7, 9]]) px(x, y, '#ffffff'); };
+ICONS.kusari = (px) => { for (let i = 0; i < 4; i++) { const cx = 4 + i * 2.5, cy = 4 + i * 2.5; for (let a = 0; a < 8; a++) px(Math.round(cx + Math.cos(a * Math.PI / 4) * 2), Math.round(cy + Math.sin(a * Math.PI / 4) * 1.5), i % 2 ? '#8f8f99' : '#d6d6dc'); } };
+ICONS.kozane = (px) => { for (let y = 3; y <= 12; y++) for (let x = 5; x <= 10; x++) px(x, y, y % 3 === 0 ? '#b8202a' : (x + y) % 4 ? '#2a2a30' : '#4a4a52'); for (const y of [5, 8, 11]) { px(6, y, '#e8c04a'); px(9, y, '#e8c04a'); } };
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

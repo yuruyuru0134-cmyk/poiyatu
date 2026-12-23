@@ -1398,5 +1398,9 @@
     "lightningFireTicks": 160,
     "impalingPerLevel": 2.5,
     "returnPickupDist": 1.5
+  },
+  "armorExtra": {
+    "_note": "55 の 4章。リフレクトメイルのはね返しは近くの敵の攻撃だけ",
+    "reflectMax": 20
   }
 }

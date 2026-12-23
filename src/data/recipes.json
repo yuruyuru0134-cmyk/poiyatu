@@ -1856,5 +1856,294 @@
       "count": 1
     },
     "level": 4
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot",
+      "iron_ingot"
+    ],
+    "result": {
+      "item": "kusari",
+      "count": 3
+    },
+    "level": 4
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "iron_ingot",
+      "leather"
+    ],
+    "result": {
+      "item": "kozane",
+      "count": 2
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "kusari"
+    },
+    "result": {
+      "item": "chain_helmet",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "kozane"
+    },
+    "result": {
+      "item": "oyoroi_kabuto",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "steel_ingot"
+    },
+    "result": {
+      "item": "plate_helmet",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I"
+    ],
+    "keys": {
+      "I": "hihiirokane_ingot"
+    },
+    "result": {
+      "item": "battle_helmet",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "kusari"
+    },
+    "result": {
+      "item": "chain_chestplate",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "kozane"
+    },
+    "result": {
+      "item": "oyoroi_do",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "steel_ingot"
+    },
+    "result": {
+      "item": "plate_chestplate",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "hihiirokane_ingot"
+    },
+    "result": {
+      "item": "battle_chestplate",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "kusari"
+    },
+    "result": {
+      "item": "chain_leggings",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "kozane"
+    },
+    "result": {
+      "item": "oyoroi_haidate",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "steel_ingot"
+    },
+    "result": {
+      "item": "plate_leggings",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "hihiirokane_ingot"
+    },
+    "result": {
+      "item": "battle_leggings",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "kusari"
+    },
+    "result": {
+      "item": "chain_boots",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "kozane"
+    },
+    "result": {
+      "item": "oyoroi_suneate",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "steel_ingot"
+    },
+    "result": {
+      "item": "plate_boots",
+      "count": 1
+    },
+    "level": 6
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I"
+    ],
+    "keys": {
+      "I": "hihiirokane_ingot"
+    },
+    "result": {
+      "item": "battle_boots",
+      "count": 1
+    },
+    "level": 10
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M M",
+      "MQM",
+      "MMM"
+    ],
+    "keys": {
+      "M": "mithril_ingot",
+      "Q": "quartz"
+    },
+    "result": {
+      "item": "reflect_mail",
+      "count": 1
+    },
+    "level": 10
   }
 ]
