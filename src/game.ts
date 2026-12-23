@@ -38,6 +38,8 @@ import { computeExplosion } from './gameplay/explosion';
 import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repairMaterial } from './gameplay/anvil';
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
+import { Decor } from './render/decor';
+import { Achievements, type AchDef } from './gameplay/achievements';
 import { EnemyShots, pickPotion, type Shot } from './entity/enemyShots';
 import { WaterFlow } from './gameplay/water';
 import { FluidSim } from './gameplay/fluid';
@@ -103,6 +105,11 @@ export class Game {
   chests = new Map<string, Slot[]>();
   /** 看板の文字（61 章） */
   signs = new Map<string, string>();
+  /** 額縁の中身（71 章）。"x,y,z" → アイテム */
+  frames = new Map<string, string>();
+  decor!: Decor;
+  /** 実績と記録（71 章） */
+  ach = new Achievements();
   /** 植えたサトウキビ（いちばん下の場所 → 前に伸びた時間。65 章） */
   canes = new Map<string, number>();
   /** 釣りのうき（66 章） */
@@ -122,6 +129,8 @@ export class Game {
   slowLeft = 0;
   /** 最後にねむってからのティック（ヨゾラエイ。69 章） */
   restTicks = 0;
+  private lastWalk = { x: 0, z: 0 };
+  private walkAcc = 0;
   /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
   crops = new Map<string, number>();
   /** 天気（23 の 4章） */
@@ -214,6 +223,7 @@ export class Game {
     }
     for (const [k, v] of Object.entries(info.chests ?? {})) this.chests.set(k, decodeSlots(v));
     for (const [k, v] of Object.entries(info.signs ?? {})) this.signs.set(k, v);
+    for (const [k, v] of Object.entries(info.frames ?? {})) this.frames.set(k, v);
     for (const [k, v] of Object.entries(info.canes ?? {})) this.canes.set(k, v);
     for (const [k, v] of Object.entries(info.crops ?? {})) this.crops.set(k, v);
     this.health.hunger = !this.creative;
@@ -265,6 +275,7 @@ export class Game {
     this.signTexts = new SignTexts(this.renderer.scene);
     for (const [k, v] of this.signs) { const [x, y, z] = k.split(',').map(Number); this.signTexts.set(x, y, z, this.world.get(x, y, z), v); }
     this.arrows = new Arrows(this.renderer.scene);
+    this.decor = new Decor(this.renderer.scene, (k) => this.hud?.icon(k) ?? null);
     this.avatar = buildCharacter(character);
     this.renderer.scene.add(this.avatar.root);
     this.viewModel = new ViewModel(this.renderer, character);
@@ -272,6 +283,7 @@ export class Game {
     this.xpOrbs = new XpOrbs(this.renderer.scene);
     this.enemyShots = new EnemyShots(this.renderer.scene);
     this.applyRules(); // 難しさ（67 章）
+    this.loadDecor();
     this.input = new TouchInput(canvas, {
       tap: (x, y) => { if (this.settings.control === 'tap') this.use(x, y); },
       breakButton: (down) => {
@@ -398,6 +410,7 @@ export class Game {
     const cur = this.armor[a.slot];
     this.armor[a.slot] = slots[i];
     slots[i] = cur;
+    this.achieve(this.ach.event('equip', this.armor[a.slot].key));
     this.sfx.place();
     this.hud.renderHotbar();
     this.hud.renderStatus();
@@ -581,6 +594,7 @@ export class Game {
     if (near) { this.hud.toast(t('bed.monsters'), 2200); return; }
     this.time = Math.ceil(this.time / D) * D; // 次の朝
     this.restTicks = 0; // ねむった（ヨゾラエイが来なくなる。69 章）
+    this.achieve(this.ach.event('sleep'));
     this.weather.clear(Math.random);
     this.hud.toast(t('bed.morning'), 2200);
   }
@@ -607,6 +621,7 @@ export class Game {
     this.useOne();
     this.sfx.place();
     this.hud.toast(`${item(key)!.name}を食べた`, 1000);
+    this.achieve(this.ach.event('eat', key), this.ach.add('eaten'));
     this.hud.renderStatus();
   }
 
@@ -648,6 +663,9 @@ export class Game {
     const k = `${x},${y},${z}`;
     const c = this.chests.get(k);
     if (c) { for (const s of c) if (!isEmpty(s)) this.entities.dropItem(s.key, s.count, x + 0.5, y + 0.5, z + 0.5, 1); this.chests.delete(k); }
+    const fr = this.frames.get(k);
+    if (fr) { this.entities.dropItem(fr, 1, x + 0.5, y + 0.5, z + 0.5, 0.3); this.frames.delete(k); }
+    this.decor.remove(k);
     const f = this.furnaces.get(k);
     if (f) { for (const s of [f.input, f.fuel, f.output]) if (!isEmpty(s)) this.entities.dropItem(s.key, s.count, x + 0.5, y + 0.5, z + 0.5, 1); this.furnaces.delete(k); }
   }
@@ -683,6 +701,7 @@ export class Game {
     // 実験・化学反応（32 の 4章）：初めて作ったら説明を出す
     if (r.learn) this.discover('chem:' + r.learn, true);
     if (item(r.result.item)?.food) this.gainSkill('cook', B.skills.xp.cookCraft); else this.gainSkill('craft', B.skills.xp.craft);
+    this.achieve(this.ach.event('craft', r.result.item), this.ach.add('crafted'));
     return true;
   }
 
@@ -703,6 +722,7 @@ export class Game {
     }
     const name = ENCHANT_DEFS.find((d) => d.key === e)!.name;
     this.hud.toast(t('ench.done', { item: item(s.key)?.name ?? s.key, name, rank: ROMAN[r] }), 1800);
+    this.achieve(this.ach.event('enchant'));
     this.sfx.place();
     this.hud.renderHotbar();
     this.hud.renderStatus();
@@ -778,7 +798,7 @@ export class Game {
     const lv = levelOf(this.xp).level;
     const name = item(s.key)?.name ?? s.key;
     const j = all.findIndex((o, k) => k !== i && !isEmpty(o) && o.key === s.key);
-    const done = (msg: string) => { this.sfx.place(); this.hud.toast(msg, 1800); this.hud.renderHotbar(); };
+    const done = (msg: string) => { this.sfx.place(); this.hud.toast(msg, 1800); this.hud.renderHotbar(); this.achieve(this.ach.event('anvil')); };
     if (anvil) {
       if (j >= 0) {
         const c = anvilCombine(s, all[j])!;
@@ -821,6 +841,7 @@ export class Game {
     this.xp = sp.xp ?? 0;
     this.bestLevel = Math.max(sp.bestLevel ?? 0, levelOf(this.xp).level);
     this.restTicks = sp.rest ?? 0;
+    this.ach.load(sp.ach, sp.stats);
     // 古い保存は、今までの経験値を工作へ引き継ぐ（36 の 3章）。工作が今まで解放していたレベルより下がらないように
     this.skillXp = migrateSkills(sp.skills, sp.xp ?? 0);
     if (skillLevel(this.skillXp.craft) < this.bestLevel) this.skillXp.craft = xpForLevel(this.bestLevel);
@@ -834,7 +855,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, ach: [...this.ach.done], stats: { ...this.ach.stats }, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
       spawn: { ...this.spawnPoint },
     };
   }
@@ -862,6 +883,7 @@ export class Game {
     this.info.weather = { raining: this.weather.raining, left: this.weather.left };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
+    this.info.frames = Object.fromEntries(this.frames);
     this.info.canes = Object.fromEntries(this.canes);
     this.info.furnaces = Object.fromEntries(this.furnaces);
     this.info.crops = Object.fromEntries(this.crops);
@@ -993,6 +1015,9 @@ export class Game {
     if (target?.cakeBites !== undefined) { this.eatCake(hit.x, hit.y, hit.z, target.cakeBites); return; }
     // サトウキビ（65 章）：水のとなりの 草・土・砂の上か、サトウキビの上に置ける
     if (def?.key === 'sugar_cane') { this.placeCane(hit); return; }
+    // 額縁・絵画（71 章）
+    if (target?.deco === 'item_frame') { this.tapFrame(hit.x, hit.y, hit.z); return; }
+    if (def?.key === 'item_frame' || def?.key === 'painting') { this.placeDecor(def.key, hit); return; }
     // 看板（61 章）：タップで文字を書きかえる
     if (target?.sign) { this.editSign(hit.x, hit.y, hit.z); return; }
     if (def?.key === 'sign') { this.placeSign(hit); return; }
@@ -1089,6 +1114,7 @@ export class Game {
       this.world.set(px, py, pz, blockId(def.placeBlock));
       this.sfx.place();
       this.useOne(); // サバイバルでは置いた分だけ減る（19 の 1章）
+      this.achieve(this.ach.add('placed'));
     }
   }
 
@@ -1317,6 +1343,7 @@ export class Game {
         for (const drop of d.drops) { const k = rollDrop(drop, Math.random); if (k) this.entities.dropItem(k, drop.count, bx + 0.5, by + 0.5, bz + 0.5); }
         const bxp = (B.xp.block as Record<string, number>)[d.key] ?? 0;
         if (bxp) this.xpOrbs.spawn(bx + 0.5, by + 0.5, bz + 0.5, bxp); // 経験値のつぶ（67 章）
+        this.achieve(this.ach.event('mine', d.key.replace(/^(birch_|spruce_)/, '')), this.ach.add('mined'));
         this.gainSkill('dig', B.skills.xp.dig + bxp);
         if (d.crop === 7) this.gainSkill('life', B.skills.xp.harvest); // 育ちきった作物の収穫（36 の 1章）
       }
@@ -1436,6 +1463,7 @@ export class Game {
     this.hold = null;
     this.breakBtn = false;
     this.breaking = null;
+    this.ach.add('deaths');
     if (this.hardcore) { this.info.hardcoreOver = true; void this.saveNow(); } // ハードコアは1回きり（68 章）
     this.hud.showDeath(this.health.cause, this.hardcore);
   }
@@ -1526,6 +1554,11 @@ export class Game {
   /** 動物へのはたらきかけ（35 章）。何かしたら true（攻撃しない） */
   private interactAnimal(m: Mob): boolean {
     const PE = B.pets, key = this.heldKey();
+    // 名札（71 章）：名前を書いて付ける。名前のある生き物は 遠くても消えない
+    if (key === 'name_tag') { this.nameMob(m); return true; }
+    // リード（71 章）：つなぐと ついてくる。もう一度さわると外れる（リードはもどる）
+    if (m.leash) { m.leash = false; this.give('lead', 1); this.hud.toast(t('lead.off'), 1400); return true; }
+    if (key === 'lead' && isAnimal(m.kind) && !isMonster(m)) { m.leash = true; this.useOne(); this.hud.toast(t('lead.on', { name: m.name ?? MOB_NAMES[m.kind] ?? '' }), 1400); return true; }
     const ride = (PE.ride as Record<string, { speed: number; jump: number; seat: number }>)[m.kind];
     const say = (k: string, name?: string) => this.hud.toast(t(k).replace('{name}', name ?? MOB_NAMES[m.kind] ?? m.kind), 1600);
     if (ride && key === 'kura' && !m.saddled) { m.saddled = true; this.useOne(); say('pet.saddle'); return true; }
@@ -1533,7 +1566,7 @@ export class Game {
     const food = (PE.tame as Record<string, string>)[m.kind];
     if (food && !m.tamed && key === food) {
       this.useOne();
-      if (Math.random() < PE.tameChance + tameBonus(this.skillLv('life'))) { m.tamed = true; this.gainSkill('life', B.skills.xp.tame); m.angry = 0; m.flee = 0; this.effects.poof(m.x, m.y + 1, m.z, 0xff6a8a); say('pet.tamed'); }
+      if (Math.random() < PE.tameChance + tameBonus(this.skillLv('life'))) { m.tamed = true; this.gainSkill('life', B.skills.xp.tame); this.achieve(this.ach.event('tame')); m.angry = 0; m.flee = 0; this.effects.poof(m.x, m.y + 1, m.z, 0xff6a8a); say('pet.tamed'); }
       else say('pet.tameTry');
       return true;
     }
@@ -1558,6 +1591,7 @@ export class Game {
     const r = (B.pets.ride as Record<string, { speed: number; jump: number; seat: number }>)[m.kind];
     const p = this.player;
     this.riding = m;
+    this.achieve(this.ach.event('ride'));
     m.ridden = true;
     p.x = m.x; p.z = m.z; p.y = m.y;
     p.speedMul = r.speed; p.jumpMul = r.jump; p.seat = r.seat;
@@ -1610,6 +1644,7 @@ export class Game {
     const left = addItem(all, tr.get.item, tr.get.count);
     if (left > 0) this.entities.dropItem(tr.get.item, left, this.player.x, this.player.y + 1, this.player.z, 1);
     this.hud.toast(t('trade.done').replace('{name}', item(tr.get.item)?.name ?? tr.get.item), 1400);
+    this.achieve(this.ach.event('trade'));
     this.hud.renderHotbar();
     return true;
   }
@@ -1836,6 +1871,7 @@ export class Game {
         if (left) this.entities.dropItem(got.item, left, this.player.x, this.player.y + 1, this.player.z, 0.2);
         this.wearTool(1);
         this.gainSkill('life', B.skills.xp.milk);
+        if (got.kind === 'fish') this.achieve(this.ach.event('fish'), this.ach.add('fished'));
         this.hud.toast(t(got.kind === 'fish' ? 'fish.got' : got.kind === 'treasure' ? 'fish.treasure' : 'fish.junk', { name: item(got.item)!.name }), 1800);
         this.sfx.place();
         this.hud.renderHotbar();
@@ -1958,6 +1994,76 @@ export class Game {
   }
 
 
+  /** 実績がそろった（71 章）：お知らせを出す */
+  private achieve(...lists: AchDef[][]) {
+    if (this.creative) return;
+    lists.flat().forEach((a, i) => setTimeout(() => { this.hud.showTip({ kind: 'level', label: t('ach.tip'), title: `${a.name}：${a.desc}` }, 2800); this.sfx.place(); }, i * 1500));
+  }
+
+  /** 額縁・絵画を置く（71 章）：かべの横の面をタップ */
+  private placeDecor(base: string, hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }) {
+    if (hit.ny !== 0 || !isSolid(this.world.get(hit.x, hit.y, hit.z))) { this.hud.toast(t('deco.wall'), 1600); return; }
+    const x = hit.x + hit.nx, y = hit.y, z = hit.z + hit.nz;
+    if (this.world.get(x, y, z) !== AIR) return;
+    const w = hit.nz === 1 ? 'n' : hit.nz === -1 ? 's' : hit.nx === 1 ? 'w' : 'e';
+    const id = blockId(`${base}_${w}`);
+    this.world.set(x, y, z, id);
+    this.decor.set(x, y, z, id, null);
+    this.sfx.place(); this.useOne();
+    this.achieve(this.ach.add('placed'));
+  }
+
+  /** 額縁をタップ：空なら持っている物を1つ入れる。入っていれば取り出す */
+  private tapFrame(x: number, y: number, z: number) {
+    const k = `${x},${y},${z}`, id = this.world.get(x, y, z);
+    const cur = this.frames.get(k);
+    if (cur) { this.frames.delete(k); this.give(cur, 1); this.decor.set(x, y, z, id, null); this.sfx.place(); return; }
+    const key = this.heldKey();
+    if (!key) return;
+    this.frames.set(k, key);
+    if (!this.creative) this.useOne();
+    this.decor.set(x, y, z, id, key);
+    this.sfx.place();
+    this.hud.renderHotbar();
+  }
+
+  /** 読み込んだ世界の額縁と絵画を描く（近くの区画が読み込まれた時。かんたんに、全部を最初に描く） */
+  private loadDecor() {
+    for (const [k, v] of this.frames) { const [x, y, z] = k.split(',').map(Number); this.decor.set(x, y, z, this.world.get(x, y, z) || blockId('item_frame_n'), v); }
+  }
+
+  /** リードのひも（71 章）：プレイヤーの手から、つないだ動物の首まで */
+  private leashLine: THREE.LineSegments | null = null;
+  private drawLeashes() {
+    const ms = this.mobs.list.filter((m) => m.leash);
+    if (!ms.length) { if (this.leashLine) this.leashLine.visible = false; return; }
+    if (!this.leashLine) { this.leashLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x8a6436 })); this.renderer.scene.add(this.leashLine); }
+    const p = this.player, pos: number[] = [];
+    for (const m of ms) { const r = m.root.position; pos.push(p.x, p.y + 1.1, p.z, r.x, r.y + (ANIMAL_DEFS[m.kind]?.height ?? 1) * 0.8, r.z); }
+    this.leashLine.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    this.leashLine.visible = true;
+  }
+
+  /** 名札で名前を付ける（71 章） */
+  private nameMob(m: Mob) {
+    this.cancelHold();
+    this.hud.signEd.open(m.name ?? '', (text) => {
+      const name = (text ?? '').split('\n')[0].slice(0, 12).trim();
+      if (!name || !this.mobs.list.includes(m)) return;
+      this.mobs.setName(m, name);
+      if (!this.creative) removeItem(this.allSlots(), 'name_tag', 1);
+      this.hud.renderHotbar();
+      this.achieve(this.ach.event('name'));
+    }, { title: t('name.title'), hint: t('name.hint') });
+  }
+
+  /** 時計（71 章）：持っている間、いまの時こくを出す */
+  clockLines(): string[] {
+    const D = B.time.dayTicks, tod = ((this.time % D) + D) % D;
+    const h = Math.floor(tod / D * 24 + 6) % 24, mi = Math.floor((tod / D * 24 * 60) % 60);
+    return [t('clock.line', { h: String(h).padStart(2, '0'), m: String(mi).padStart(2, '0') }), isNight(this.time) ? t('clock.night') : t('clock.day')];
+  }
+
   /** 敵が撃つ（69 章）。むずかしさで ねらいのぶれが変わる */
   private enemyShoot(m: Mob, kind: 'arrow' | 'potion' | 'trident', dmg: number, speed: number) {
     if (this.spectator) return;
@@ -1990,6 +2096,7 @@ export class Game {
     p.x = x; p.y = ty; p.z = z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0;
     this.effects.poof(x, ty, z, 0x3aa890);
     this.hurtPlayer(B.warpDama.damage, t('fx.warp'), true);
+    this.achieve(this.ach.event('warp'));
   }
 
   /** ノッポカゲの頭を見つめると怒る（69 章。本家と同じく 64マスまで、間にブロックがあれば怒らない） */
@@ -2036,6 +2143,7 @@ export class Game {
       this.hud.toast(`レベルアップ！ Lv.${after}`, 1600);
       this.sfx.place();
       this.bestLevel = Math.max(this.bestLevel, after);
+      this.achieve(this.ach.event('level', '', after));
       // 体力アップ（27 の 3章）
       const mh = maxHpFor(this.bestLevel);
       if (mh > this.health.maxHp) {
@@ -2072,6 +2180,7 @@ export class Game {
     const def = ANIMAL_DEFS[m.kind];
     const kxp = def ? def.xp : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0;
     if (!this.creative && kxp) this.xpOrbs.spawn(m.x, m.y + 0.5, m.z, kxp); // 経験値のつぶ（67 章）
+    if (isMonster(m)) this.achieve(this.ach.event('kill', m.kind), this.ach.add('killed'));
     this.gainSkill('attack', kxp);
     const table = def ? def.drops : (B.loot as unknown as Record<string, LootEntry[]>)[m.kind] ?? [];
     for (const l of rollLoot(table, Math.random)) this.entities.dropItem(l.item, l.count, m.x, m.y + 0.6, m.z, 0.7);
@@ -2151,6 +2260,8 @@ export class Game {
 
   private tick() {
     this.tickCount++;
+    this.ach.stats.playTicks = (this.ach.stats.playTicks ?? 0) + 1;
+    { const p0 = this.player, dw = Math.hypot(p0.x - this.lastWalk.x, p0.z - this.lastWalk.z); if (dw < 2 && p0.onGround && !this.riding) this.walkAcc += dw; this.lastWalk = { x: p0.x, z: p0.z }; if (this.walkAcc >= 1) { const n = Math.floor(this.walkAcc); this.walkAcc -= n; this.achieve(this.ach.add('walked', n)); } }
     this.time++;
     this.weather.tick(Math.random);
     if (this.tickCount % 40 === 0) { this.growCrops(); this.growCanes(); }
@@ -2198,7 +2309,7 @@ export class Game {
     // 理科のはかせ：スポーンの小屋の前にいる（32 の 7章）
     if (this.tickCount % B.sites.spawnEveryTicks === 0) this.spawnHakase();
     // 遺跡コンパス（31 の 4章）：持っている間、向きと距離を出す
-    if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : null);
+    if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : this.heldKey() === 'clock' ? this.clockLines() : null);
     if (this.tickCount % 60 === 0) {
       if (this.peaceful) { /* ピースは大きな敵も来ない */ }
       else if (this.mobs.trySpawnKaiju(this.world, p.x, p.y, p.z, Math.random, this.time)) { this.hud.toast(t('kaiju.start'), 4500); this.sfx.explosion(1, 30); }
@@ -2353,7 +2464,7 @@ export class Game {
     // かまど（19 の 4章）：焼いている間、置いてある場所に関係なく進む
     for (const f of this.furnaces.values()) {
       const done = furnaceTick(f, (out) => (item(out)?.food ? cookSpeed(this.skillLv('cook')) : 1));
-      if (done) { this.gainXp(B.xp.smelt); if (item(f.output.key)?.food) this.gainSkill('cook', B.skills.xp.cookSmelt); else this.gainSkill('craft', B.skills.xp.craftSmelt); }
+      if (done) { this.achieve(this.ach.event('smelt', f.output.key)); this.gainXp(B.xp.smelt); if (item(f.output.key)?.food) this.gainSkill('cook', B.skills.xp.cookSmelt); else this.gainSkill('craft', B.skills.xp.craftSmelt); }
       if (done || f.burn > 0) this.hud.inv.refreshFurnace();
     }
     for (const b of boom) this.explode(b);
@@ -2538,6 +2649,7 @@ export class Game {
     this.updateCamera(dt);
     this.entities.frame(now / 1000);
     this.xpOrbs.frame(now / 1000);
+    this.drawLeashes();
     this.mobs.frame(Math.min(1, this.acc * TPS), now / 1000);
     const tt = this.time + Math.min(1, this.acc * TPS);
     // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）

@@ -33,6 +33,8 @@ export interface WorldInfo {
   furnaces?: Record<string, unknown>;
   /** 看板の文字（61 章）。"x,y,z" → 文字 */
   signs?: Record<string, string>;
+  /** 額縁の中身（71 章） */
+  frames?: Record<string, string>;
   /** 植えたサトウキビ（65 章） */
   canes?: Record<string, number>;
   /** 植えた作物（21 の 3章） */
@@ -64,6 +66,9 @@ export interface PlayerSave {
   bestLevel?: number;
   /** 最後にねむってからのティック（69 章） */
   rest?: number;
+  /** 実績と記録（71 章） */
+  ach?: string[];
+  stats?: Record<string, number>;
   /** 身に着けている防具（23 の 3章） */
   armor?: SavedSlot[];
   food?: number;

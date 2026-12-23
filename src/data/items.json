@@ -2005,5 +2005,40 @@
       "durability": 429,
       "toughness": 2
     }
+  },
+  {
+    "key": "paper",
+    "name": "紙",
+    "maxStack": 64
+  },
+  {
+    "key": "book",
+    "name": "本",
+    "maxStack": 64
+  },
+  {
+    "key": "clock",
+    "name": "時計",
+    "maxStack": 1
+  },
+  {
+    "key": "name_tag",
+    "name": "名札",
+    "maxStack": 64
+  },
+  {
+    "key": "lead",
+    "name": "リード",
+    "maxStack": 64
+  },
+  {
+    "key": "item_frame",
+    "name": "額縁",
+    "maxStack": 64
+  },
+  {
+    "key": "painting",
+    "name": "絵画",
+    "maxStack": 64
   }
 ]

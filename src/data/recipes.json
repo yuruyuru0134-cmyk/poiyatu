@@ -3362,5 +3362,112 @@
       "item": "gold_ingot",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CCC"
+    ],
+    "keys": {
+      "C": "sugar_cane"
+    },
+    "result": {
+      "item": "paper",
+      "count": 3
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "paper",
+      "paper",
+      "paper",
+      "leather"
+    ],
+    "result": {
+      "item": "book",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "BBB",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks",
+      "B": "book"
+    },
+    "result": {
+      "item": "bookshelf",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " G ",
+      "GDG",
+      " G "
+    ],
+    "keys": {
+      "G": "gold_ingot",
+      "D": "glowstone_dust"
+    },
+    "result": {
+      "item": "clock",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SS ",
+      "SB ",
+      "  S"
+    ],
+    "keys": {
+      "S": "shadow_thread",
+      "B": "purupuru_dama"
+    },
+    "result": {
+      "item": "lead",
+      "count": 2
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SSS",
+      "SLS",
+      "SSS"
+    ],
+    "keys": {
+      "S": "stick",
+      "L": "leather"
+    },
+    "result": {
+      "item": "item_frame",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SSS",
+      "SWS",
+      "SSS"
+    ],
+    "keys": {
+      "S": "stick",
+      "W": "wata"
+    },
+    "result": {
+      "item": "painting",
+      "count": 1
+    }
   }
 ]

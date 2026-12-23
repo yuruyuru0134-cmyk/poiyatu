@@ -145,6 +145,7 @@
       <button class="btn" data-act="fullscreen"></button>
       <button class="btn" data-act="quality"></button>
       <button class="btn" data-act="zukan" data-t="pause.zukan"></button>
+      <button class="btn" data-act="ach" data-t="pause.ach"></button>
       <button class="btn" data-act="map" data-t="pause.map"></button>
       <button class="btn" data-act="bgm"></button>
       <button class="btn" data-act="learn"></button>
@@ -166,6 +167,13 @@
 
     <section id="mquiz" class="screen dim" hidden>
       <div class="panel mq trade"><h2 id="mq-title"></h2><p id="mq-lv" class="mq-lv"></p><div id="mq-body"></div></div>
+    </section>
+
+    <section id="achieve" class="screen dim" hidden>
+      <div class="panel zk">
+        <div class="invhead"><h2 data-t="ach.title"></h2><span id="ac-count"></span><button class="btn small" data-act="ac-close" data-t="inv.close"></button></div>
+        <div class="zk-body"><div id="ac-list" class="ac-list"></div><div id="ac-stats" class="ac-stats"></div></div>
+      </div>
     </section>
 
     <section id="zukan" class="screen dim" hidden>

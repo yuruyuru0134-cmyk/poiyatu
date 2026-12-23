@@ -49,6 +49,8 @@ export interface BlockDef {
   boxes?: number[][];
   /** 向き・上下ちがいの仲間（持ち物にはならない。こわすと元の物が出る。58 章） */
   variantOf?: string;
+  /** かべかざり（71 章）：額縁か絵画 */
+  deco?: 'item_frame' | 'painting';
   /** ハーフ・階段の元のブロック（ハーフ2枚で元のブロックになる。58 章） */
   half?: string;
   /** となりとつながる形（59 章） */
@@ -153,7 +155,7 @@ export function liquidHeight(id: number): number {
 /** 草や作物（狙えるが、ぶつからない。下が無くなると一緒に消える） */
 /** 通り抜けられるが、タップで狙える物（草・作物・たいまつ・開いたドア） */
 export function isPickable(id: number): boolean {
-  return isPlant(id) || !!byId[id]?.door || !!byId[id]?.sign;
+  return isPlant(id) || !!byId[id]?.door || !!byId[id]?.sign || !!byId[id]?.deco;
 }
 /** はしごか（39 の 3章） */
 export function isClimbable(id: number): boolean {

@@ -533,3 +533,11 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 #sign-editor .se-hint { color: #f0dcc0; font-size: 12px; margin: 4px 0 8px; }
 #sign-editor .se-row { display: flex; gap: 8px; justify-content: flex-end; }
 #death-cause { white-space: pre-line; }
+
+/* 71 章：実績と記録 */
+.ac-list { overflow-y: auto; flex: 2; }
+.ac-row { display: flex; flex-direction: column; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); opacity: 0.6; }
+.ac-row.ok { opacity: 1; color: #ffe680; }
+.ac-row span { font-size: 0.8em; color: #cfd6e0; }
+.ac-stats { flex: 1; overflow-y: auto; padding: 4px 8px; font-size: 0.85em; }
+.ac-stats p { margin: 2px 0; }

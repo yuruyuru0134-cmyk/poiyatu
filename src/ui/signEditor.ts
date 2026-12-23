@@ -28,7 +28,10 @@ export class SignEditor {
     return !this.el.hidden;
   }
 
-  open(text: string, done: (text: string | null) => void) {
+  /** title・hint を変えれば、名札の名前を書く画面にも使える（71 章） */
+  open(text: string, done: (text: string | null) => void, opt?: { title: string; hint: string }) {
+    (this.el.querySelector('.se-title') as HTMLElement).textContent = opt?.title ?? t('sign.title');
+    (this.el.querySelector('.se-hint') as HTMLElement).textContent = opt?.hint ?? t('sign.hint', { lines: SIGN_LINES, cols: SIGN_COLS });
     this.done = done;
     this.area.value = text;
     this.el.hidden = false;

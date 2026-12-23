@@ -5865,5 +5865,229 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 6
+  },
+  {
+    "key": "bookshelf",
+    "name": "本だな",
+    "textures": {
+      "top": "planks",
+      "bottom": "planks",
+      "side": "bookshelf"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "book",
+        "count": 3
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.5,
+    "id": 223
+  },
+  {
+    "key": "item_frame_n",
+    "name": "額縁",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "item_frame",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_n",
+    "deco": "item_frame",
+    "variantOf": "item_frame",
+    "id": 224
+  },
+  {
+    "key": "item_frame_s",
+    "name": "額縁",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "item_frame",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_s",
+    "deco": "item_frame",
+    "variantOf": "item_frame",
+    "id": 225
+  },
+  {
+    "key": "item_frame_e",
+    "name": "額縁",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "item_frame",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_e",
+    "deco": "item_frame",
+    "variantOf": "item_frame",
+    "id": 226
+  },
+  {
+    "key": "item_frame_w",
+    "name": "額縁",
+    "textures": {
+      "all": "planks"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "item_frame",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_w",
+    "deco": "item_frame",
+    "variantOf": "item_frame",
+    "id": 227
+  },
+  {
+    "key": "painting_n",
+    "name": "絵画",
+    "textures": {
+      "all": "painting_back"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "painting",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_n",
+    "deco": "painting",
+    "variantOf": "painting",
+    "id": 228
+  },
+  {
+    "key": "painting_s",
+    "name": "絵画",
+    "textures": {
+      "all": "painting_back"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "painting",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_s",
+    "deco": "painting",
+    "variantOf": "painting",
+    "id": 229
+  },
+  {
+    "key": "painting_e",
+    "name": "絵画",
+    "textures": {
+      "all": "painting_back"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "painting",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_e",
+    "deco": "painting",
+    "variantOf": "painting",
+    "id": 230
+  },
+  {
+    "key": "painting_w",
+    "name": "絵画",
+    "textures": {
+      "all": "painting_back"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "painting",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.3,
+    "shape": "deco_w",
+    "deco": "painting",
+    "variantOf": "painting",
+    "id": 231
   }
 ]

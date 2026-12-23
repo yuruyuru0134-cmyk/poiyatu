@@ -159,6 +159,11 @@ export interface Mob {
   armed?: boolean;
   /** 次のティックでワープする（ノッポカゲ） */
   blinkNext?: boolean;
+  /** 名札の名前（71 章） */
+  name?: string;
+  nameSprite?: THREE.Sprite;
+  /** リードでつないでいる（71 章）：プレイヤーについてくる */
+  leash?: boolean;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
@@ -488,8 +493,26 @@ export class Mobs {
     return m;
   }
 
+  /** 名札の名前を出す（71 章）。頭の上に文字の札 */
+  setName(m: Mob, name: string) {
+    if (m.nameSprite) { this.scene.remove(m.nameSprite); m.nameSprite.material.map?.dispose(); m.nameSprite.material.dispose(); m.nameSprite = undefined; }
+    m.name = name || undefined;
+    if (!name) return;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+    const ctx = cv.getContext('2d')!;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 8, 256, 48);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(name, 128, 33, 244);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+    sp.scale.set(1.6, 0.4, 1);
+    this.scene.add(sp);
+    m.nameSprite = sp;
+  }
+
   remove(m: Mob) {
     this.scene.remove(m.root);
+    if (m.nameSprite) { this.scene.remove(m.nameSprite); m.nameSprite.material.map?.dispose(); m.nameSprite.material.dispose(); }
     for (const sg of m.parts.segs ?? []) { this.scene.remove(sg); sg.traverse((o) => { if (o instanceof THREE.Mesh) if (!o.geometry.userData.shared) o.geometry.dispose(); }); }
     for (const o of this.list) if (o.rival === m) o.rival = undefined;
     m.root.traverse((o) => { if (o instanceof THREE.Mesh) if (!o.geometry.userData.shared) o.geometry.dispose(); });
@@ -723,7 +746,7 @@ export class Mobs {
       // 乗られている動物は、自分では動かない（位置はゲーム側で合わせる。35 の 1章）
       if (m.ridden) { if (m.invuln > 0) m.invuln--; continue; }
       if (m.sheared && m.sheared > 0 && --m.sheared === 0) this.setSheared(m, false);
-      if (dist > M.despawnDist && !m.tamed && !m.saddled) { this.remove(m); continue; }
+      if (dist > M.despawnDist && !m.tamed && !m.saddled && !m.name && !m.leash) { this.remove(m); continue; }
       // なついた動物（35 の 2章）：遠すぎたらそばへワープ
       if (m.tamed && dist > PE.follow.warp) { m.x = px + 1.5; m.z = pz + 1.5; m.y = py + 0.5; m.vx = m.vz = m.vy = 0; }
       // 夜明け：カゲノコは煙になって消える（17 の 2章）
@@ -759,7 +782,7 @@ export class Mobs {
       let chasing = (!animal && dist < (S.sight ?? 0)) || (m.angry > 0 && dist < 24);
       // なついた動物：ヤマイヌは近くの敵へ向かって攻撃、ほかはプレイヤーについてくる（35 の 2章）
       let petTarget: Mob | null = null;
-      if (m.tamed) {
+      if (m.tamed || m.leash) {
         chasing = false;
         if (m.kind === 'yamainu') {
           let best = PE.wolfRange;
@@ -776,7 +799,7 @@ export class Mobs {
         const tx = petTarget.x - m.x, tz = petTarget.z - m.z, td = Math.hypot(tx, tz) || 1;
         mx = tx / td; mz = tz / td; m.yaw = Math.atan2(-mx, -mz);
         if (td < 1.6 && m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.bossHit(m, petTarget, PE.wolfAttack); }
-      } else if (m.tamed) {
+      } else if (m.tamed || m.leash) {
         if (dist > PE.follow.near) { mx = dx / (dist || 1) * (dist > PE.follow.far ? 1.4 : 1); mz = dz / (dist || 1) * (dist > PE.follow.far ? 1.4 : 1); m.yaw = Math.atan2(-mx, -mz); }
       } else if (chasing) { mx = dx / (dist || 1); mz = dz / (dist || 1); m.yaw = Math.atan2(-mx, -mz); }
       else {
@@ -1188,6 +1211,7 @@ export class Mobs {
       const x = m.px + (m.x - m.px) * alpha, y = m.py + (m.y - m.py) * alpha, z = m.pz + (m.z - m.pz) * alpha;
       m.root.position.set(x, y, z);
       m.root.rotation.y = m.yaw;
+      if (m.nameSprite) m.nameSprite.position.set(x, y + stat(m.kind).height + 0.45, z);
       const sw = Math.sin(m.walk * 3) * 0.6;
       if (m.parts.wings) {
         // 竜の翼：ゆっくり大きく羽ばたく

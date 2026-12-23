@@ -1,3 +1,4 @@
+import { AchScreen } from './achScreen';
 import { nextDifficulty } from '../gameplay/difficulty';
 // 画面の表示（HUD・ポーズ・拾った物の一覧）。文言は ja.json から（03 UI設計書）
 import { SignEditor } from './signEditor';
@@ -60,6 +61,7 @@ export class Hud {
   /** 持ち物・物作り・チェスト・かまどの画面（19 章） */
   inv: InvScreen;
   zukan: ZukanScreen;
+  achScr: AchScreen;
   map: MapScreen;
   mquiz: MomentQuiz;
   /** 看板に書く画面（61 章） */
@@ -68,7 +70,7 @@ export class Hud {
 
   /** 持ち物・話す・図鑑・地図・ポーズのどれかが開いているか */
   anyScreenOpen(): boolean {
-    return this.inv.isOpen || this.map.isOpen || this.mquiz.isOpen || this.signEd.isOpen || !document.getElementById('zukan')!.hidden || !this.pauseEl.hidden;
+    return this.inv.isOpen || this.map.isOpen || this.mquiz.isOpen || this.signEd.isOpen || !document.getElementById('zukan')!.hidden || !document.getElementById('achieve')!.hidden || !this.pauseEl.hidden;
   }
   private toastTimer = 0;
   private hurtEl = document.getElementById('hurt')!;
@@ -78,6 +80,7 @@ export class Hud {
   constructor(private game: Game) {
     this.inv = new InvScreen(this, game);
     this.zukan = new ZukanScreen(this, game);
+    this.achScr = new AchScreen(game);
     this.map = new MapScreen(game);
     this.mquiz = new MomentQuiz(this, game);
     document.getElementById('btn-pause')!.addEventListener('click', () => this.togglePause());
@@ -117,6 +120,7 @@ export class Hud {
     qLabel();
     // 図鑑と学びの難しさ（32 の 5・8章）
     this.pauseEl.querySelector('[data-act="zukan"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.zukan.open(); });
+    this.pauseEl.querySelector('[data-act="ach"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.achScr.open(); });
     const bgmBtn = this.pauseEl.querySelector<HTMLButtonElement>('[data-act="bgm"]')!;
     const bgmLabel = () => { bgmBtn.textContent = t('bgm.label', { v: t('bgm.level.' + (this.game.bgm?.level ?? 2)) }); };
     bgmLabel();

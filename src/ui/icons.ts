@@ -415,3 +415,12 @@ const nugget = (c: string, d: string): Draw => (px) => { for (const [x, y] of [[
 ICONS.iron_nugget = nugget('#dcdee4', '#9a9ca4');
 ICONS.gold_nugget = nugget('#f2c83a', '#b8861e');
 ICONS.glowstone_dust = (px) => { for (const [x, y] of [[5, 9], [6, 8], [7, 9], [8, 8], [9, 9], [10, 10], [6, 10], [8, 10], [7, 7], [9, 7], [5, 11], [11, 11]]) px(x, y, (x * y) % 2 ? '#fff4b0' : '#f0c860'); };
+
+// 71 章：紙・本・時計・名札・リード・額縁・絵画
+ICONS.paper = (px) => { for (let y = 3; y <= 12; y++) for (let x = 4; x <= 11; x++) px(x, y, y % 3 === 0 && x > 4 && x < 11 ? '#c8c4b8' : '#f4f2ea'); };
+ICONS.book = (px) => { for (let y = 3; y <= 12; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 ? '#5a2a1a' : x === 11 ? '#f4f2ea' : '#8a3a2a'); for (let x = 6; x <= 9; x++) px(x, 6, '#f2c83a'); };
+ICONS.clock = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d > 14 ? '#b8861e' : '#fff4d0'); } for (let y = 5; y <= 7; y++) px(7, y, '#2a2a2a'); px(8, 8, '#2a2a2a'); px(9, 8, '#2a2a2a'); };
+ICONS.name_tag = (px) => { for (let y = 5; y <= 10; y++) for (let x = 5; x <= 12; x++) px(x, y, '#e8dcc0'); px(4, 7, '#e8dcc0'); px(4, 8, '#e8dcc0'); px(5, 7, '#6a4626'); for (let x = 7; x <= 11; x++) px(x, 8, '#8a7a5a'); };
+ICONS.lead = (px) => { for (let i = 0; i < 9; i++) { px(4 + i, 11 - i, '#8a6436'); px(5 + i, 11 - i, '#a8804a'); } px(12, 3, '#6fd06a'); px(12, 4, '#6fd06a'); px(11, 3, '#6fd06a'); };
+ICONS.item_frame = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) px(x, y, x === 3 || y === 3 || x === 12 || y === 12 ? '#8a6436' : '#b08a5a'); };
+ICONS.painting = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) px(x, y, x === 3 || y === 3 || x === 12 || y === 12 ? '#6a4626' : y > 8 ? '#5aa04a' : y < 6 ? '#9ad8ff' : '#6a7a8a'); px(9, 4, '#ffe680'); };
