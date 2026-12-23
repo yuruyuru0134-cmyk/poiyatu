@@ -6089,5 +6089,27 @@
     "deco": "painting",
     "variantOf": "painting",
     "id": 231
+  },
+  {
+    "id": 232,
+    "key": "emerald_ore",
+    "name": "エメラルド鉱石",
+    "textures": {
+      "all": "emerald_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "emerald",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
   }
 ]

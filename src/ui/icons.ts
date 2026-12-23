@@ -424,3 +424,4 @@ ICONS.name_tag = (px) => { for (let y = 5; y <= 10; y++) for (let x = 5; x <= 12
 ICONS.lead = (px) => { for (let i = 0; i < 9; i++) { px(4 + i, 11 - i, '#8a6436'); px(5 + i, 11 - i, '#a8804a'); } px(12, 3, '#6fd06a'); px(12, 4, '#6fd06a'); px(11, 3, '#6fd06a'); };
 ICONS.item_frame = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) px(x, y, x === 3 || y === 3 || x === 12 || y === 12 ? '#8a6436' : '#b08a5a'); };
 ICONS.painting = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) px(x, y, x === 3 || y === 3 || x === 12 || y === 12 ? '#6a4626' : y > 8 ? '#5aa04a' : y < 6 ? '#9ad8ff' : '#6a7a8a'); px(9, 4, '#ffe680'); };
+ICONS.emerald = (px) => { for (let y = 3; y <= 12; y++) for (let x = 4; x <= 11; x++) if (Math.abs(x - 7.5) + Math.abs(y - 7.5) * 0.7 < 5) px(x, y, x < 7 && y < 7 ? '#a8ffd0' : (x + y) % 3 ? '#2ad07a' : '#16944e'); };

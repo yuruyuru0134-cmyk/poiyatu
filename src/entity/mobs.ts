@@ -73,7 +73,7 @@ export interface AnimalDef {
   /** 話す・交換ができる住人（31 の 5章）。叩いても体力が減らない */
   npc?: boolean;
   /** 遺跡の生き物：その遺跡だけに出る */
-  site?: 'ruin' | 'city' | 'mine' | 'sea' | 'sky' | 'spawn';
+  site?: 'ruin' | 'city' | 'mine' | 'sea' | 'sky' | 'spawn' | 'village';
   /** 本家の敵（69 章）：暗い所に出る重み。slime＝沼か深い所だけ、water＝夜の海の底 */
   dark?: { weight: number; slime?: boolean; water?: boolean };
   /** 離れて撃つ：矢・薬・トライデント。every＝何ティックごと、keep＝この距離までは近づく、chance＝この道具を持って出る確率 */

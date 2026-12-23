@@ -2040,5 +2040,10 @@
     "key": "painting",
     "name": "絵画",
     "maxStack": 64
+  },
+  {
+    "key": "emerald",
+    "name": "エメラルド",
+    "maxStack": 64
   }
 ]

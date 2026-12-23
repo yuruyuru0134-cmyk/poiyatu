@@ -456,6 +456,138 @@
         "item": "ruin_coin",
         "count": 8
       }
+    ],
+    "village_chest": [
+      {
+        "item": "bread",
+        "min": 1,
+        "max": 4,
+        "chance": 0.8
+      },
+      {
+        "item": "apple",
+        "min": 1,
+        "max": 3,
+        "chance": 0.6
+      },
+      {
+        "item": "wheat_seeds",
+        "min": 2,
+        "max": 6,
+        "chance": 0.5
+      },
+      {
+        "item": "emerald",
+        "min": 1,
+        "max": 3,
+        "chance": 0.4
+      },
+      {
+        "item": "iron_ingot",
+        "min": 1,
+        "max": 3,
+        "chance": 0.3
+      },
+      {
+        "item": "potato",
+        "min": 1,
+        "max": 4,
+        "chance": 0.4
+      }
+    ],
+    "pyramid_chest": [
+      {
+        "item": "bone",
+        "min": 4,
+        "max": 6,
+        "chance": 0.8
+      },
+      {
+        "item": "gold_ingot",
+        "min": 2,
+        "max": 7,
+        "chance": 0.5
+      },
+      {
+        "item": "iron_ingot",
+        "min": 1,
+        "max": 5,
+        "chance": 0.5
+      },
+      {
+        "item": "emerald",
+        "min": 1,
+        "max": 3,
+        "chance": 0.4
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 3,
+        "chance": 0.2
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      },
+      {
+        "item": "gunpowder",
+        "min": 1,
+        "max": 8,
+        "chance": 0.5
+      },
+      {
+        "item": "sand",
+        "min": 1,
+        "max": 8,
+        "chance": 0.4
+      }
+    ],
+    "outpost_chest": [
+      {
+        "item": "crossbow",
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      {
+        "item": "arrow",
+        "min": 2,
+        "max": 7,
+        "chance": 0.8
+      },
+      {
+        "item": "wheat",
+        "min": 3,
+        "max": 5,
+        "chance": 0.6
+      },
+      {
+        "item": "potato",
+        "min": 2,
+        "max": 5,
+        "chance": 0.5
+      },
+      {
+        "item": "carrot",
+        "min": 3,
+        "max": 5,
+        "chance": 0.5
+      },
+      {
+        "item": "iron_ingot",
+        "min": 1,
+        "max": 3,
+        "chance": 0.4
+      },
+      {
+        "item": "emerald",
+        "min": 1,
+        "max": 2,
+        "chance": 0.3
+      }
     ]
   },
   "health": {
@@ -751,6 +883,12 @@
     },
     "hihiirokane": {
       "chance": 0.01
+    },
+    "emerald": {
+      "_note": "72 章。山の地形だけ。1つずつ",
+      "tries": 3,
+      "minY": 4,
+      "maxY": 100
     }
   },
   "crafting": {
@@ -788,7 +926,8 @@
       "gold_ore": 2,
       "crystal_ore": 5,
       "raw_iron_block": 3,
-      "raw_copper_block": 3
+      "raw_copper_block": 3,
+      "emerald_ore": 5
     },
     "smelt": 1
   },
@@ -1637,5 +1776,53 @@
   },
   "achievements": {
     "_note": "71 章"
+  },
+  "villages": {
+    "_note": "72 章。場所は区画（region マス四方）に1つまで。本家：村は34区画（544マス）ごと・ピラミッド/小屋は32区画ごと（R-168）",
+    "village": {
+      "region": 384,
+      "margin": 64,
+      "chance": 0.7,
+      "biomes": [
+        "plains",
+        "desert",
+        "snowy",
+        "taiga"
+      ],
+      "path": 18
+    },
+    "pyramid": {
+      "region": 320,
+      "margin": 40,
+      "chance": 0.6,
+      "biomes": [
+        "desert"
+      ]
+    },
+    "outpost": {
+      "region": 448,
+      "margin": 48,
+      "chance": 0.5,
+      "biomes": [
+        "plains",
+        "desert",
+        "snowy",
+        "taiga",
+        "mountain",
+        "forest",
+        "birch_forest"
+      ],
+      "keep": 4
+    },
+    "hut": {
+      "region": 320,
+      "margin": 40,
+      "chance": 0.6,
+      "biomes": [
+        "swamp"
+      ]
+    },
+    "spawnEveryTicks": 100,
+    "villagerDist": 72
   }
 }

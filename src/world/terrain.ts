@@ -6,6 +6,7 @@ import { blockId, AIR } from '../core/registry';
 import { Chunk } from './chunk';
 import { placeStructure } from './structures';
 import { stampCities, stampMines, stampRuins, stampSeaSky } from './sites';
+import { stampStructures } from './villages';
 
 const ID = {
   grass: blockId('grass'),
@@ -257,6 +258,12 @@ export class TerrainGenerator {
         }
       }
 
+    // 6.4：エメラルド（72 章）：山の地形だけ、1つずつ
+    const er = rngFor(this.seed, 'emerald', cx, cz);
+    for (let i = 0; i < B.ores.emerald.tries; i++) {
+      const lx = randInt(er, 0, CHUNK - 1), lz = randInt(er, 0, CHUNK - 1), y = randInt(er, B.ores.emerald.minY, B.ores.emerald.maxY);
+      if (biomes[lz * CHUNK + lx] === 'mountain' && c.get(lx, y, lz) === ID.stone) c.set(lx, y, lz, blockId('emerald_ore'));
+    }
     // 6.5：新しい鉱石（32 の 2章）。今までの鉱石の場所が変わらないように、別の乱数を使う
     const r2 = rngFor(this.seed, 'ore2', cx, cz);
     for (const [key, id] of [['tin', ID.tin], ['zinc', ID.zinc], ['quartz', ID.quartz], ['diamond', ID.diamond], ['mithril', ID.mithril]] as const) {
@@ -342,6 +349,8 @@ export class TerrainGenerator {
     stampRuins(this, c);
     // 7.9：沈んだ神殿・天空の都（34 章）
     stampSeaSky(this, c);
+    // 7.95：村・砂漠のピラミッド・見張りの塔・沼の小屋（72 章）
+    stampStructures(this, c);
 
     // 8：建物（13 の 6章）
     const sp = this.spawnChunk();

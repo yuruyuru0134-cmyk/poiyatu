@@ -39,6 +39,7 @@ import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repa
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
 import { Decor } from './render/decor';
+import { planOf, structChestTable, structsNear } from './world/villages';
 import { Achievements, type AchDef } from './gameplay/achievements';
 import { EnemyShots, pickPotion, type Shot } from './entity/enemyShots';
 import { WaterFlow } from './gameplay/water';
@@ -1005,6 +1006,9 @@ export class Game {
       // 遺跡の宝箱（31 の 2〜3章）
       const table = this.lootedChests.has(bkey) ? null : siteChestTable(this.world.gen, hit.x, hit.y, hit.z);
       if (table) for (const l of B.loot[table]) addItem(c, l.item, l.count);
+      // 村・ピラミッド・見張りの塔の宝箱（72 章）
+      const st = this.lootedChests.has(bkey) ? null : structChestTable(this.world.gen, hit.x, hit.y, hit.z);
+      if (st) for (const l of rollLoot(B.loot[st] as LootEntry[], Math.random)) addItem(c, l.item, l.count);
       this.lootedChests.add(bkey);
       const pk = this.chestPartner(hit.x, hit.y, hit.z); // ラージチェスト（70 章）
       if (pk) this.chest(pk);
@@ -1632,6 +1636,41 @@ export class Game {
     const y = this.world.surfaceY(Math.floor(hx), Math.floor(hz)) + 1;
     const m = this.mobs.add('hakase', hx, y, hz);
     m.home = { x: hx, z: hz };
+  }
+
+  /** 村人・見張りの塔のボウガン兵・沼の小屋のクスリマジョ（72 章） */
+  private spawnStructMobs() {
+    const p = this.player, g = this.world.gen, VD = B.villages.villagerDist;
+    const JOB: Record<string, string> = { farmer: 'mura_noufu', librarian: 'mura_shisho', smith: 'mura_kaji', fisher: 'mura_ryoushi', shepherd: 'mura_hitsujikai' };
+    for (const v of structsNear(g, 'village', p.x, p.z, 1)) {
+      if (Math.hypot(v.x - p.x, v.z - p.z) > VD) continue;
+      for (const h of planOf(g, v).houses) {
+        const kind = JOB[h.job];
+        if (this.mobs.list.some((m) => m.kind === kind && m.home && Math.hypot(m.home.x - h.x, m.home.z - h.z) < 1)) continue;
+        if (Math.hypot(p.x - h.x, p.z - h.z) < 2) continue;
+        const y = this.world.surfaceY(Math.floor(h.x), Math.floor(h.z)) + 1;
+        if (y <= 1) continue;
+        const m = this.mobs.add(kind, h.x, y, h.z);
+        m.home = { x: h.x, z: h.z };
+      }
+    }
+    if (this.peaceful) return;
+    for (const o of structsNear(g, 'outpost', p.x, p.z, 1)) {
+      const d = Math.hypot(o.x - p.x, o.z - p.z);
+      if (d > 64 || d < 10) continue;
+      const n = this.mobs.list.filter((m) => m.kind === 'bowgan' && Math.hypot(m.x - o.x, m.z - o.z) < 32).length;
+      if (n >= B.villages.outpost.keep) continue;
+      const a = Math.random() * Math.PI * 2, x = o.x + Math.cos(a) * 7, z = o.z + Math.sin(a) * 7;
+      const y = this.world.surfaceY(Math.floor(x), Math.floor(z)) + 1;
+      if (y > 1) this.mobs.add('bowgan', x, y, z);
+    }
+    for (const h of structsNear(g, 'hut', p.x, p.z, 1)) {
+      const d = Math.hypot(h.x - p.x, h.z - p.z);
+      if (d > 64 || d < 6 || this.mobs.list.some((m) => m.kind === 'kusurimajo' && Math.hypot(m.x - h.x, m.z - h.z) < 12)) continue;
+      const y = this.world.surfaceY(h.x, h.z) + 1;
+      const m = this.mobs.add('kusurimajo', h.x + 0.5, y, h.z + 0.5);
+      m.home = { x: h.x + 0.5, z: h.z + 0.5 };
+    }
   }
 
   /** NPC との交換（31 の 5章）。交換できたら true */
@@ -2308,6 +2347,7 @@ export class Game {
     if (this.tickCount % B.learn.discoverEveryTicks === 0) this.checkDiscoveries();
     // 理科のはかせ：スポーンの小屋の前にいる（32 の 7章）
     if (this.tickCount % B.sites.spawnEveryTicks === 0) this.spawnHakase();
+    if (this.tickCount % B.villages.spawnEveryTicks === 0) this.spawnStructMobs(); // 村人・ボウガン兵・クスリマジョ（72 章）
     // 遺跡コンパス（31 の 4章）：持っている間、向きと距離を出す
     if (this.tickCount % B.sites.compassEveryTicks === 0) this.hud.renderGuide(this.heldKey() === 'iseki_compass' ? this.compassLines() : this.heldKey() === 'clock' ? this.clockLines() : null);
     if (this.tickCount % 60 === 0) {

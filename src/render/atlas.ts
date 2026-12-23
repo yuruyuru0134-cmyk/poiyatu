@@ -32,7 +32,7 @@ export const TILE_NAMES = [
   'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d',
   'sugar_cane', 'cake_top', 'cake_side', 'cake_bottom',
   'barrel_top', 'barrel_side', 'anvil', 'grindstone', 'lantern', 'glowstone', 'iron_block',
-  'bookshelf', 'painting_back',
+  'bookshelf', 'painting_back', 'emerald_ore',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -456,6 +456,7 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'grindstone': p.fill((x, y) => (x < 3 || x > 12 ? vary(hex('#8a6436'), r, 0.05) : vary(hex(y % 3 === 0 ? '#a8a8ac' : '#8e8e94'), r, 0.06))); break;
     case 'lantern': p.fill((x, y) => (y < 2 || y > 13 || x < 2 || x > 13 ? hex('#3a3c44') : (x === 7 || x === 8) && y > 3 && y < 12 ? hex('#fff2a8') : vary(hex('#ffc860'), r, 0.08))); break;
     case 'glowstone': p.fill((x, y) => { const v = Math.sin(x * 1.7 + y * 0.9) + Math.cos(y * 1.3 - x * 0.6); return vary(hex(v > 1 ? '#fff4b0' : v > 0 ? '#f0c860' : '#b07a30'), r, 0.06); }); break;
+    case 'emerald_ore': paint('stone', p, r); p.fill((x, y) => ((x * 7 + y * 3) % 11 < 2 && x > 1 && x < 14 && y > 1 && y < 14 ? hex((x + y) % 2 ? '#3ae08a' : '#1a9a5a') : null)); break;
     case 'bookshelf': p.fill((x, y) => { if (y < 2 || y > 13 || y === 7 || y === 8) return vary(hex('#a3733d'), r, 0.05); const cols = ['#a83a3a', '#3a6aa8', '#3a8a4a', '#c8a03a', '#7a4aa0']; return x % 3 === 2 ? hex('#3a2714') : hex(cols[((x / 3) | 0) % 5 + (y > 8 ? 1 : 0) - (y > 8 && ((x / 3) | 0) % 5 === 4 ? 5 : 0)]); }); break;
     case 'painting_back': p.fill((x, y) => vary(hex('#8a6436'), r, 0.06)); break;
     case 'iron_block': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#a8aab2') : vary(hex(y < 3 ? '#f2f3f6' : '#dcdee4'), r, 0.03))); break;

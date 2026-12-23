@@ -342,5 +342,343 @@
         }
       }
     ]
+  },
+  {
+    "key": "mura_noufu",
+    "lines": [
+      "畑の作物は、育ちきると色が変わるよ。",
+      "小麦20こで エメラルド1つと交換するよ。",
+      "パンは小麦3つで焼けるんだ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "wheat",
+            "count": 20
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "potato",
+            "count": 26
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "carrot",
+            "count": 22
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "beetroot",
+            "count": 15
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "bread",
+          "count": 6
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "apple",
+          "count": 4
+        }
+      }
+    ]
+  },
+  {
+    "key": "mura_shisho",
+    "lines": [
+      "本を読むと、いろいろなことが分かるよ。",
+      "紙は サトウキビから作られるんだ。",
+      "本だなは、本3さつと板で作れるよ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "paper",
+            "count": 24
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "book",
+            "count": 4
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 9
+          }
+        ],
+        "get": {
+          "item": "bookshelf",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "lantern",
+          "count": 1
+        }
+      }
+    ]
+  },
+  {
+    "key": "mura_kaji",
+    "lines": [
+      "鉄は かまどで とかすと延べ棒になるよ。",
+      "金床があれば、道具を直せるよ。",
+      "石炭15こで エメラルド1つだ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "coal",
+            "count": 15
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "iron_ingot",
+            "count": 4
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 5
+          }
+        ],
+        "get": {
+          "item": "iron_helmet",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 9
+          }
+        ],
+        "get": {
+          "item": "iron_chestplate",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 3
+          }
+        ],
+        "get": {
+          "item": "iron_axe",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 5
+          }
+        ],
+        "get": {
+          "item": "shield",
+          "count": 1
+        }
+      }
+    ]
+  },
+  {
+    "key": "mura_ryoushi",
+    "lines": [
+      "釣りは、うきが しずんだ時に引くんだよ。",
+      "魚は焼くと おいしくなるよ。",
+      "糸20こで エメラルド1つと交換するよ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "shadow_thread",
+            "count": 20
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "coal",
+            "count": 10
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "raw_sakana",
+            "count": 15
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "cooked_sakana",
+          "count": 6
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 3
+          }
+        ],
+        "get": {
+          "item": "fishing_rod",
+          "count": 1
+        }
+      }
+    ]
+  },
+  {
+    "key": "mura_hitsujikai",
+    "lines": [
+      "ワタモコの毛は、はさみで刈れるよ。",
+      "羊毛は、花の色で染められるんだ。",
+      "羊毛18こで エメラルド1つだよ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "wata",
+            "count": 18
+          }
+        ],
+        "get": {
+          "item": "emerald",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "hasami",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "emerald",
+            "count": 1
+          }
+        ],
+        "get": {
+          "item": "wata_block",
+          "count": 1
+        }
+      }
+    ]
   }
 ]
