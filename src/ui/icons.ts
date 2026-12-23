@@ -293,6 +293,23 @@ ICONS.trident = (px) => {
   px(8, 2, '#c8fff6'); px(14, 7, '#c8fff6'); px(15, 0, '#c8fff6');
 };
 
+// ハルバード（斧＋槍）と和弓（55 の 3章）
+ICONS.iron_halberd = (px) => {
+  for (let i = 1; i <= 11; i++) px(i, 15 - i, '#8d6639');
+  // 先の とがった穂先
+  for (const [x, y] of [[12, 3], [13, 2], [14, 1], [15, 0]]) px(x, y, '#e8e8ee');
+  // 右下へ広がる斧の刃（三日月）
+  for (const [x, y] of [[11, 5], [12, 5], [13, 5], [12, 6], [13, 6], [14, 6], [13, 7], [14, 7], [12, 4], [14, 5], [15, 6], [15, 7]]) px(x, y, (x + y) % 3 ? IRON : IRON_D);
+  // 左上の かぎ爪
+  for (const [x, y] of [[10, 2], [9, 1], [10, 3]]) px(x, y, IRON_D);
+};
+ICONS.yumi = (px) => {
+  // 上が長く下が短い（にぎりが下より）。竹の色と白い弦
+  for (let y = 0; y <= 15; y++) { const x = 5 + Math.round(Math.sin((y / 15) * Math.PI) * 4); px(x, y, y % 5 === 0 ? '#3a2a1a' : '#c8a060'); }
+  for (let y = 0; y <= 15; y++) px(4, y, '#f2f2f2');
+  px(8, 10, '#7a2a2a'); px(8, 11, '#7a2a2a'); px(9, 10, '#7a2a2a');
+};
+
 export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }

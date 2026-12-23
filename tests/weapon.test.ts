@@ -51,3 +51,17 @@ describe('クレリアと英雄の装備（52 の 3章）', () => {
     expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === 'eiyu_sword')).toBe(true);
   });
 });
+
+describe('ハルバードと和弓（55 の 3章）', () => {
+  it('T-55-6：ハルバードは槍の次に遠く、和弓は弓より強く遠いが遅い', () => {
+    const h = item('iron_halberd')!.weapon!, y = item('yumi')!.weapon!, b = item('bow')!.weapon!;
+    expect(h.reach).toBe(1.5);
+    expect(weaponDps(h)).toBeGreaterThan(5);
+    expect(weaponDps(h)).toBeLessThan(14);
+    expect(y.arrow!).toBeGreaterThan(b.arrow!);
+    expect(y.speed!).toBeGreaterThan(b.speed!);
+    expect(y.cooldownTicks!).toBeGreaterThan(b.cooldownTicks!);
+    expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === 'yumi')).toBe(true);
+    expect((recipes as { result: { item: string } }[]).some((r) => r.result.item === 'iron_halberd')).toBe(true);
+  });
+});

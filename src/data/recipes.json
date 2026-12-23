@@ -1824,5 +1824,37 @@
       "count": 1
     },
     "level": 4
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MM ",
+      "MS ",
+      "  S"
+    ],
+    "keys": {
+      "M": "iron_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "iron_halberd",
+      "count": 1
+    },
+    "level": 4
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "bow",
+      "planks",
+      "planks",
+      "stick",
+      "stick"
+    ],
+    "result": {
+      "item": "yumi",
+      "count": 1
+    },
+    "level": 4
   }
 ]

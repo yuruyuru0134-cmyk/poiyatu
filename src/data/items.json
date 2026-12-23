@@ -1396,5 +1396,40 @@
       "durability": 250
     },
     "enchKind": "trident"
+  },
+  {
+    "key": "iron_halberd",
+    "name": "ハルバード",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 8,
+      "cooldownTicks": 20,
+      "reach": 1.5,
+      "knockMul": 1.2,
+      "sweep": 3,
+      "sweepRadius": 1.5
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "iron",
+      "speed": 1.5,
+      "durability": 300
+    }
+  },
+  {
+    "key": "yumi",
+    "name": "和弓",
+    "maxStack": 1,
+    "weapon": {
+      "arrow": 7,
+      "cooldownTicks": 16,
+      "speed": 36
+    },
+    "tool": {
+      "type": "bow",
+      "tier": "none",
+      "speed": 1,
+      "durability": 420
+    }
   }
 ]
