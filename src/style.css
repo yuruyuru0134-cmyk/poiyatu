@@ -392,6 +392,12 @@ body.sprinting #hud::before { content: ''; position: fixed; inset: 0; pointer-ev
 .pad.turn.tr { right: calc(18px + var(--safe-r)); }
 .pad.turn.tl { right: calc(24px + var(--safe-r) + var(--u) * 0.95); }
 .pad.turn:active, .pad.turn.on { background: rgba(72,229,255,.35); }
+/* 目線の 上・前・下（81 章）：90度ボタンの上に 3つ */
+.pad.turn.lk { width: calc(var(--u) * 0.62); height: calc(var(--u) * 0.72); font-size: 15px; bottom: calc(36px + var(--safe-b) + var(--u) * 2.3); }
+.pad.turn.lk.lkd { right: calc(18px + var(--safe-r)); }
+.pad.turn.lk.lkm { right: calc(22px + var(--safe-r) + var(--u) * 0.62); }
+.pad.turn.lk.lku { right: calc(26px + var(--safe-r) + var(--u) * 1.24); }
+body.crosshair .pad.turn.lk { bottom: calc(46px + var(--safe-b) + var(--u) * 3.8); }
 /* 十字線方式では［置く］［壊す］と重ならないよう上へ */
 body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); }
 /* ボスの体力ゲージは、左上の体力表示と重ならないよう少し下に（29 の 1章） */

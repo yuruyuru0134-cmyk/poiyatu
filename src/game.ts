@@ -958,10 +958,20 @@ export class Game {
     this.turnLeft += sign * Math.PI / 2;
   }
 
+  /** 目線の上げ下げ（81 章）：上・下は 45度ずつ（2回で 真上・真下）、前は まっすぐ */
+  private pitchTarget: number | null = null;
+  lookStep(dir: 'up' | 'down' | 'front') {
+    if (this.paused || this.dead) return;
+    const L = B.touch.pitchLevels.map((d: number) => (d * Math.PI) / 180);
+    const cur = this.pitchTarget ?? this.player.pitch;
+    this.pitchTarget = dir === 'front' ? 0 : dir === 'up' ? (L.find((v: number) => v > cur + 0.3) ?? L[L.length - 1]) : ([...L].reverse().find((v: number) => v < cur - 0.3) ?? L[0]);
+  }
+
   private look(dx: number, dy: number) {
     const k = (B.touch.lookDegPerPx * Math.PI) / 180;
     this.player.yaw -= dx * k;
     this.player.pitch = Math.max(-1.553, Math.min(1.553, this.player.pitch - dy * k)); // ±89°
+    if (dy) this.pitchTarget = null; // 指で動かしたら ボタンの動きは やめる
   }
 
   /** 画面の点から伸ばした線で狙う（タップで操作モード） */
@@ -3313,6 +3323,12 @@ export class Game {
       const d = Math.sign(this.turnLeft) * Math.min(Math.abs(this.turnLeft), step);
       this.player.yaw += d;
       this.turnLeft -= d;
+    }
+    // 目線ボタンの途中なら、なめらかに 上げ下げ
+    if (this.pitchTarget !== null) {
+      const step = (Math.PI / 2) * (dt * 1000 / B.touch.turnMs);
+      const diff = this.pitchTarget - this.player.pitch;
+      if (Math.abs(diff) <= step) { this.player.pitch = this.pitchTarget; this.pitchTarget = null; } else this.player.pitch += Math.sign(diff) * step;
     }
     const cam = this.renderer.camera;
     const p = this.player;

@@ -43,7 +43,15 @@
     "doubleTapMs": 300,
     "restMs": 350,
     "restMovePx": 3,
-    "turnMs": 160
+    "turnMs": 160,
+    "pitchLevels": [
+      -89,
+      -45,
+      0,
+      45,
+      89
+    ],
+    "_notePitch": "81 章。目線ボタンの止まる角度（下が マイナス）"
   },
   "explosion": {
     "rayGrid": 16,
