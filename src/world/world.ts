@@ -6,6 +6,7 @@ import { TerrainGenerator } from './terrain';
 import { NetherGenerator } from './nether';
 import { EndGenerator } from './end';
 import { SpaceGenerator } from './space';
+import { restampRifts } from './rifts';
 
 /** 世界の種類（75 章）：地上・ネザー（あとで ジ・エンド） */
 export type Dim = 'over' | 'nether' | 'end' | 'space';
@@ -63,6 +64,8 @@ export class World {
         // 古い保存（1バイト）と新しい保存（2バイト。74 章）の両方を読む
         if (saved.length === c.blocks.length) { c.blocks.set(saved); c.modified = true; }
         else if (saved.length === c.blocks.length * 2) { c.blocks.set(new Uint16Array(saved.slice().buffer)); c.modified = true; }
+        if (this.dim === 'over') restampRifts(this.gen, c);
+        else if (this.space && cx === 0 && cz === 0) this.space.restampHome(c);
         this.onLoadChunk?.(cx, cz, c.blocks);
       }
       this.chunks.set(k, c);

@@ -16,9 +16,15 @@ export function riftIn(t: SiteTerrain, rx: number, rz: number): RiftSite | null 
   const r = rngFor(t.seed, 'rift', rx, rz);
   let x: number, z: number;
   if (rx === 0 && rz === 0) {
+    // スポーンの近く：海や川なら 向きを かえて さがす（かならず 見つかるように）
     const [sx, sz] = t.spawnChunk();
-    const a = r() * Math.PI * 2, d = R.spawnDist[0] + r() * (R.spawnDist[1] - R.spawnDist[0]);
-    x = Math.floor(sx * CHUNK + 8 + Math.cos(a) * d); z = Math.floor(sz * CHUNK + 8 + Math.sin(a) * d);
+    const a0 = r() * Math.PI * 2;
+    for (let i = 0; i < 24; i++) {
+      const a = a0 + i * 0.9, d = R.spawnDist[0] + ((r() + i * 0.37) % 1) * (R.spawnDist[1] - R.spawnDist[0]);
+      const xx = Math.floor(sx * CHUNK + 8 + Math.cos(a) * d), zz = Math.floor(sz * CHUNK + 8 + Math.sin(a) * d), h = t.heightAt(xx, zz);
+      if (h > SEA + 1) { const s = { x: xx, y: h, z: zz }; cache.set(key, s); return s; }
+    }
+    x = sx * CHUNK + 8 + R.spawnDist[0]; z = sz * CHUNK + 8;
   } else {
     if (r() >= R.chance) { cache.set(key, null); return null; }
     x = rx * R.region + 16 + Math.floor(r() * (R.region - 32)); z = rz * R.region + 16 + Math.floor(r() * (R.region - 32));
@@ -50,11 +56,20 @@ export function riftCells(s: RiftSite): { rift: [number, number, number][]; rim:
   }
   return { rift, rim };
 }
-export function stampRifts(t: SiteTerrain, c: Chunk) {
+/** 前の版で 保存した チャンクには 裂け目が 無いので、読みこんだ時に 足す（84 章の 直し） */
+export function restampRifts(t: SiteTerrain, c: Chunk) {
+  const x0 = c.cx * CHUNK, z0 = c.cz * CHUNK, RIFT = blockId('rift');
+  for (const s of riftsNear(t, x0 + 8, z0 + 8, CHUNK + 8)) {
+    const missing = riftCells(s).rift.some(([x, y, z]) => x >= x0 && x < x0 + CHUNK && z >= z0 && z < z0 + CHUNK && c.get(x - x0, y, z - z0) !== RIFT);
+    if (missing) { stampRifts(t, c, s); c.modified = true; }
+  }
+}
+
+export function stampRifts(t: SiteTerrain, c: Chunk, only?: RiftSite) {
   const x0 = c.cx * CHUNK, z0 = c.cz * CHUNK;
   const RIFT = blockId('rift'), OB = blockId('obsidian');
   const set = (x: number, y: number, z: number, id: number) => { if (x >= x0 && x < x0 + CHUNK && z >= z0 && z < z0 + CHUNK && y > 0 && y < 127) c.set(x - x0, y, z - z0, id); };
-  for (const s of riftsNear(t, x0 + 8, z0 + 8, CHUNK + 8)) {
+  for (const s of only ? [only] : riftsNear(t, x0 + 8, z0 + 8, CHUNK + 8)) {
     const { rift, rim } = riftCells(s);
     for (const [x, y, z] of rift) { set(x, y, z, RIFT); set(x, y - 1, z, OB); for (let h = 1; h <= 4; h++) set(x, y + h, z, AIR); }
     for (const [x, y, z] of rim) { set(x, y, z, OB); for (let h = 1; h <= 3; h++) set(x, y + h, z, AIR); }

@@ -45,6 +45,14 @@ export class SpaceGenerator {
   /** 帰りの裂け目（着く島の上） */
   homeRift(): [number, number, number] { const [sx, sy, sz] = S.spawn as number[]; return [sx, sy - 1, sz + 4]; }
 
+  /** 前の版の 保存には 地面の 帰りの裂け目が 無いので 足す */
+  restampHome(c: Chunk) {
+    const [hx, hy, hz] = this.homeRift();
+    if (c.get(hx, hy, hz) === ID.rift) return;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = 0; dz <= 1; dz++) { const x = hx + dx, z = hz + dz; if (x < 0 || x >= CHUNK || z < 0 || z >= CHUNK) continue; c.set(x, hy, z, ID.rift); c.set(x, hy - 1, z, ID.hull); for (let h = 1; h <= 3; h++) c.set(x, hy + h, z, AIR); }
+    c.modified = true;
+  }
+
   generate(cx: number, cz: number): Chunk {
     const c = new Chunk(cx, cz);
     const x0 = cx * CHUNK, z0 = cz * CHUNK;

@@ -87,3 +87,22 @@ describe('84 地面の裂け目', () => {
     expect((B.space as Record<string, unknown>).riftNightChance).toBeUndefined();
   });
 });
+
+describe('84 の直し：前の版の 保存', () => {
+  it('T-84-3 前の版で 保存した チャンク（裂け目なし）を 読むと、裂け目が 足される', async () => {
+    const { riftIn, riftCells } = await import('../src/world/rifts');
+    const w0 = new World('rift-old');
+    const s = riftIn(w0.gen, 0, 0)!;
+    const cx = Math.floor(s.x / 16), cz = Math.floor(s.z / 16);
+    const c0 = w0.ensureChunk(cx, cz);
+    // 裂け目の無い 古い中身に する
+    const old = c0.blocks.slice();
+    for (const [x, y, z] of riftCells(s).rift) if (Math.floor(x / 16) === cx && Math.floor(z / 16) === cz) old[(y * 16 + ((z % 16) + 16) % 16) * 16 + ((x % 16) + 16) % 16] = blockId('stone');
+    const w = new World('rift-old');
+    (w as unknown as { saved: Map<string, Uint8Array> }).saved.set(cx + ':' + cz, new Uint8Array(old.buffer.slice(0)));
+    w.ensureChunk(cx, cz);
+    const inChunk = riftCells(s).rift.filter(([x, , z]) => Math.floor(x / 16) === cx && Math.floor(z / 16) === cz);
+    expect(inChunk.length).toBeGreaterThan(0);
+    for (const [x, y, z] of inChunk) expect(block(w.get(x, y, z))?.rift).toBe(true);
+  });
+});
