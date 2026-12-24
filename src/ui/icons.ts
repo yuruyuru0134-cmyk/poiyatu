@@ -654,3 +654,9 @@ ICONS.ender_eye = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 1
 ICONS.chorus_fruit = (px) => { for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 8) ** 2 < 11) px(x, y, (x + y) % 3 ? '#8a5aa0' : '#c8a0d8'); };
 ICONS.popped_chorus_fruit = (px) => { for (let y = 5; y <= 11; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 8) ** 2 < 11) px(x, y, (x * y) % 4 ? '#b88ac8' : '#e8d0f0'); };
 ICONS.shulker_shell = (px) => { for (let y = 5; y <= 11; y++) for (let x = 3; x <= 12; x++) if ((x - 7.5) ** 2 / 20 + (y - 11) ** 2 / 36 < 1 && y <= 11) px(x, y, y === 11 ? '#5a3a6a' : (x + y) % 2 ? '#9a6ab0' : '#8a5aa0'); };
+
+// 82 章：宇宙・宝の地図・空とぶじゅうたん
+ICONS.star_shard = (px) => { for (let y = 2; y <= 13; y++) { const w = y < 8 ? (y - 2) * 0.7 : (13 - y) * 0.7; for (let x = Math.round(7.5 - w); x <= Math.round(7.5 + w); x++) px(x, y, x < 7 ? '#fff3a0' : x === 7 || x === 8 ? '#ffffff' : '#f2c83a'); } for (const [x, y] of [[3, 7], [4, 7], [11, 8], [12, 8]]) px(x, y, '#ffd23a'); };
+for (const t of ['pickaxe', 'sword', 'helmet', 'chestplate', 'leggings', 'boots']) ICONS[`star_${t}`] = (px) => { recolor(`iron_${t}`, '#fff6c0', '#e0b030')(px); px(t === 'sword' ? 12 : 8, t === 'sword' ? 3 : 4, '#ffffff'); };
+ICONS.treasure_map = (px) => { for (let y = 2; y <= 13; y++) for (let x = 2; x <= 13; x++) px(x, y, (x === 2 || x === 13 || y === 2 || y === 13) ? '#a8824a' : (x * 3 + y) % 7 === 0 ? '#d8c090' : '#e8d4a4'); for (let i = 0; i < 6; i++) px(4 + i, 10 - (i % 2), '#8a6a3a'); for (const [x, y] of [[9, 5], [10, 6], [11, 5], [9, 7], [11, 7]]) px(x, y, '#d8303a'); };
+ICONS.flying_carpet = (px) => { for (let y = 5; y <= 11; y++) for (let x = 1; x <= 14; x++) { const wave = Math.round(Math.sin(x * 0.7) * 0.8); const yy = y + wave; px(x, yy, y === 5 || y === 11 ? '#f2d040' : (x + y) % 4 === 0 ? '#3a6ad0' : '#c8303a'); } for (const x of [0, 15]) for (const y of [6, 8, 10]) px(x, y, '#f2d040'); };

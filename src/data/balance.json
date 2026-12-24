@@ -501,6 +501,12 @@
         "min": 1,
         "max": 4,
         "chance": 0.4
+      },
+      {
+        "item": "treasure_map",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
       }
     ],
     "pyramid_chest": [
@@ -789,6 +795,108 @@
         "min": 1,
         "max": 1,
         "chance": 0.3
+      }
+    ],
+    "space_chest": [
+      {
+        "item": "star_shard",
+        "min": 2,
+        "max": 6,
+        "chance": 1
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 3,
+        "chance": 0.5
+      },
+      {
+        "item": "rocket",
+        "min": 2,
+        "max": 6,
+        "chance": 0.5
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      },
+      {
+        "item": "flying_carpet",
+        "min": 1,
+        "max": 1,
+        "chance": 0.15
+      }
+    ],
+    "treasure_chest": [
+      {
+        "item": "gold_ingot",
+        "min": 3,
+        "max": 8,
+        "chance": 1
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 4,
+        "chance": 0.7
+      },
+      {
+        "item": "emerald",
+        "min": 2,
+        "max": 6,
+        "chance": 0.6
+      },
+      {
+        "item": "star_shard",
+        "min": 1,
+        "max": 3,
+        "chance": 0.5
+      },
+      {
+        "item": "treasure_map",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      }
+    ],
+    "present_box": [
+      {
+        "item": "cake",
+        "min": 1,
+        "max": 1,
+        "chance": 0.4
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      },
+      {
+        "item": "rocket",
+        "min": 3,
+        "max": 8,
+        "chance": 0.6
+      },
+      {
+        "item": "star_shard",
+        "min": 1,
+        "max": 2,
+        "chance": 0.5
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 2,
+        "chance": 0.25
+      },
+      {
+        "item": "bread",
+        "min": 2,
+        "max": 6,
+        "chance": 0.5
       }
     ]
   },
@@ -1130,7 +1238,9 @@
       "giant": 50,
       "pig": 2,
       "chicken": 2,
-      "kurotatsu": 12000
+      "kurotatsu": 12000,
+      "gingabachi": 6,
+      "puchinaut": 2
     },
     "block": {
       "coal_ore": 1,
@@ -2168,5 +2278,61 @@
     "maxR": 1152,
     "y": 30,
     "eyeBreak": 0.2
+  },
+  "space": {
+    "_note": "82 章。時空の裂け目の先の 宇宙。空気は へらない（低学年むけ）",
+    "gravity": 0.35,
+    "region": 56,
+    "rockChance": 0.75,
+    "wreckChance": 0.18,
+    "spawn": [
+      0,
+      70,
+      0
+    ],
+    "riftNightChance": 0.35,
+    "riftMinY": 80,
+    "riftDist": [
+      20,
+      40
+    ],
+    "voidY": -8,
+    "maxMobs": 6
+  },
+  "meteor": {
+    "_note": "82 章。流れ星の夜。夜ごとに この割合で、1つ 近くに落ちる",
+    "nightChance": 0.3,
+    "dist": [
+      24,
+      56
+    ],
+    "crater": 3,
+    "fallTicks": 60
+  },
+  "present": {
+    "_note": "82 章。12月は 1日1回、近くに プレゼント箱",
+    "month": 12
+  },
+  "treasure": {
+    "_note": "82 章。宝の地図：この きょりの どこかに 宝箱が うまっている",
+    "dist": [
+      120,
+      260
+    ],
+    "depth": 3,
+    "near": 2.5
+  },
+  "carpet": {
+    "_note": "82 章。空とぶじゅうたん：前に 10、上下 5、何もしないと ゆっくり 下がる",
+    "speed": 10,
+    "climb": 5,
+    "sink": 1
+  },
+  "secrets": {
+    "_note": "82 章。看板に書く ひみつの言葉（空白と ！は 気にしない）",
+    "ひらけごま": "chest",
+    "ほしぞら": "stars",
+    "ふわふわ": "float",
+    "うちゅうへ": "rift"
   }
 }

@@ -9451,5 +9451,137 @@
     "light": 0,
     "gravity": false,
     "blastResistance": 6
+  },
+  {
+    "id": 358,
+    "key": "moon_rock",
+    "name": "月の石",
+    "textures": {
+      "all": "moon_rock"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "moon_rock",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 359,
+    "key": "star_ore",
+    "name": "星の鉱石",
+    "textures": {
+      "all": "star_ore"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "star_shard",
+        "count": 1
+      }
+    ],
+    "light": 6,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 360,
+    "key": "hull_plate",
+    "name": "宇宙船の板",
+    "textures": {
+      "all": "hull_plate"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 4,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "hull_plate",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 361,
+    "key": "rift",
+    "name": "時空の裂け目",
+    "textures": {
+      "all": "rift"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": -1,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 12,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "portal_x",
+    "rift": true
+  },
+  {
+    "id": 362,
+    "key": "meteorite",
+    "name": "いん石",
+    "textures": {
+      "all": "meteorite"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 4,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "meteorite",
+        "count": 1
+      },
+      {
+        "item": "star_shard",
+        "count": 1,
+        "chance": 0.35
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 363,
+    "key": "present",
+    "name": "プレゼント箱",
+    "textures": {
+      "top": "present_top",
+      "bottom": "present_side",
+      "side": "present_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "present": true
   }
 ]

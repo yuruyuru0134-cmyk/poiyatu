@@ -89,7 +89,7 @@ export interface AnimalDef {
   /** 倒すと小さいのに分かれる（プルプル） */
   split?: string;
   /** どの世界の生き物か（75 章） */
-  dim?: 'nether' | 'end';
+  dim?: 'nether' | 'end' | 'space';
   /** ネザーの暗い所に出る重み */
   netherDark?: { weight: number };
   /** ネザーの砦に出る */

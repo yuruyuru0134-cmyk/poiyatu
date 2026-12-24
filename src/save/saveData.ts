@@ -30,6 +30,12 @@ export interface WorldInfo {
   hardcoreOver?: boolean;
   /** ハテノリュウを倒した（77 章） */
   dragonDead?: boolean;
+  /** 82 章：裂け目に入った場所（帰る所）、プレゼントを もらった日、宝の地図の 宝、使った ひみつの言葉、流れ星を 調べた夜 */
+  riftBack?: [number, number, number];
+  presentDay?: string;
+  treasure?: { x: number; z: number; found?: boolean; placed?: boolean };
+  secrets?: string[];
+  meteorNight?: number;
   /** 作った ゲートウェイの数（77 章） */
   gateways?: number;
   /** チェストの中身とかまど（19 の 3〜4章） */
@@ -44,7 +50,7 @@ export interface WorldInfo {
   /** リピーターの遅れ（74 章） */
   repeaters?: Record<string, number>;
   /** 置いたボート・トロッコ（73 章） */
-  vehicles?: { kind: 'boat' | 'minecart'; x: number; y: number; z: number; yaw: number }[];
+  vehicles?: { kind: 'boat' | 'minecart' | 'flying_carpet'; x: number; y: number; z: number; yaw: number }[];
   /** 植えたサトウキビ（65 章） */
   canes?: Record<string, number>;
   /** 植えた作物（21 の 3章） */
@@ -77,7 +83,7 @@ export interface PlayerSave {
   /** 最後にねむってからのティック（69 章） */
   rest?: number;
   /** いる世界（75 章） */
-  dim?: 'over' | 'nether' | 'end';
+  dim?: 'over' | 'nether' | 'end' | 'space';
   /** 実績と記録（71 章） */
   ach?: string[];
   stats?: Record<string, number>;

@@ -297,7 +297,7 @@ export class Renderer {
   /** 水の中（34 の 1章）：青い霧で遠くをかすませ、深いほど暗くする。depth＝海面からの深さ（水の外なら null） */
   setUnderwater(depth: number | null) {
     const fog = this.scene.fog as THREE.Fog;
-    this.skyDome.visible = this.clouds.visible = depth === null;
+    this.skyDome.visible = this.clouds.visible = depth === null && !this.noSky;
     if (depth === null) { fog.near = CHUNK * (QUALITY.renderDistance - 1.5); fog.far = CHUNK * (QUALITY.renderDistance + 0.2); return; }
     const W = B.underwater;
     const k = Math.min(1, depth / W.darkDepth);
@@ -312,6 +312,39 @@ export class Renderer {
   /** 暗視のくすり（76 章） */
   setNightVision(on: boolean, nether: boolean) { this.minUniform.value = on ? 0.75 : nether ? this.dimMin : B.light.minBrightness; }
   private dimMin = 0.36;
+  /** 宇宙（82 章）：まっ暗な空に 星と 太陽、大きな 地球のような星。島は 日の光で明るい */
+  private spaceOn = false;
+  private earth: THREE.Mesh | null = null;
+  setSpace(on: boolean) {
+    this.setNether(on);
+    this.spaceOn = on;
+    if (this.earth) this.earth.visible = on;
+    if (!on) return;
+    if (!this.earth) {
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 32;
+      const g = cv.getContext('2d')!;
+      g.fillStyle = '#2a6ad0'; g.fillRect(0, 0, 64, 32);
+      const r = makeRng('earth');
+      for (let i = 0; i < 26; i++) { g.fillStyle = i % 3 ? '#4aa84a' : '#c8b070'; g.fillRect(Math.floor(r() * 60), Math.floor(4 + r() * 22), 3 + Math.floor(r() * 7), 2 + Math.floor(r() * 4)); }
+      g.fillStyle = 'rgba(255,255,255,0.8)'; for (let i = 0; i < 18; i++) g.fillRect(Math.floor(r() * 62), Math.floor(r() * 30), 4 + Math.floor(r() * 6), 1);
+      g.fillStyle = '#f4f8ff'; g.fillRect(0, 0, 64, 2); g.fillRect(0, 30, 64, 2);
+      const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+      this.earth = new THREE.Mesh(new THREE.SphereGeometry(46, 24, 16), new THREE.MeshBasicMaterial({ map: tex, fog: false, depthWrite: false }));
+      this.earth.position.set(-150, -40, -210);
+      this.earth.renderOrder = -1;
+      this.sky.add(this.earth);
+    }
+    this.sky.visible = true; this.skyDome.visible = false; this.clouds.visible = false;
+    this.stars.visible = true; (this.stars.material as THREE.PointsMaterial).opacity = 1;
+    this.sunMesh.visible = true; this.moonMesh.visible = false;
+    this.sunMesh.position.set(160, 120, 60); this.sunMesh.lookAt(0, 0, 0);
+    const c = new THREE.Color('#02030a');
+    (this.scene.background as THREE.Color).copy(c);
+    const fog = this.scene.fog as THREE.Fog; fog.color.copy(c); fog.near = CHUNK * (QUALITY.renderDistance + 1); fog.far = CHUNK * (QUALITY.renderDistance + 3);
+    this.dayUniform.value = 1; this.dimMin = 0.3; this.minUniform.value = 0.3;
+    this.hemi.intensity = 1.6; this.sunLight.intensity = 1.2; this.itemMat.color.setScalar(1);
+  }
+
   /** ジ・エンド（77 章）：むらさきの空、星なし */
   setEnd(on: boolean) {
     this.setNether(on);
@@ -323,12 +356,14 @@ export class Renderer {
   }
 
   /** ネザー（75 章）：空が無い。赤いきり、少し明るめの暗さ */
+  private noSky = false;
   setNether(on: boolean) {
+    this.noSky = on;
     this.envUniform.value.setRGB(1, 1, 1);
     this.dimMin = 0.36;
     this.minUniform.value = on ? 0.36 : B.light.minBrightness;
     this.sky.visible = !on; this.sunMesh.visible = this.moonMesh.visible = !on; this.stars.visible = !on;
-    this.clouds.visible = !on;
+    this.clouds.visible = !on; this.skyDome.visible = !on;
     if (on) {
       const c = new THREE.Color('#3a0c08');
       (this.scene.background as THREE.Color).copy(c);
@@ -516,6 +551,7 @@ export class Renderer {
     this.lastT = now;
     this.timeUniform.value = (this.timeUniform.value + dt) % 3600;
     this.moveClouds(dt);
+    if (this.spaceOn) { this.sky.position.copy(this.camera.position); this.earth!.rotation.y += dt * 0.02; }
     this.renderer.render(this.scene, this.camera);
   }
 }

@@ -36,7 +36,7 @@ export const TILE_NAMES = [
   'rail_ns', 'rail_ew', 'rail_ne', 'rail_nw', 'rail_se', 'rail_sw', 'gold_rail_ns', 'gold_rail_ew',
   'redstone_ore', 'wire_off', 'wire_on', 'lever_off', 'lever_on', 'rtorch_on', 'rtorch_top_on', 'rtorch_off', 'rtorch_top_off', 'repeater_off', 'repeater_on', 'redstone_block', 'lamp_off', 'lamp_on',
   'piston_side', 'piston_face', 'sticky_face', 'piston_back', 'piston_inner', 'observer_side', 'observer_face', 'observer_back', 'hopper', 'dispenser_face', 'dropper_face',
-  'netherrack', 'soul_sand', 'nether_quartz_ore', 'nether_gold_ore', 'debris_top', 'debris_side', 'nether_bricks', 'portal', 'wart_0', 'wart_1', 'wart_2', 'wart_3', 'brewing', 'smithing_top', 'smithing_side',
+  'netherrack', 'soul_sand', 'nether_quartz_ore', 'nether_gold_ore', 'debris_top', 'debris_side', 'nether_bricks', 'portal', 'moon_rock', 'star_ore', 'hull_plate', 'rift', 'meteorite', 'present_top', 'present_side', 'wart_0', 'wart_1', 'wart_2', 'wart_3', 'brewing', 'smithing_top', 'smithing_side',
   'end_stone', 'end_stone_bricks', 'purpur', 'end_rod', 'frame_top', 'frame_top_eye', 'frame_side', 'end_portal', 'crystal_glow', 'dragon_egg', 'chorus', 'shulker_top', 'shulker_side', 'mossy_stone_bricks',
 ] as const;
 
@@ -507,6 +507,14 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'debris_top': p.fill((x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return vary(hex(d < 3 ? '#6a4a3a' : d < 5 ? '#4a3228' : '#3a2820'), r, 0.06); }); break;
     case 'debris_side': p.fill((x, y) => vary(hex((y + (x % 3)) % 4 === 0 ? '#2a1c16' : '#4a3228'), r, 0.08)); break;
     case 'nether_bricks': p.fill((x, y) => { const row = y >> 2, off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? hex('#1a0a0c') : vary(hex('#3a1418'), r, 0.06); }); break;
+    // 82 章：宇宙・流れ星・プレゼント
+    case 'moon_rock': { const a = tileNoise(r, 4); p.fill((x, y) => pal(['#7a7a80', '#85858c', '#90909a', '#9c9ca4', '#a8a8b0'], a(x, y) * 0.8 + r() * 0.2)); for (let k = 0; k < 3; k++) { const cx = 2 + Math.floor(r() * 12), cy = 2 + Math.floor(r() * 12); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) p.px(cx + dx, cy + dy, hex(dy < 0 || dx < 0 ? '#6a6a70' : '#b4b4bc')); } break; }
+    case 'star_ore': paint('moon_rock', p, r); for (const [x, y] of [[4, 4], [11, 6], [6, 11], [12, 12], [2, 9]]) { p.px(x, y, hex('#fff3a0')); p.px(x + 1, y, hex('#ffd23a')); p.px(x, y + 1, hex('#ffd23a')); p.px(x - 1, y, hex('#e8a020')); p.px(x, y - 1, hex('#ffffff')); } break;
+    case 'hull_plate': p.fill((x, y) => hex(x % 8 === 0 || y % 8 === 0 ? '#5a6070' : (x % 8 === 1 && y % 8 === 1) || (x % 8 === 6 && y % 8 === 6) ? '#c8d0dc' : y % 8 < 4 ? '#9aa4b4' : '#8a94a4')); break;
+    case 'rift': p.fill((x, y) => { const v = Math.sin(x * 1.3 + y * 0.6) * Math.cos(y * 0.9 - x * 0.3); return hex(v > 0.5 ? '#ffffff' : v > 0.1 ? '#c8a0ff' : v > -0.4 ? '#5a2ad0' : '#1a0a40'); }); break;
+    case 'meteorite': { const a = tileNoise(r, 3); p.fill((x, y) => pal(['#2a2428', '#3a3236', '#4a4044', '#5a4a48'], a(x, y) * 0.8 + r() * 0.2)); for (let k = 0; k < 4; k++) p.px(Math.floor(r() * 16), Math.floor(r() * 16), hex('#ff8a3a')); break; }
+    case 'present_side': p.fill((x, y) => hex(x === 7 || x === 8 ? '#f2d040' : (x + y) % 6 === 0 ? '#e85060' : '#d8303a')); break;
+    case 'present_top': p.fill((x, y) => hex(x === 7 || x === 8 || y === 7 || y === 8 ? '#f2d040' : (x + y) % 6 === 0 ? '#e85060' : '#d8303a')); for (const [x, y] of [[5, 5], [10, 5], [5, 10], [10, 10], [6, 6], [9, 6], [6, 9], [9, 9]]) p.px(x, y, hex('#ffe878')); break;
     case 'portal': p.fill((x, y) => { const v = Math.sin(x * 0.9 + y * 0.4) + Math.cos(y * 0.7 - x * 0.5); return hex(v > 0.8 ? '#c070ff' : v > -0.5 ? '#8a30d8' : '#5a1aa0'); }); break;
     case 'wart_0': case 'wart_1': case 'wart_2': case 'wart_3': { const st = Number(name.slice(-1)); p.fill((x, y) => (y > 13 - st * 3 && (x % 4 === 1 || x % 4 === 2) ? hex(st === 3 ? '#c8202a' : '#8a2a2a') : null)); break; }
     case 'brewing': p.fill((x, y) => (y < 3 ? vary(hex('#6a6a70'), r, 0.05) : x === 7 || x === 8 ? hex('#f2c040') : vary(hex('#9a9aa2'), r, 0.05))); break;

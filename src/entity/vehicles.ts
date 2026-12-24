@@ -5,7 +5,7 @@ import { block, isLiquid, isSolid } from '../core/registry';
 import { DIRV, OPP, exits, slopeY, type Dir, type RailShape } from '../gameplay/rails';
 import type { World } from '../world/world';
 
-export interface Vehicle { kind: 'boat' | 'minecart'; x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number; mesh: THREE.Group; ridden: boolean;
+export interface Vehicle { kind: 'boat' | 'minecart' | 'flying_carpet'; x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number; mesh: THREE.Group; ridden: boolean;
   /** トロッコ：今の向きと速さ（向きに沿って +） */ dir?: Dir; speed?: number; hits?: number }
 
 const V = B.vehicles;
@@ -27,6 +27,18 @@ function boatMesh(): THREE.Group {
   box(1.1, 0.06, 0.25, 0, 0.3, 0.2, wood);
   return g;
 }
+/** 空とぶじゅうたん（82 章）：赤い布に 金のふちと 青いもよう、四すみに ふさ */
+function carpetMesh(): THREE.Group {
+  const g = new THREE.Group();
+  const red = new THREE.MeshLambertMaterial({ color: 0xc8303a }), gold = new THREE.MeshLambertMaterial({ color: 0xf2d040 }), blue = new THREE.MeshLambertMaterial({ color: 0x3a6ad0 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 1.6), red); base.position.y = 0.05; g.add(base);
+  for (const z of [-0.78, 0.78]) { const e = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.06, 0.06), gold); e.position.set(0, 0.06, z); g.add(e); }
+  for (const x of [-0.53, 0.53]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.6), gold); e.position.set(x, 0.06, 0); g.add(e); }
+  const mid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.055, 0.8), blue); mid.position.y = 0.06; g.add(mid);
+  for (const x of [-0.55, 0.55]) for (const z of [-0.8, 0.8]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.06), gold); t.position.set(x, 0.0, z); g.add(t); }
+  return g;
+}
+
 function cartMesh(): THREE.Group {
   const g = new THREE.Group();
   const iron = new THREE.MeshLambertMaterial({ color: 0x8a8c94 }), dark = new THREE.MeshLambertMaterial({ color: 0x3a3c44 });
@@ -42,8 +54,8 @@ export class Vehicles {
   list: Vehicle[] = [];
   constructor(private scene: THREE.Scene) {}
 
-  add(kind: 'boat' | 'minecart', x: number, y: number, z: number, yaw = 0): Vehicle {
-    const mesh = kind === 'boat' ? boatMesh() : cartMesh();
+  add(kind: 'boat' | 'minecart' | 'flying_carpet', x: number, y: number, z: number, yaw = 0): Vehicle {
+    const mesh = kind === 'boat' ? boatMesh() : kind === 'flying_carpet' ? carpetMesh() : cartMesh();
     this.scene.add(mesh);
     const v: Vehicle = { kind, x, y, z, yaw, vx: 0, vy: 0, vz: 0, mesh, ridden: false, speed: 0, hits: 0 };
     if (kind === 'minecart') v.dir = Math.abs(Math.sin(yaw)) > Math.abs(Math.cos(yaw)) ? (Math.sin(yaw) > 0 ? 'w' : 'e') : Math.cos(yaw) > 0 ? 'n' : 's';
@@ -69,13 +81,33 @@ export class Vehicles {
   }
 
   /** 1こま分。乗っている時は forward（前に進む -1〜1）と yaw（向き）を使う */
-  update(world: World, dt: number, input: { forward: number; yaw: number }) {
+  update(world: World, dt: number, input: { forward: number; yaw: number; up?: boolean }) {
     for (const v of this.list) {
-      if (v.kind === 'boat') this.boat(world, v, dt, input);
+      if (v.kind === 'flying_carpet') this.carpet(world, v, dt, input);
+      else if (v.kind === 'boat') this.boat(world, v, dt, input);
       else this.cart(world, v, dt, input);
       v.mesh.position.set(v.x, v.y, v.z);
       v.mesh.rotation.y = v.yaw;
     }
+  }
+
+  /** 空とぶじゅうたん：乗っている間は 前へ 進み、ジャンプで 上がる。何もしないと ゆっくり 下がる。だれも 乗っていなければ その場に うかぶ */
+  private carpet(world: World, v: Vehicle, dt: number, input: { forward: number; yaw: number; up?: boolean }) {
+    const C = B.carpet;
+    const below = isSolid(world.get(Math.floor(v.x), Math.floor(v.y - 0.05), Math.floor(v.z)));
+    if (v.ridden) {
+      v.yaw = input.yaw;
+      const f = Math.max(0, input.forward);
+      const k = Math.min(1, dt * 3);
+      v.vx += (-Math.sin(v.yaw) * C.speed * f - v.vx) * k; v.vz += (-Math.cos(v.yaw) * C.speed * f - v.vz) * k;
+      v.vy = input.up ? C.climb : below ? 0 : -C.sink;
+    } else { v.vx *= 0.9; v.vz *= 0.9; v.vy = 0; }
+    const free = (x: number, y: number, z: number) => !isSolid(world.get(Math.floor(x), Math.floor(y + 0.1), Math.floor(z))) && !isSolid(world.get(Math.floor(x), Math.floor(y + 1.6), Math.floor(z)));
+    const nx = v.x + v.vx * dt, nz = v.z + v.vz * dt, ny = Math.min(125, v.y + v.vy * dt);
+    if (free(nx, v.y, v.z)) v.x = nx; else v.vx = 0;
+    if (free(v.x, v.y, nz)) v.z = nz; else v.vz = 0;
+    if (free(v.x, ny, v.z)) v.y = ny; else v.vy = 0;
+    v.mesh.rotation.z = Math.sin(performance.now() / 300) * 0.04;
   }
 
   /** ボート：水の上に浮かぶ。水の上は速さ8、氷の上は40、地面の上はほとんど進まない（本家と同じ） */

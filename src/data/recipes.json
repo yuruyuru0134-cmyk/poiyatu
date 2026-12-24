@@ -4005,5 +4005,129 @@
       "item": "shulker_box",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M",
+      "M",
+      "H"
+    ],
+    "keys": {
+      "M": "star_shard",
+      "H": "stick"
+    },
+    "result": {
+      "item": "star_sword",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      " H ",
+      " H "
+    ],
+    "keys": {
+      "M": "star_shard",
+      "H": "stick"
+    },
+    "result": {
+      "item": "star_pickaxe",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "M M"
+    ],
+    "keys": {
+      "M": "star_shard"
+    },
+    "result": {
+      "item": "star_helmet",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M M",
+      "MMM",
+      "MMM"
+    ],
+    "keys": {
+      "M": "star_shard"
+    },
+    "result": {
+      "item": "star_chestplate",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "M M",
+      "M M"
+    ],
+    "keys": {
+      "M": "star_shard"
+    },
+    "result": {
+      "item": "star_leggings",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "M M",
+      "M M"
+    ],
+    "keys": {
+      "M": "star_shard"
+    },
+    "result": {
+      "item": "star_boots",
+      "count": 1
+    },
+    "level": 5
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "WWW",
+      "WSW"
+    ],
+    "keys": {
+      "W": "wata_red",
+      "S": "star_shard"
+    },
+    "result": {
+      "item": "flying_carpet",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "paper",
+      "paper",
+      "gold_nugget"
+    ],
+    "result": {
+      "item": "treasure_map",
+      "count": 1
+    }
   }
 ]

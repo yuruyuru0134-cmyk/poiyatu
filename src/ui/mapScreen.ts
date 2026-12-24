@@ -103,6 +103,13 @@ export class MapScreen {
     ctx.lineWidth = 2;
     ctx.fill();
     ctx.stroke();
+    // 宝の地図の ×じるし（82 章）
+    const tr = this.game.info.treasure;
+    if (tr && !tr.found && this.game.dim === 'over') {
+      const tx = (tr.x - cx) * s + W / 2, tz = (tr.z - cz) * s + H / 2;
+      ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(tx - 8, tz - 8); ctx.lineTo(tx + 8, tz + 8); ctx.moveTo(tx + 8, tz - 8); ctx.lineTo(tx - 8, tz + 8); ctx.stroke();
+    }
     // 北
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 14px sans-serif';

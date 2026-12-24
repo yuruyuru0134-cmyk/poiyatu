@@ -5,9 +5,10 @@ import { Chunk, chunkKey } from './chunk';
 import { TerrainGenerator } from './terrain';
 import { NetherGenerator } from './nether';
 import { EndGenerator } from './end';
+import { SpaceGenerator } from './space';
 
 /** 世界の種類（75 章）：地上・ネザー（あとで ジ・エンド） */
-export type Dim = 'over' | 'nether' | 'end';
+export type Dim = 'over' | 'nether' | 'end' | 'space';
 
 export interface RayHit {
   x: number;
@@ -39,9 +40,11 @@ export class World {
   readonly nether: NetherGenerator | null = null;
   /** ジ・エンドの作り方（77 章） */
   readonly end: EndGenerator | null = null;
+  readonly space: SpaceGenerator | null = null;
   constructor(readonly seed: string, readonly dim: Dim = 'over') {
     if (dim === 'nether') { this.nether = new NetherGenerator(seed); this.gen = this.nether as unknown as TerrainGenerator; }
     else if (dim === 'end') { this.end = new EndGenerator(seed); this.gen = this.end as unknown as TerrainGenerator; }
+    else if (dim === 'space') { this.space = new SpaceGenerator(seed); this.gen = this.space as unknown as TerrainGenerator; }
     else this.gen = new TerrainGenerator(seed);
   }
 

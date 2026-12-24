@@ -201,5 +201,24 @@
     "name": "目で さがす",
     "desc": "エンダーアイで 要塞をさがす",
     "on": "eye"
+  },
+  {
+    "key": "space",
+    "name": "宇宙ひこうし",
+    "desc": "時空の裂け目から 宇宙へ行く",
+    "on": "dim",
+    "match": "space"
+  },
+  {
+    "key": "treasure",
+    "name": "宝さがしの名人",
+    "desc": "宝の地図の 宝を 見つける",
+    "on": "treasure"
+  },
+  {
+    "key": "secret",
+    "name": "ひみつを 知る者",
+    "desc": "ひみつの言葉を 1つ 見つける",
+    "on": "secret"
   }
 ]

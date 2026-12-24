@@ -45,7 +45,7 @@ import { FV, Redstone, placeFacing, type Face, type RsHost } from './gameplay/re
 import type { Dim } from './world/world';
 interface DimState { dim: Dim; world: World; water: WaterFlow; fluid: FluidSim; lava: LavaSim; rs: Redstone }
 /** 保存のチャンクの名前の頭（地上は なし） */
-const DIM_PREFIX: Record<Dim, string> = { over: '', nether: 'N|', end: 'E|' };
+const DIM_PREFIX: Record<Dim, string> = { over: '', nether: 'N|', end: 'E|', space: 'S|' };
 import { Vehicles, type Vehicle } from './entity/vehicles';
 import { DIRV, exits, shapeFrom, type Dir, type RailShape } from './gameplay/rails';
 import { planOf, structChestTable, structsNear } from './world/villages';
@@ -572,6 +572,7 @@ export class Game {
       if (text === null || !block(this.world.get(x, y, z))?.sign) return;
       if (text) this.signs.set(k, text); else this.signs.delete(k);
       this.signTexts.set(x, y, z, this.world.get(x, y, z), text);
+      if (text) this.secretWord(text, x, y, z);
     });
   }
 
@@ -1032,7 +1033,7 @@ export class Game {
       const table = this.lootedChests.has(bkey) ? null : siteChestTable(this.world.gen, hit.x, hit.y, hit.z);
       if (table) for (const l of B.loot[table]) addItem(c, l.item, l.count);
       // 村・ピラミッド・見張りの塔の宝箱（72 章）。ネザーの砦（75 章）
-      const st = this.lootedChests.has(bkey) ? null : this.dim === 'nether' ? (this.world.nether!.inFortress(hit.x, hit.y, hit.z) || this.world.nether!.inFortress(hit.x, hit.y - 1, hit.z) ? 'fortress_chest' : null) : this.dim === 'end' ? (this.world.end!.chestKind(hit.x, hit.y, hit.z) ? 'city_chest' : null) : this.dim === 'over' ? (structChestTable(this.world.gen, hit.x, hit.y, hit.z) ?? this.strongholdChest(hit.x, hit.y, hit.z)) : null;
+      const st = this.lootedChests.has(bkey) ? null : this.dim === 'nether' ? (this.world.nether!.inFortress(hit.x, hit.y, hit.z) || this.world.nether!.inFortress(hit.x, hit.y - 1, hit.z) ? 'fortress_chest' : null) : this.dim === 'space' ? (this.world.space!.chestAt(hit.x, hit.y, hit.z) ? 'space_chest' : null) : this.dim === 'end' ? (this.world.end!.chestKind(hit.x, hit.y, hit.z) ? 'city_chest' : null) : this.dim === 'over' ? (structChestTable(this.world.gen, hit.x, hit.y, hit.z) ?? this.strongholdChest(hit.x, hit.y, hit.z)) : null;
       if (st) for (const l of rollLoot(B.loot[st] as LootEntry[], Math.random)) addItem(c, l.item, l.count);
       if (st && this.dim === 'end' && this.world.end!.chestKind(hit.x, hit.y, hit.z) === 'ship') addItem(c, 'elytra', 1); // 船の宝箱には かならず エリトラ
       this.lootedChests.add(bkey);
@@ -1107,6 +1108,8 @@ export class Game {
       return;
     }
     if (def?.key === 'ender_eye') { this.throwEye(); return; }
+    if (target?.present) { this.openPresent(hit.x, hit.y, hit.z); return; }
+    if (def?.key === 'treasure_map') { this.readMap(); return; }
     if (def?.igniter && target?.explosive) {
       this.world.set(hit.x, hit.y, hit.z, AIR);
       this.entities.ignite(hit.id, hit.x, hit.y, hit.z, target.explosive.fuseTicks);
@@ -1152,7 +1155,7 @@ export class Game {
     // 食べ物：おなかが空いていれば食べる（21 の 1章）
     if (def?.food) { this.eat(def.key); return; }
     // ボート・トロッコ・レール（73 章）
-    if (def?.key === 'boat' || def?.key === 'minecart') { this.placeVehicle(def.key, hit, sx, sy); return; }
+    if (def?.key === 'boat' || def?.key === 'minecart' || def?.key === 'flying_carpet') { this.placeVehicle(def.key, hit, sx, sy); return; }
     if (def?.key === 'rail' || def?.key === 'gold_rail') { this.placeRail(def.key, hit); return; }
     if (def?.placeBlock && this.placeRedstone(def.placeBlock, hit)) return;
     if (def?.placeBlock) {
@@ -1868,6 +1871,7 @@ export class Game {
       return true;
     }
     if (key === 'ender_eye') { this.throwEye(); return true; }
+    if (key === 'treasure_map') { this.readMap(); return true; }
     if (key === 'warp_dama') {
       // ワープだま（69 章）：投げて、落ちた所へワープする
       if (this.bowCooldown > 0) return true;
@@ -2267,6 +2271,217 @@ export class Game {
     this.entities.dropItem('shulker_box', 1, x + 0.5, y + 0.5, z + 0.5, 0.3, has ? { extra: { box: JSON.stringify(encodeSlots(c!)) } } : undefined);
   }
 
+  // ---- 82 章：時空の裂け目・宇宙・流れ星・プレゼント・宝の地図・ひみつの言葉 ----
+  private riftAt: [number, number, number] | null = null;
+  private riftNight = -1;
+  private nightIndex() { return Math.floor((this.time + 12000) / B.time.dayTicks); }
+  /** 方角の ことば（北は -z） */
+  private dirWord(dx: number, dz: number): string {
+    const a = (Math.atan2(dx, -dz) * 180) / Math.PI;
+    return ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][((Math.round(a / 45) % 8) + 8) % 8];
+  }
+  /** 夜に ときどき、高い所に 裂け目が開く。朝に とじる */
+  private tickRift() {
+    const night = isNight(this.time);
+    if (!night) { if (this.riftAt) { const [x, y, z] = this.riftAt; for (const yy of [y, y + 1]) if (block(this.world.get(x, yy, z))?.rift) this.world.set(x, yy, z, AIR); this.riftAt = null; } return; }
+    const ni = this.nightIndex();
+    if (this.riftNight === ni || this.tickCount % 100 !== 0) return;
+    this.riftNight = ni;
+    if (Math.random() >= B.space.riftNightChance) return;
+    this.openRiftNear(B.space.riftDist[0], B.space.riftDist[1]);
+  }
+  /** 近くの いちばん高い所に 裂け目を開く */
+  openRiftNear(dmin: number, dmax: number): boolean {
+    const p = this.player;
+    let best: [number, number, number] | null = null;
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2, d = dmin + Math.random() * (dmax - dmin);
+      const x = Math.floor(p.x + Math.cos(a) * d), z = Math.floor(p.z + Math.sin(a) * d);
+      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
+      const y = this.world.surfaceY(x, z);
+      if (isLiquid(this.world.get(x, y, z))) continue;
+      if (!best || y > best[1]) best = [x, y, z];
+    }
+    if (!best) return false;
+    const [x, y, z] = best;
+    if (this.riftAt) { const [ox, oy, oz] = this.riftAt; for (const yy of [oy, oy + 1]) if (block(this.world.get(ox, yy, oz))?.rift) this.world.set(ox, yy, oz, AIR); }
+    this.world.set(x, y + 1, z, blockId('rift')); this.world.set(x, y + 2, z, blockId('rift'));
+    this.riftAt = [x, y + 1, z];
+    this.hud.toast(t('space.rift', { dir: this.dirWord(x - p.x, z - p.z) }), 4000);
+    this.sfx.fuse();
+    return true;
+  }
+  /** 宇宙に着く所：着く島の 裂け目の前 */
+  private spaceArrive(): [number, number, number] {
+    const [hx, hy, hz] = this.world.space!.homeRift();
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.world.ensureChunk(dx, dz);
+    return [hx, hy, hz - 3];
+  }
+  /** その場所から上へ、立てる所 */
+  private safeSpot(at: [number, number, number]): [number, number, number] {
+    const [x, , z] = at;
+    let y = Math.max(1, at[1]);
+    while (y < 126 && (isSolid(this.world.get(x, y, z)) || isSolid(this.world.get(x, y + 1, z)))) y++;
+    return [x, y, z];
+  }
+  /** 宇宙の 毎ティック：おちたら 着く島へ もどす、生き物が わく */
+  private tickSpace() {
+    const p = this.player;
+    p.fallDistance = Math.min(p.fallDistance, 2); // 軽いので 落ちても いたくない
+    if (p.y < B.space.voidY) { const s = this.spaceArrive(); p.x = s[0] + 0.5; p.y = s[1]; p.z = s[2] + 0.5; p.vx = p.vy = p.vz = 0; this.hud.toast(t('space.drift'), 2400); }
+    if (this.tickCount % B.nether.spawnEveryTicks !== 0) return;
+    const n = this.mobs.list.filter((m) => ANIMAL_DEFS[m.kind]?.dim === 'space').length;
+    if (n >= B.space.maxMobs) return;
+    const kind = !this.peaceful && Math.random() < 0.35 ? 'gingabachi' : 'puchinaut';
+    for (let a = 0; a < 8; a++) {
+      const ang = Math.random() * Math.PI * 2, d = 12 + Math.random() * 24;
+      const x = Math.floor(p.x + Math.cos(ang) * d), z = Math.floor(p.z + Math.sin(ang) * d);
+      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
+      const y = this.world.surfaceY(x, z);
+      if (y < 3 || this.world.get(x, y, z) !== blockId('moon_rock')) continue;
+      this.mobs.add(kind, x + 0.5, y + (kind === 'gingabachi' ? 4 : 1), z + 0.5);
+      return;
+    }
+  }
+
+  /** 流れ星の夜：夜ごとに ときどき、1つ 近くに 落ちて いん石の くぼみが できる */
+  private meteor: { x: number; y: number; z: number; tx: number; ty: number; tz: number; t: number; mesh: THREE.Object3D } | null = null;
+  private meteorNight = -1;
+  private tickMeteor() {
+    if (this.meteor) {
+      const m = this.meteor, M = B.meteor;
+      m.t++;
+      const k = m.t / M.fallTicks;
+      m.mesh.position.set(m.x + (m.tx - m.x) * k, m.y + (m.ty - m.y) * k, m.z + (m.tz - m.z) * k);
+      if (m.t % 2 === 0) this.effects.poof(m.mesh.position.x, m.mesh.position.y, m.mesh.position.z, 0xffb040);
+      if (m.t >= M.fallTicks) this.meteorLand();
+      return;
+    }
+    if (!isNight(this.time) || this.tickCount % 100 !== 0) return;
+    const ni = this.nightIndex();
+    if (this.meteorNight === ni) return;
+    this.meteorNight = ni;
+    if (Math.random() < B.meteor.nightChance) this.dropMeteor();
+  }
+  dropMeteor() {
+    const p = this.player, M = B.meteor;
+    const a = Math.random() * Math.PI * 2, d = M.dist[0] + Math.random() * (M.dist[1] - M.dist[0]);
+    const tx = Math.floor(p.x + Math.cos(a) * d), tz = Math.floor(p.z + Math.sin(a) * d);
+    if (!this.world.getChunk(Math.floor(tx / CHUNK), Math.floor(tz / CHUNK))) return;
+    const ty = this.world.surfaceY(tx, tz) + 1;
+    const mesh = this.renderer.makeFireball(0xff8a2a, 0xfff0a0);
+    this.meteor = { x: tx - 60, y: 120, z: tz - 30, tx, ty, tz, t: 0, mesh };
+    this.hud.toast(t('meteor.come', { dir: this.dirWord(tx - p.x, tz - p.z) }), 3600);
+  }
+  private meteorLand() {
+    const m = this.meteor!;
+    this.renderer.removeObject(m.mesh);
+    this.meteor = null;
+    const R = B.meteor.crater;
+    // くぼみ（まわりの ブロックを けずる。ダメージは 近くだけ）
+    for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) for (let dy = -R; dy <= 1; dy++) {
+      if (dx * dx + dz * dz + dy * dy * 2 > R * R + 1) continue;
+      const id = this.world.get(m.tx + dx, m.ty + dy, m.tz + dz);
+      if (id !== AIR && (block(id)?.hardness ?? 0) >= 0 && id !== blockId('bedrock')) this.world.set(m.tx + dx, m.ty + dy, m.tz + dz, AIR);
+    }
+    const by = m.ty - Math.ceil(R / 1.4) - 1;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.world.set(m.tx + dx, by, m.tz + dz, blockId('meteorite'));
+    this.world.set(m.tx, by + 1, m.tz, blockId('star_ore'));
+    this.effects.explosion(m.tx + 0.5, m.ty, m.tz + 0.5, 3, Math.hypot(m.tx - this.player.x, m.tz - this.player.z));
+    this.sfx.explosion(2, Math.hypot(m.tx - this.player.x, m.tz - this.player.z));
+    const p = this.player;
+    if (Math.hypot(m.tx - p.x, m.ty - p.y, m.tz - p.z) < R + 1.5) this.hurtPlayer(this.enemyDmg(6), t('meteor.hit'));
+    this.hud.toast(t('meteor.land'), 3000);
+  }
+
+  /** 12月は 1日1回、近くに プレゼント箱（クリスマスは あいさつ つき） */
+  private tickPresent() {
+    if (this.tickCount < 600) return;
+    const now = new Date();
+    if (now.getMonth() + 1 !== B.present.month) return;
+    const day = now.toISOString().slice(0, 10);
+    if (this.info.presentDay === day) return;
+    const p = this.player;
+    if (!p.onGround) return;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    for (const d of [3, 4, 2, 5]) {
+      const x = Math.floor(p.x + fx * d), z = Math.floor(p.z + fz * d);
+      const y = this.world.surfaceY(x, z) + 1;
+      if (this.world.get(x, y, z) !== AIR || isLiquid(this.world.get(x, y - 1, z))) continue;
+      this.world.set(x, y, z, blockId('present'));
+      this.info.presentDay = day;
+      const xmas = now.getDate() === 24 || now.getDate() === 25;
+      this.hud.toast(t(xmas ? 'present.xmas' : 'present.came'), 4000);
+      this.effects.poof(x + 0.5, y + 0.5, z + 0.5, 0xf2d040);
+      return;
+    }
+  }
+  private openPresent(x: number, y: number, z: number) {
+    this.world.set(x, y, z, AIR);
+    for (const l of rollLoot(B.loot.present_box as LootEntry[], Math.random)) this.entities.dropItem(l.item, l.count, x + 0.5, y + 0.5, z + 0.5, 0.8);
+    this.effects.poof(x + 0.5, y + 0.5, z + 0.5, 0xd8303a);
+    this.sfx.fuse();
+    this.hud.toast(t('present.open'), 2000);
+  }
+
+  /** 宝の地図：宝の場所を きめて（まだなら）、方角と きょりを 教える。地図にも ×じるし */
+  readMap() {
+    if (this.dim !== 'over') { this.hud.toast(t('treasure.over'), 1800); return; }
+    const p = this.player, T = B.treasure;
+    let tr = this.info.treasure;
+    if (!tr || tr.found) {
+      const a = Math.random() * Math.PI * 2, d = T.dist[0] + Math.random() * (T.dist[1] - T.dist[0]);
+      tr = this.info.treasure = { x: Math.floor(p.x + Math.cos(a) * d), z: Math.floor(p.z + Math.sin(a) * d) };
+    }
+    const dx = tr.x - p.x, dz = tr.z - p.z;
+    this.hud.toast(t('treasure.where', { dir: this.dirWord(dx, dz), n: Math.round(Math.hypot(dx, dz)) }), 3600);
+  }
+  private tickTreasure() {
+    const tr = this.info.treasure, p = this.player;
+    if (!tr || tr.found || Math.hypot(tr.x - p.x, tr.z - p.z) > B.treasure.near) return;
+    const y = this.world.surfaceY(tr.x, tr.z) - B.treasure.depth;
+    this.world.set(tr.x, y, tr.z, blockId('chest'));
+    const k = this.pk(tr.x, y, tr.z), c = this.chest(k);
+    for (const l of rollLoot(B.loot.treasure_chest as LootEntry[], Math.random)) addItem(c, l.item, l.count);
+    this.lootedChests.add(k);
+    tr.found = true;
+    this.hud.toast(t('treasure.here'), 4000);
+    this.effects.poof(tr.x + 0.5, y + B.treasure.depth + 1, tr.z + 0.5, 0xf2d040);
+    this.achieve(this.ach.event('treasure'));
+  }
+
+  /** ひみつの言葉（82 章）：看板に 書くと ふしぎな ことが おきる */
+  private secretWord(text: string, x: number, y: number, z: number) {
+    const w = text.replace(/[\s　！!。、]/g, '');
+    const kind = (B.secrets as Record<string, string>)[w];
+    if (!kind) return;
+    const used = (this.info.secrets ??= []);
+    const once = kind === 'chest' || kind === 'rift';
+    if (once && used.includes(w)) { this.hud.toast(t('secret.used'), 2000); return; }
+    if (once) used.push(w);
+    this.hud.toast(t('secret.' + kind), 3200);
+    this.achieve(this.ach.event('secret'));
+    if (kind === 'chest') {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (this.world.get(x + dx, y, z + dz) !== AIR) continue;
+        this.world.set(x + dx, y, z + dz, blockId('chest'));
+        const k = this.pk(x + dx, y, z + dz), c = this.chest(k);
+        for (const l of rollLoot(B.loot.treasure_chest as LootEntry[], Math.random)) addItem(c, l.item, l.count);
+        this.lootedChests.add(k);
+        this.effects.poof(x + dx + 0.5, y + 0.5, z + dz + 0.5, 0xf2d040);
+        break;
+      }
+    } else if (kind === 'stars') {
+      if (!isNight(this.time)) this.time = Math.floor(this.time / B.time.dayTicks) * B.time.dayTicks + B.time.nightStart + 500;
+      this.meteorNight = this.nightIndex();
+      this.dropMeteor();
+    } else if (kind === 'float') {
+      this.pfx.add('levitation', 1, 60);
+    } else if (kind === 'rift') {
+      this.openRiftNear(4, 8);
+    }
+  }
+
   /** ネザーの門に火を付ける（75 章）：黒曜石の わく（中が はば2〜21・高さ3〜21）の中を 門でうめる */
   private lightPortal(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number }): boolean {
     const OB = blockId('obsidian');
@@ -2313,6 +2528,11 @@ export class Game {
     // エンドポータルと ゲートウェイは すぐ 飛ぶ（本家と同じ。77 章）
     if (!this.vehicle && [p.y + 0.05, p.y + 0.6].some((yy) => cellAt(yy)?.endPortal)) { this.travel(this.dim === 'end' ? 'over' : 'end'); return; }
     if (this.dim === 'end' && [p.y + 0.05, p.y + 1].some((yy) => cellAt(yy)?.gateway)) { this.gatewayJump(); return; }
+    // 時空の裂け目（82 章）：地上からは 宇宙へ、宇宙からは 入った所へ
+    if (!this.vehicle && [p.y + 0.1, p.y + 1].some((yy) => cellAt(yy)?.rift)) {
+      if (this.dim === 'over') { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); this.info.riftBack = [Math.floor(p.x - fx * 2), Math.floor(p.y), Math.floor(p.z - fz * 2)]; this.travel('space'); return; }
+      if (this.dim === 'space') { this.travel('over'); return; }
+    }
     const inP = [p.y + 0.1, p.y + 1].some((yy) => cellAt(yy)?.portal);
     if (!inP || this.vehicle || this.riding) { this.portalT = 0; return; }
     if (++this.portalT === 1) this.hud.toast(t('nether.wait'), 1800);
@@ -2325,7 +2545,9 @@ export class Game {
   travel(to: Dim) {
     const p = this.player, from = this.dim;
     const k = to === 'nether' ? 1 / B.nether.scale : B.nether.scale;
-    const tx = Math.floor(p.x * (from === 'end' || to === 'end' ? 1 : k)), tz = Math.floor(p.z * (from === 'end' || to === 'end' ? 1 : k));
+    const back = this.info.riftBack;
+    const one = from === 'end' || to === 'end';
+    const tx = to === 'space' ? 0 : from === 'space' && back ? back[0] : Math.floor(p.x * (one ? 1 : k)), tz = to === 'space' ? 0 : from === 'space' && back ? back[2] : Math.floor(p.z * (one ? 1 : k));
     // 今の世界の物を かたづける
     for (const m of [...this.mobs.list]) this.mobs.remove(m);
     this.entities.clearItems();
@@ -2333,15 +2555,17 @@ export class Game {
     for (const key of [...this.world.chunks.keys()]) this.renderer.removeChunkMesh(key);
     const d = this.makeDim(to);
     this.useDim(d);
-    if (to === 'end') this.renderer.setEnd(true); else this.renderer.setNether(to === 'nether');
+    this.renderer.setSpace(false);
+    if (to === 'end') this.renderer.setEnd(true); else if (to === 'space') this.renderer.setSpace(true); else this.renderer.setNether(to === 'nether');
+    this.player.gravityMul = to === 'space' ? B.space.gravity : 1;
     for (const v of this.vehicles.list) v.mesh.visible = to === 'over';
     this.signTexts.setVisible(to === 'over'); this.decor.setVisible(to === 'over');
     // 行き先のまわりを作る
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) this.world.ensureChunk(Math.floor(tx / CHUNK) + dx, Math.floor(tz / CHUNK) + dz);
-    const spot = to === 'end' ? this.endPlatform() : from === 'end' ? this.spawnSpot() : this.findPortal(tx, tz) ?? this.makePortal(tx, tz);
+    const spot = to === 'end' ? this.endPlatform() : to === 'space' ? this.spaceArrive() : from === 'space' ? (back ? this.safeSpot(back) : this.spawnSpot()) : from === 'end' ? this.spawnSpot() : this.findPortal(tx, tz) ?? this.makePortal(tx, tz);
     p.x = spot[0] + 0.5; p.y = spot[1]; p.z = spot[2] + 0.5; p.vx = p.vy = p.vz = 0; p.fallDistance = 0;
     this.portalCd = 80;
-    this.hud.toast(t(to === 'end' ? 'end.enter' : to === 'nether' ? 'nether.enter' : 'nether.back'), 2600);
+    this.hud.toast(t(to === 'space' ? 'space.enter' : from === 'space' ? 'space.back' : to === 'end' ? 'end.enter' : to === 'nether' ? 'nether.enter' : 'nether.back'), 2600);
     if (to === 'end' && !this.info.dragonDead) { const [dx, dy, dz] = B.end.dragonSpawn as number[]; this.mobs.spawnEndDragon(dx, dy, dz); this.hud.toast(t('end.dragon'), 3600); }
     this.achieve(this.ach.event('dim', to));
     this.sfx.explosion(0.3, 10);
@@ -2603,7 +2827,7 @@ export class Game {
     const v = this.vehicleAt(sx, sy);
     if (!v) return false;
     this.vehicle = v; v.ridden = true;
-    this.hud.toast(t(v.kind === 'boat' ? 'veh.boat' : 'veh.cart'), 2200);
+    this.hud.toast(t(v.kind === 'boat' ? 'veh.boat' : v.kind === 'flying_carpet' ? 'carpet.ride' : 'veh.cart'), 2200);
     this.achieve(this.ach.event('ride'));
     return true;
   }
@@ -2628,8 +2852,11 @@ export class Game {
     }
   }
   /** ボートは水の上、トロッコはレールの上に置く（73 章） */
-  private placeVehicle(kind: 'boat' | 'minecart', hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number; id: number }, sx = window.innerWidth / 2, sy = window.innerHeight / 2) {
-    if (kind === 'minecart') {
+  private placeVehicle(kind: 'boat' | 'minecart' | 'flying_carpet', hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number; id: number }, sx = window.innerWidth / 2, sy = window.innerHeight / 2) {
+    if (kind === 'flying_carpet') {
+      if (this.dim !== 'over') { this.hud.toast(t('carpet.over'), 1800); return; }
+      this.vehicles.add('flying_carpet', hit.x + hit.nx + 0.5, hit.y + hit.ny + 0.3, hit.z + hit.nz + 0.5, this.player.yaw);
+    } else if (kind === 'minecart') {
       if (!block(hit.id)?.rail) { this.hud.toast(t('veh.needRail'), 1600); return; }
       this.vehicles.add('minecart', hit.x + 0.5, hit.y + 0.0625, hit.z + 0.5, this.player.yaw);
     } else {
@@ -3029,6 +3256,8 @@ export class Game {
     if (this.tickCount % 40 === 0 && this.dim === 'nether') this.growWart();
     this.portalTick(); // ネザーの門（75 章）
     this.tickEye();
+    if (this.dim === 'over') { this.tickRift(); this.tickMeteor(); if (this.tickCount % 20 === 0) { this.tickPresent(); this.tickTreasure(); } }
+    if (this.dim === 'space') this.tickSpace();
     if (this.dim === 'end') this.tickEnd(); // ジ・エンド（77 章）
     if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
     if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time), this.weather.raining);
@@ -3418,9 +3647,9 @@ export class Game {
       // 乗っている間：しゃがむと降りる（35 の 1章）
       if (this.riding && (inp.sneak || this.riding.hp <= 0 || !this.mobs.list.includes(this.riding))) this.dismount();
       if (this.vehicle && inp.sneak) this.leaveVehicle();
-      if (this.dim === 'over') this.vehicles.update(this.world, dt, { forward: inp.forward, yaw: this.player.yaw });
+      if (this.dim === 'over') this.vehicles.update(this.world, dt, { forward: inp.forward, yaw: this.player.yaw, up: inp.jump });
       const riding = this.riding;
-      if (this.vehicle) { const p = this.player, v = this.vehicle; p.x = v.x; p.y = v.y + (v.kind === 'boat' ? 0.15 : 0.3); p.z = v.z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.onGround = true; }
+      if (this.vehicle) { const p = this.player, v = this.vehicle; p.x = v.x; p.y = v.y + (v.kind === 'boat' ? 0.15 : v.kind === 'flying_carpet' ? 0.12 : 0.3); p.z = v.z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.onGround = true; }
       else this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: riding ? false : inp.sneak, sprint: riding ? false : sprint }, dt);
       if (riding) {
         const p = this.player;

@@ -2944,5 +2944,91 @@
     "name": "シュルカーボックス",
     "maxStack": 1,
     "placeBlock": "shulker_box"
+  },
+  {
+    "key": "star_shard",
+    "name": "星のかけら",
+    "maxStack": 64
+  },
+  {
+    "key": "star_pickaxe",
+    "name": "星のつるはし",
+    "maxStack": 1,
+    "tool": {
+      "type": "pickaxe",
+      "tier": "diamond",
+      "speed": 10,
+      "durability": 1800
+    }
+  },
+  {
+    "key": "star_sword",
+    "name": "星の剣",
+    "maxStack": 1,
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.7,
+      "durability": 1800
+    },
+    "weapon": {
+      "damage": 9,
+      "sweep": 3,
+      "sweepRadius": 1.8
+    }
+  },
+  {
+    "key": "star_helmet",
+    "name": "星のかぶと",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 3,
+      "durability": 420,
+      "toughness": 2
+    }
+  },
+  {
+    "key": "star_chestplate",
+    "name": "星のむねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 8,
+      "durability": 560,
+      "toughness": 2
+    }
+  },
+  {
+    "key": "star_leggings",
+    "name": "星のすねあて",
+    "maxStack": 1,
+    "armor": {
+      "slot": 2,
+      "points": 6,
+      "durability": 530,
+      "toughness": 2
+    }
+  },
+  {
+    "key": "star_boots",
+    "name": "星のくつ",
+    "maxStack": 1,
+    "armor": {
+      "slot": 3,
+      "points": 3,
+      "durability": 460,
+      "toughness": 2
+    }
+  },
+  {
+    "key": "treasure_map",
+    "name": "宝の地図",
+    "maxStack": 1
+  },
+  {
+    "key": "flying_carpet",
+    "name": "空とぶじゅうたん",
+    "maxStack": 1
   }
 ]

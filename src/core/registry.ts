@@ -61,6 +61,10 @@ export interface BlockDef {
   portal?: boolean;
   /** エンドポータル・ゲートウェイ・エンドクリスタル（77 章） */
   endPortal?: boolean;
+  /** 時空の裂け目（82 章） */
+  rift?: boolean;
+  /** プレゼント箱（82 章） */
+  present?: boolean;
   gateway?: boolean;
   crystal?: boolean;
   /** ソウルサンド：上を歩くと おそい */

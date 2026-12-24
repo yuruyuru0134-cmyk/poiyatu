@@ -57,6 +57,8 @@ export class Player {
   boost = 0;
   /** 浮遊（カラガイの弾。77 章）の段階 */
   levitate = 0;
+  /** 重さの倍率（宇宙は 軽い。82 章） */
+  gravityMul = 1;
   private prevJump = false;
   private glideT = 0;
   jumpMul = 1;
@@ -131,7 +133,7 @@ export class Player {
       this.vy = Math.max(this.vy, -3);
       if (this.current && this.current[1] < 0) this.vy = Math.max(-B.water.fallingPush, this.vy - B.water.fallingPush * 4 * dt); // 滝は下へ押す
     } else {
-      this.vy -= P.gravity * dt;
+      this.vy -= P.gravity * this.gravityMul * dt;
       if (input.jump && this.onGround && !this.onLadder) { this.vy = P.jumpVelocity * this.jumpMul; this.jumps++; }
       this.vy = Math.max(this.vy, -60);
       // 浮遊のブーツ：空中でジャンプを押している間はゆっくり上がり、落ちるのもゆっくり
