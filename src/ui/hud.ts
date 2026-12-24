@@ -13,7 +13,7 @@ import { InvScreen } from './invScreen';
 import { ZukanScreen } from './zukanScreen';
 import { MapScreen } from './mapScreen';
 import { MomentQuiz } from './momentQuiz';
-import { LEVELS, learnLevel, setLearnLevel } from '../gameplay/learn';
+import { LEVELS, learnLevel, setLearnLevel, SUBJECT_PICKS, quizSubject, setQuizSubject } from '../gameplay/learn';
 import { levelOf } from '../gameplay/level';
 
 export interface Slot {
@@ -135,6 +135,11 @@ export class Hud {
     const lnLabel = () => { ln.textContent = t('learn.label', { v: t('learn.' + learnLevel()) }); };
     ln.addEventListener('click', (e) => { e.stopPropagation(); setLearnLevel(LEVELS[(LEVELS.indexOf(learnLevel()) + 1) % LEVELS.length]); lnLabel(); });
     lnLabel();
+    // クイズの 教科（85 章）：ぜんぶ → 算数 → 国語 → 英語 → 理科 → 社会 → ぼうけん
+    const sb = this.pauseEl.querySelector('[data-act="subject"]') as HTMLButtonElement;
+    const sbLabel = () => { sb.textContent = t('subject.label', { v: t('subject.' + quizSubject()) }); };
+    sb.addEventListener('click', (e) => { e.stopPropagation(); setQuizSubject(SUBJECT_PICKS[(SUBJECT_PICKS.indexOf(quizSubject()) + 1) % SUBJECT_PICKS.length]); sbLabel(); });
+    sbLabel();
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
     // 保存して終了：保存できたらタイトルに戻る（04 の 5章）
     this.pauseEl.querySelector('[data-act="quit"]')!.addEventListener('click', async () => {

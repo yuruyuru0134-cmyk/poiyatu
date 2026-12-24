@@ -347,5 +347,13 @@
   "space.suitOff": "宇宙服を ぬいだ！ このままだと 地上へ もどされる",
   "space.suitBack": "宇宙服を ぬいだので 地上へ もどってきた",
   "rift.near": "地面に 紫の裂け目が ある！ 入ると 宇宙へ 行けるよ",
-  "rift.nearNoSuit": "地面に 紫の裂け目が ある…。宇宙服と 宇宙ヘルメットを 着たら 入ってみよう"
+  "rift.nearNoSuit": "地面に 紫の裂け目が ある…。宇宙服と 宇宙ヘルメットを 着たら 入ってみよう",
+  "subject.label": "クイズの教科：{v}",
+  "subject.all": "ぜんぶ",
+  "subject.math": "算数",
+  "subject.kokugo": "国語",
+  "subject.english": "英語",
+  "subject.science": "理科・生活",
+  "subject.social": "社会・生活",
+  "subject.game": "ぼうけんの話"
 }

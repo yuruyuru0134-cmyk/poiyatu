@@ -1622,7 +1622,9 @@
         }
       ]
     },
-    "momentRetryMs": 1300
+    "momentRetryMs": 1300,
+    "schoolRate": 0.8,
+    "_noteSchool": "85 章。教科「ぜんぶ」の時、学校の勉強の問題を出す割合（のこりは ぼうけんの話）"
   },
   "gear": {
     "floatRise": 4.5,

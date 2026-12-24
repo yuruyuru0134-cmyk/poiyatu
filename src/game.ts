@@ -22,7 +22,7 @@ import { hutOrigins } from './world/structures';
 import { siteAround, siteChestTable, siteSpawnSpot, sitesNear, storyNear, towerNear, type Site } from './world/sites';
 import NPCS from './data/npcs.json';
 import { attackBonus, cookBonus, cookSpeed, craftSave, digMul, growMul, isCooked, migrateSkills, newSkills, skillLevel, tameBonus, type SkillKey, type SkillXp } from './gameplay/skills';
-import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS } from './gameplay/learn';
+import { entry, entryForItem, firstSentence, learnLevel, QUIZ_ITEMS, quizById, isMadeQuiz } from './gameplay/learn';
 
 export interface NpcDef { key: string; quiz?: boolean; lines: string[]; trades: { give: { item: string; count: number }[]; get: { item: string; count: number } }[] }
 import { Renderer } from './render/renderer';
@@ -1583,12 +1583,12 @@ export class Game {
 
   /** クイズに答える（32 の 7章）。正解なら true。初めての正解だけコインがもらえる */
   answerQuiz(id: string, choice: number): boolean {
-    const qz = QUIZ_ITEMS.find((x) => x.id === id);
+    const qz = quizById(id);
     if (!qz) return false;
     const ok = qz.answer === choice;
     if (ok) {
       const first = !this.quizSolved.has(id);
-      this.quizSolved.add(id);
+      if (!isMadeQuiz(id)) this.quizSolved.add(id); // 学校の問題は 毎回 新しいので 覚えない（85 章）
       const qx = first ? B.learn.quizXp : B.learn.quizRepeatXp;
       if (first) addItem(this.allSlots(), 'ruin_coin', B.learn.quizCoin);
       this.gainXp(qx);

@@ -3,7 +3,7 @@ import { TerrainGenerator } from '../src/world/terrain';
 import { breakTicks, canHarvest } from '../src/gameplay/breaking';
 import { block, blockId, item } from '../src/core/registry';
 import { B, CHUNK, HEIGHT } from '../src/core/balance';
-import { ZUKAN_ENTRIES, QUIZ_ITEMS, LEVELS, entryForItem, pickQuiz, firstSentence } from '../src/gameplay/learn';
+import { ZUKAN_ENTRIES, QUIZ_ITEMS, LEVELS, entryForItem, pickQuiz, pickGameQuiz, firstSentence } from '../src/gameplay/learn';
 import ANIMALS from '../src/data/animals.json';
 import RECIPES from '../src/data/recipes.json';
 
@@ -80,7 +80,7 @@ describe('T-83 図鑑・クイズ・実験のデータ', () => {
     for (const q of QUIZ_ITEMS) { expect(q.choices.length).toBe(3); expect(q.answer).toBeGreaterThanOrEqual(0); expect(q.answer).toBeLessThan(3); }
     const easy = QUIZ_ITEMS.filter((q) => q.level === 'easy');
     const solved = new Set(easy.slice(1).map((q) => q.id));
-    expect(pickQuiz('easy', solved, () => 0.5)?.id).toBe(easy[0].id);
+    expect(pickGameQuiz('easy', solved, () => 0.5)?.id).toBe(easy[0].id);
   });
   it('豆知識は最初の1文', () => expect(firstSentence('あいう。えお。')).toBe('あいう。'));
 });

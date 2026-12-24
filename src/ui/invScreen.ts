@@ -10,7 +10,7 @@ import type { Game, NpcDef } from '../game';
 import { ANIMAL_DEFS } from '../entity/mobs';
 import NPCS from '../data/npcs.json';
 import { countOf } from '../gameplay/inventory';
-import { QUIZ_ITEMS, learnLevel, pickQuiz } from '../gameplay/learn';
+import { QUIZ_ITEMS, learnLevel, pickQuiz, quizById } from '../gameplay/learn';
 import { B } from '../core/balance';
 import type { Hud } from './hud';
 
@@ -286,7 +286,7 @@ export class InvScreen {
 
   /** クイズ：問題・3つの答え・正解なら説明とごほうび */
   private renderQuiz(box: HTMLElement) {
-    const q = QUIZ_ITEMS.find((x) => x.id === this.quiz!.id)!;
+    const q = quizById(this.quiz!.id)!;
     const picked = this.quiz!.picked;
     const p = document.createElement('p');
     p.className = 'qtext';
