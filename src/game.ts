@@ -2274,6 +2274,7 @@ export class Game {
   // ---- 82 章：時空の裂け目・宇宙・流れ星・プレゼント・宝の地図・ひみつの言葉 ----
   private riftAt: [number, number, number] | null = null;
   private riftNight = -1;
+  private riftClose = 0;
   private nightIndex() { return Math.floor((this.time + 12000) / B.time.dayTicks); }
   /** 方角の ことば（北は -z） */
   private dirWord(dx: number, dz: number): string {
@@ -2283,7 +2284,8 @@ export class Game {
   /** 夜に ときどき、高い所に 裂け目が開く。朝に とじる */
   private tickRift() {
     const night = isNight(this.time);
-    if (!night) { if (this.riftAt) { const [x, y, z] = this.riftAt; for (const yy of [y, y + 1]) if (block(this.world.get(x, yy, z))?.rift) this.world.set(x, yy, z, AIR); this.riftAt = null; } return; }
+    if (this.riftAt && this.time >= this.riftClose) { const [x, y, z] = this.riftAt; for (const yy of [y, y + 1]) if (block(this.world.get(x, yy, z))?.rift) this.world.set(x, yy, z, AIR); this.riftAt = null; }
+    if (!night) return;
     const ni = this.nightIndex();
     if (this.riftNight === ni || this.tickCount % 100 !== 0) return;
     this.riftNight = ni;
@@ -2307,6 +2309,9 @@ export class Game {
     if (this.riftAt) { const [ox, oy, oz] = this.riftAt; for (const yy of [oy, oy + 1]) if (block(this.world.get(ox, yy, oz))?.rift) this.world.set(ox, yy, oz, AIR); }
     this.world.set(x, y + 1, z, blockId('rift')); this.world.set(x, y + 2, z, blockId('rift'));
     this.riftAt = [x, y + 1, z];
+    // 夜に開いたら 朝に、昼に開いたら 半日で とじる
+    const D = B.time.dayTicks, tod = ((this.time % D) + D) % D;
+    this.riftClose = isNight(this.time) && tod >= B.time.nightStart ? this.time - tod + B.time.nightEnd : this.time + D / 2;
     this.hud.toast(t('space.rift', { dir: this.dirWord(x - p.x, z - p.z) }), 4000);
     this.sfx.fuse();
     return true;
@@ -2324,9 +2329,21 @@ export class Game {
     while (y < 126 && (isSolid(this.world.get(x, y, z)) || isSolid(this.world.get(x, y + 1, z)))) y++;
     return [x, y, z];
   }
+  /** 宇宙服（ヘルメット＋服）を 着ているか（83 章）。クリエイティブは いらない */
+  suited(): boolean {
+    if (this.creative) return true;
+    const sp = (i: number) => { const s = this.armor[i]; return !!s && s.count > 0 && !!item(s.key)?.armor?.space; };
+    return sp(0) && sp(1);
+  }
+  private suitOff = 0;
   /** 宇宙の 毎ティック：おちたら 着く島へ もどす、生き物が わく */
   private tickSpace() {
     const p = this.player;
+    // 宇宙服を ぬいだら、しばらくして 地上へ もどす（空気は へらない。83 章）
+    if (!this.suited()) {
+      if (this.suitOff++ === 0) this.hud.toast(t('space.suitOff'), 2400);
+      if (this.suitOff > B.space.suitOffTicks) { this.suitOff = 0; this.travel('over'); this.hud.toast(t('space.suitBack'), 2600); return; }
+    } else this.suitOff = 0;
     p.fallDistance = Math.min(p.fallDistance, 2); // 軽いので 落ちても いたくない
     if (p.y < B.space.voidY) { const s = this.spaceArrive(); p.x = s[0] + 0.5; p.y = s[1]; p.z = s[2] + 0.5; p.vx = p.vy = p.vz = 0; this.hud.toast(t('space.drift'), 2400); }
     if (this.tickCount % B.nether.spawnEveryTicks !== 0) return;
@@ -2530,6 +2547,7 @@ export class Game {
     if (this.dim === 'end' && [p.y + 0.05, p.y + 1].some((yy) => cellAt(yy)?.gateway)) { this.gatewayJump(); return; }
     // 時空の裂け目（82 章）：地上からは 宇宙へ、宇宙からは 入った所へ
     if (!this.vehicle && [p.y + 0.1, p.y + 1].some((yy) => cellAt(yy)?.rift)) {
+      if (this.dim === 'over' && !this.suited()) { if (this.portalCd <= 0) { this.hud.toast(t('space.needSuit'), 2400); this.portalCd = 60; } return; }
       if (this.dim === 'over') { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); this.info.riftBack = [Math.floor(p.x - fx * 2), Math.floor(p.y), Math.floor(p.z - fz * 2)]; this.travel('space'); return; }
       if (this.dim === 'space') { this.travel('over'); return; }
     }

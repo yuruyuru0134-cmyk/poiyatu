@@ -3030,5 +3030,27 @@
     "key": "flying_carpet",
     "name": "空とぶじゅうたん",
     "maxStack": 1
+  },
+  {
+    "key": "space_helmet",
+    "name": "宇宙ヘルメット",
+    "maxStack": 1,
+    "armor": {
+      "slot": 0,
+      "points": 2,
+      "durability": 300,
+      "space": true
+    }
+  },
+  {
+    "key": "space_suit",
+    "name": "宇宙服",
+    "maxStack": 1,
+    "armor": {
+      "slot": 1,
+      "points": 4,
+      "durability": 400,
+      "space": true
+    }
   }
 ]

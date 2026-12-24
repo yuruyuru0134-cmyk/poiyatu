@@ -193,7 +193,12 @@ export function dressArmor(p: CharacterParts, armor: (string | null)[]) {
     const m = new THREE.MeshLambertMaterial({ color: hex });
     const trim = new THREE.MeshLambertMaterial({ color: new THREE.Color(hex).multiplyScalar(0.6) });
     const e = 0.05;
-    if (slot === 0) {
+    if (slot === 0 && key === 'space_helmet') {
+      // 宇宙ヘルメット（83 章）：頭を すっぽり つつむ 白いかぶとと、青い ガラスの まど
+      put(p.head, DIM.head + e * 2.4, DIM.head + e * 2.4, DIM.head + e * 2.4, 0, DIM.head / 2, 0, new THREE.MeshLambertMaterial({ color: '#eef2f8' }));
+      const glass = new THREE.MeshLambertMaterial({ color: '#4aa0e8', transparent: true, opacity: 0.55, emissive: new THREE.Color('#123a6a') });
+      put(p.head, DIM.head * 0.78, DIM.head * 0.5, 0.02, 0, DIM.head * 0.5, -(DIM.head / 2 + e * 1.25), glass);
+    } else if (slot === 0) {
       put(p.head, DIM.head + e * 2, DIM.head * 0.45, DIM.head + e * 2, 0, DIM.head * 0.78, 0, m);
       put(p.head, DIM.head + e * 2.2, 0.06, DIM.head + e * 2.2, 0, DIM.head * 0.55, 0, trim);
       for (const sx of [-1, 1]) put(p.head, 0.06, DIM.head * 0.5, DIM.head + e * 2, sx * (DIM.head / 2 + e), DIM.head * 0.32, 0.02, m);

@@ -4129,5 +4129,38 @@
       "item": "treasure_map",
       "count": 1
     }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "IGI"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "G": "glass"
+    },
+    "result": {
+      "item": "space_helmet",
+      "count": 1
+    },
+    "level": 3
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "W W",
+      "WIW",
+      "WWW"
+    ],
+    "keys": {
+      "W": "wata_block",
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "space_suit",
+      "count": 1
+    },
+    "level": 3
   }
 ]

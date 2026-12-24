@@ -49,3 +49,18 @@ describe('82 宇宙と ふしぎな仕様', () => {
     expect(block(blockId('present'))!.present).toBe(true);
   });
 });
+
+describe('83 宇宙服', () => {
+  it('T-83-1 宇宙ヘルメット（頭）と 宇宙服（胴）。鉄・ガラス・白いわたで 作る', () => {
+    expect(item('space_helmet')?.armor?.slot).toBe(0);
+    expect(item('space_suit')?.armor?.slot).toBe(1);
+    expect(item('space_helmet')?.armor?.space).toBe(true);
+    const r = CRAFT_RECIPES.find((x) => x.result.item === 'space_suit')!;
+    expect(JSON.stringify(r)).toContain('wata_block');
+    expect(CRAFT_RECIPES.some((x) => x.result.item === 'space_helmet')).toBe(true);
+  });
+  it('T-83-2 空気は へらない（酸素の しくみは 無い）。ぬぐと 3秒で 地上へ', () => {
+    expect((B.space as Record<string, unknown>).oxygen).toBeUndefined();
+    expect(B.space.suitOffTicks).toBe(60);
+  });
+});
