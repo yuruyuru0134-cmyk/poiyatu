@@ -17,7 +17,7 @@ async def main():
           const e=c.matrixWorld.elements, fx=-e[8], fz=-e[10], l=Math.hypot(fx,fz), ux=Math.round(fx/l), uz=Math.round(fz/l), sx=-uz, sz=ux;
           const at=(f,s)=>[bx+ux*f+sx*s, bz+uz*f+sz*s];
           g.setRules('normal'); g.time=6000;
-          g.slots[g.selected]={key:'diamond_pickaxe',count:1,dur:100};
+          ['diamond_pickaxe','iron_sword','iron_axe','bow','kureria_shield','eiyu_sword','iron_shovel','trident','netherite_pickaxe'].forEach((k,i)=>g.slots[i]={key:k,count:1,dur:100}); g.selected=0; g.hud.renderHotbar();
           await new Promise(r=>setTimeout(r,1500));
           window.__step=1;
           await new Promise(r=>setTimeout(r,900));

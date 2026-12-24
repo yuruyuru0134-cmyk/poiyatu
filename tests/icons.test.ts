@@ -24,3 +24,17 @@ describe('79 道具・武具の見た目', () => {
     expect(iconMainColor('netherite_pickaxe')).not.toBe(iconMainColor('diamond_pickaxe'));
   });
 });
+
+describe('80 こまかい絵', () => {
+  it('T-80-1 アイコンは 32×32。Scale2x で ななめが なめらかになる', async () => {
+    const { scale2x, ICON_RES } = await import('../src/ui/icons');
+    expect(ICON_RES).toBe(32);
+    expect(toolIconPixels('iron_sword')!.length).toBe(32 * 32);
+    // ななめの 2点 → かどが うまる
+    const src: (string | null)[] = new Array(256).fill(null);
+    src[5 * 16 + 5] = '#ffffff'; src[6 * 16 + 6] = '#ffffff';
+    const o = scale2x(src);
+    expect(o[11 * 32 + 11]).toBe('#ffffff');
+    expect(o[11 * 32 + 12]).toBe('#ffffff'); // うめられた かど
+  });
+});

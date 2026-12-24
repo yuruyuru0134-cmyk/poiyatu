@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PALETTE, type CharacterDef } from '../entity/character';
 import { buildHeldItem, DIM } from './characterModel';
+import { characterLook } from './characterLook';
 import type { Renderer } from './renderer';
 
 export class ViewModel {
@@ -23,11 +24,12 @@ export class ViewModel {
     this.scene.add(sun);
     // 腕：袖（上着の色）と手（肌の色）
     const arm = new THREE.Group();
-    this.shirt = PALETTE.top[c.top];
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm, DIM.armH * 0.6, DIM.arm), this.sleeveMat);
-    this.sleeveMat.color.set(this.shirt);
+    const look = characterLook(c);
+    this.shirtMat = look.sleeve;
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm, DIM.armH * 0.6, DIM.arm), this.shirtMat);
+    this.sleeve = sleeve;
     sleeve.position.y = -DIM.armH * 0.3;
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), new THREE.MeshLambertMaterial({ color: PALETTE.skin[c.skin] }));
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), look.hand);
     hand.position.y = -DIM.armH * 0.8;
     arm.add(sleeve, hand);
     arm.rotation.x = 1.25; // 腕を前へ向ける
@@ -39,10 +41,11 @@ export class ViewModel {
     this.scene.add(this.pivot);
   }
 
-  private shirt: THREE.ColorRepresentation = 0xffffff;
-  private readonly sleeveMat = new THREE.MeshLambertMaterial();
+  private shirtMat!: THREE.Material;
+  private sleeve!: THREE.Mesh;
+  private readonly armorSleeve = new THREE.MeshLambertMaterial();
   /** 胴の防具を着ていたら 袖を その色に（79 章） */
-  setSleeve(hex: string | null) { this.sleeveMat.color.set(hex ?? this.shirt); }
+  setSleeve(hex: string | null) { if (hex) { this.armorSleeve.color.set(hex); this.sleeve.material = this.armorSleeve; } else this.sleeve.material = this.shirtMat; }
 
   resize(aspect: number) {
     this.camera.aspect = aspect;

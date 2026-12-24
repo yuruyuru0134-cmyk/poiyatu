@@ -1,56 +1,14 @@
 // キャラの3Dモデル（頭が大きめの2頭身半。すべてオリジナル）と、手に持つ物（14 の 2章・6章）
 import * as THREE from 'three';
-import { rbox, surfaceTexture } from './surfaceTex';
-import { PALETTE, type CharacterDef } from '../entity/character';
+import { rbox } from './surfaceTex';
+import { characterLook } from './characterLook';
+import type { CharacterDef } from '../entity/character';
 import { block, blockId, item } from '../core/registry';
 import { iconMainColor, toolIconPixels } from '../ui/icons';
 import type { Renderer } from './renderer';
 
 // 部品の大きさ（合計の高さ 約1.77。当たり判定 1.8 に収める）
 export const DIM = { head: 0.62, bodyW: 0.5, bodyH: 0.6, bodyD: 0.3, arm: 0.17, armH: 0.55, leg: 0.22, legH: 0.55 };
-
-function mat(color: string): THREE.MeshLambertMaterial {
-  return new THREE.MeshLambertMaterial({ color, map: surfaceTexture() });
-}
-
-/** 顔（目・口・前髪）を 16×16 のドット絵で描く */
-function faceTexture(c: CharacterDef): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 16;
-  const g = cv.getContext('2d')!;
-  g.fillStyle = PALETTE.skin[c.skin];
-  g.fillRect(0, 0, 16, 16);
-  const hair = PALETTE.hair[c.hairColor];
-  if (c.hairStyle === 'short' || c.hairStyle === 'long') {
-    g.fillStyle = hair;
-    g.fillRect(0, 0, 16, 4);
-    g.fillRect(0, 4, 2, c.hairStyle === 'long' ? 10 : 3);
-    g.fillRect(14, 4, 2, c.hairStyle === 'long' ? 10 : 3);
-    g.fillRect(3, 4, 3, 1);
-    g.fillRect(9, 4, 4, 1);
-  } else if (c.hairStyle === 'cap') {
-    g.fillStyle = PALETTE.top[c.top];
-    g.fillRect(0, 0, 16, 4);
-  }
-  // 目（白目＋黒目）
-  g.fillStyle = '#ffffff';
-  g.fillRect(3, 7, 3, 3);
-  g.fillRect(10, 7, 3, 3);
-  g.fillStyle = PALETTE.eye[c.eyeColor];
-  g.fillRect(4, 7, 2, 3);
-  g.fillRect(10, 7, 2, 3);
-  // ほっぺと口
-  g.fillStyle = 'rgba(230,110,110,0.45)';
-  g.fillRect(2, 11, 2, 1);
-  g.fillRect(12, 11, 2, 1);
-  g.fillStyle = '#8a3b2e';
-  g.fillRect(6, 12, 4, 1);
-  const t = new THREE.CanvasTexture(cv);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 export interface CharacterParts {
   root: THREE.Group;
@@ -65,23 +23,20 @@ export interface CharacterParts {
   armorParts?: THREE.Object3D[];
 }
 
-/** キャラを作る。足元が原点、正面は -z */
+/** キャラを作る。足元が原点、正面は -z。絵は characterLook（80 章） */
 export function buildCharacter(c: CharacterDef): CharacterParts {
   const root = new THREE.Group();
-  const skin = mat(PALETTE.skin[c.skin]);
-  const top = mat(PALETTE.top[c.top]);
-  const bottom = mat(PALETTE.bottom[c.bottom]);
-  const shoes = mat(PALETTE.shoes[c.shoes]);
-  const hairM = mat(PALETTE.hair[c.hairColor]);
+  const L = characterLook(c);
+  const hairM = L.hairTop;
 
-  // 脚（付け根を回転の中心にする）
+  // 脚（付け根を回転の中心にする）：ズボンと くつ（くつ底つき）
   const mkLeg = (x: number) => {
     const g = new THREE.Group();
     g.position.set(x, DIM.legH, 0);
-    const pants = new THREE.Mesh(rbox(DIM.leg, DIM.legH - 0.1, DIM.leg), bottom);
+    const pants = new THREE.Mesh(rbox(DIM.leg, DIM.legH - 0.1, DIM.leg), L.pants);
     pants.position.y = -(DIM.legH - 0.1) / 2;
-    const shoe = new THREE.Mesh(rbox(DIM.leg + 0.02, 0.1, DIM.leg + 0.04), shoes);
-    shoe.position.set(0, -DIM.legH + 0.05, -0.02);
+    const shoe = new THREE.Mesh(rbox(DIM.leg + 0.03, 0.12, DIM.leg + 0.07), L.shoe);
+    shoe.position.set(0, -DIM.legH + 0.06, -0.03);
     g.add(pants, shoe);
     root.add(g);
     return g;
@@ -89,18 +44,22 @@ export function buildCharacter(c: CharacterDef): CharacterParts {
   const legL = mkLeg(-0.12);
   const legR = mkLeg(0.12);
 
-  const body = new THREE.Mesh(rbox(DIM.bodyW, DIM.bodyH, DIM.bodyD), top);
+  const body = new THREE.Mesh(rbox(DIM.bodyW, DIM.bodyH, DIM.bodyD), L.shirt);
   body.position.y = DIM.legH + DIM.bodyH / 2;
   root.add(body);
+  // ベルト（金の バックル）
+  const belt = new THREE.Mesh(rbox(DIM.bodyW + 0.02, 0.07, DIM.bodyD + 0.02), L.belt);
+  belt.position.y = DIM.legH + 0.04;
+  root.add(belt);
 
-  // 腕（肩を回転の中心にする）。袖は上着の色、手は肌の色
+  // 腕（肩を回転の中心にする）。袖口つきの袖と、指のすじの手
   const shoulderY = DIM.legH + DIM.bodyH - 0.05;
   const mkArm = (x: number) => {
     const g = new THREE.Group();
     g.position.set(x, shoulderY, 0);
-    const sleeve = new THREE.Mesh(rbox(DIM.arm, DIM.armH * 0.6, DIM.arm), top);
+    const sleeve = new THREE.Mesh(rbox(DIM.arm, DIM.armH * 0.6, DIM.arm), L.sleeve);
     sleeve.position.y = -DIM.armH * 0.3;
-    const handM = new THREE.Mesh(rbox(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), skin);
+    const handM = new THREE.Mesh(rbox(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), L.hand);
     handM.position.y = -DIM.armH * 0.8;
     g.add(sleeve, handM);
     root.add(g);
@@ -112,30 +71,41 @@ export function buildCharacter(c: CharacterDef): CharacterParts {
   hand.position.set(0, -DIM.armH + 0.02, -0.05);
   armR.add(hand);
 
-  // 頭：顔は正面（-z）だけ絵を貼る
+  // 頭：6つの面に それぞれの絵（顔・耳・後ろ髪）
   const head = new THREE.Group();
   head.position.y = DIM.legH + DIM.bodyH;
-  const faceM = new THREE.MeshLambertMaterial({ map: faceTexture(c) });
-  const hairSide = c.hairStyle === 'bald' ? skin : c.hairStyle === 'cap' ? top : hairM;
-  // BoxGeometry の面の順：+x, -x, +y, -y, +z, -z
-  const headMesh = new THREE.Mesh(rbox(DIM.head, DIM.head, DIM.head), [c.hairStyle === 'long' ? hairM : skin, c.hairStyle === 'long' ? hairM : skin, hairSide, skin, hairSide, faceM]);
+  const headMesh = new THREE.Mesh(rbox(DIM.head, DIM.head, DIM.head), L.head);
   headMesh.position.y = DIM.head / 2;
   head.add(headMesh);
   if (c.hairStyle === 'short' || c.hairStyle === 'long') {
-    // 頭の上と後ろを覆う髪
-    const cap = new THREE.Mesh(rbox(DIM.head + 0.04, 0.14, DIM.head + 0.04), hairM);
-    cap.position.y = DIM.head - 0.05;
-    head.add(cap);
+    // 頭の上の 髪のかさと、はねた毛
+    const capH = new THREE.Mesh(rbox(DIM.head + 0.05, 0.12, DIM.head + 0.05), hairM);
+    capH.position.y = DIM.head - 0.03;
+    capH.userData.hair = true; head.add(capH);
+    for (const [tx, tz, ry, s] of [[-0.12, 0.05, 0.4, 1], [0.08, -0.1, -0.3, 0.85], [0.15, 0.12, 0.2, 0.7]]) {
+      const tuft = new THREE.Mesh(rbox(0.14 * s, 0.1 * s, 0.16 * s), hairM);
+      tuft.position.set(tx, DIM.head + 0.05, tz);
+      tuft.rotation.set(0.25, ry, 0.15);
+      tuft.userData.hair = true; head.add(tuft);
+    }
+    // 後ろの 髪のふくらみ
+    const backH = new THREE.Mesh(rbox(DIM.head + 0.04, c.hairStyle === 'long' ? DIM.head + 0.28 : DIM.head * 0.55, 0.07), hairM);
+    backH.position.set(0, c.hairStyle === 'long' ? DIM.head / 2 - 0.13 : DIM.head * 0.68, DIM.head / 2 + 0.025);
+    backH.userData.hair = true; head.add(backH);
     if (c.hairStyle === 'long') {
-      const back = new THREE.Mesh(rbox(DIM.head + 0.04, DIM.head + 0.25, 0.08), hairM);
-      back.position.set(0, DIM.head / 2 - 0.12, DIM.head / 2 + 0.03);
-      head.add(back);
+      for (const sx of [-1, 1]) {
+        const lock = new THREE.Mesh(rbox(0.07, DIM.head * 0.95, 0.16), hairM);
+        lock.position.set(sx * (DIM.head / 2 + 0.025), DIM.head * 0.36, -0.12);
+        lock.userData.hair = 'lock'; head.add(lock);
+      }
     }
   } else if (c.hairStyle === 'cap') {
-    const capM = new THREE.Mesh(rbox(DIM.head + 0.05, 0.18, DIM.head + 0.05), top);
+    const capMat = L.shirt[4];
+    const capM = new THREE.Mesh(rbox(DIM.head + 0.05, 0.18, DIM.head + 0.05), capMat);
     capM.position.y = DIM.head - 0.04;
-    const brim = new THREE.Mesh(rbox(DIM.head * 0.8, 0.04, 0.22), top);
+    const brim = new THREE.Mesh(rbox(DIM.head * 0.8, 0.04, 0.22), capMat);
     brim.position.set(0, DIM.head - 0.12, -DIM.head / 2 - 0.1);
+    capM.userData.hair = true; brim.userData.hair = true;
     head.add(capM, brim);
   }
   root.add(head);
@@ -157,8 +127,8 @@ const heldMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 /** ドット絵を 1マスずつ 厚みのある立体にする（79 章）。表と裏は その色、横の面は 少し暗く */
 export function voxelIconGeometry(pix: (string | null)[], size = 0.5, depth = 0.04): THREE.BufferGeometry {
-  const S = size / 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
-  const at = (x: number, y: number) => (x < 0 || y < 0 || x > 15 || y > 15 ? null : pix[y * 16 + x]);
+  const n = Math.round(Math.sqrt(pix.length)), S = size / n, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= n || y >= n ? null : pix[y * n + x]);
   const c = new THREE.Color();
   const quad = (v: number[][], k: number, hex: string) => {
     const b = pos.length / 3;
@@ -167,10 +137,10 @@ export function voxelIconGeometry(pix: (string | null)[], size = 0.5, depth = 0.
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   };
   const h = depth / 2;
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const hex = at(x, y);
     if (!hex) continue;
-    const x0 = (x - 8) * S, x1 = x0 + S, y1 = (8 - y) * S, y0 = y1 - S;
+    const x0 = (x - n / 2) * S, x1 = x0 + S, y1 = (n / 2 - y) * S, y0 = y1 - S;
     quad([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], 1, hex);
     quad([[x1, y0, -h], [x0, y0, -h], [x0, y1, -h], [x1, y1, -h]], 0.82, hex);
     if (!at(x - 1, y)) quad([[x0, y0, -h], [x0, y0, h], [x0, y1, h], [x0, y1, -h]], 0.7, hex);
@@ -206,6 +176,8 @@ export function buildHeldItem(r: Renderer, key: string | null): THREE.Object3D |
 /** 着ている防具を 体に重ねる（79 章）。armor は 頭・胴・脚・足 の4つ（無ければ null） */
 export function dressArmor(p: CharacterParts, armor: (string | null)[]) {
   for (const o of p.armorParts ?? []) o.parent?.remove(o);
+  // かぶとを かぶったら、上に出る 髪は かくす（80 章）
+  for (const o of p.head.children) if (o.userData.hair && o.userData.hair !== 'lock') o.visible = !armor[0];
   p.armorParts = [];
   const put = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
     const mesh = new THREE.Mesh(rbox(w, h, d), m);

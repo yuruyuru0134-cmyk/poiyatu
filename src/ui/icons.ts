@@ -429,7 +429,7 @@ ICONS.fishing_rod = (px) => { for (let i = 1; i <= 13; i++) px(i, 15 - i, '#8d66
 ICONS.tropical_fish = fishIcon('#f08a1e', '#3a6ad0');
 ICONS.pufferfish = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 21) px(x, y, d > 16 && (x + y) % 2 ? '#d8c060' : '#f0d860'); } px(5, 6, '#101010'); px(10, 6, '#101010'); };
 
-export function toolIconURL(key: string, size = 48): string | null {
+export function toolIconURL(key: string, size = 64): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }
 
@@ -447,37 +447,60 @@ const rgb = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 1
 const toHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 const mul = (c: string, k: number) => { const [r, g, b] = rgb(c); return toHex(r * k, g * k, b * k); };
 
-/** 仕上げ（79 章）：左上から光が当たる形の 明るい・暗いふち、そのまわりに こい りんかく線 */
-export function finishIcon(raw: Pix): Pix {
-  const at = (p: Pix, x: number, y: number) => (x < 0 || y < 0 || x > 15 || y > 15 ? null : p[y * 16 + x]);
+/** 16→32 に 広げる（Scale2x）。ななめの線が なめらかになる（80 章） */
+export function scale2x(src: Pix, n = 16): Pix {
+  const at = (x: number, y: number) => src[Math.max(0, Math.min(n - 1, y)) * n + Math.max(0, Math.min(n - 1, x))];
+  const out: Pix = new Array(n * n * 4).fill(null), m = n * 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const P = src[y * n + x], A = y > 0 ? at(x, y - 1) : null, B2 = x < n - 1 ? at(x + 1, y) : null, C = x > 0 ? at(x - 1, y) : null, D = y < n - 1 ? at(x, y + 1) : null;
+    out[(y * 2) * m + x * 2] = C === A && C !== D && A !== B2 ? A : P;
+    out[(y * 2) * m + x * 2 + 1] = A === B2 && A !== C && B2 !== D ? B2 : P;
+    out[(y * 2 + 1) * m + x * 2] = D === C && D !== B2 && C !== A ? C : P;
+    out[(y * 2 + 1) * m + x * 2 + 1] = B2 === D && B2 !== A && D !== C ? D : P;
+  }
+  return out;
+}
+
+/** 仕上げ（79・80 章）：左上から光が当たる形の 明るい・暗いふち（2段）、材質の 細かいゆらぎ、こい りんかく線 */
+export function finishIcon(raw: Pix, fine = false): Pix {
+  const n = Math.round(Math.sqrt(raw.length));
+  const at = (p: Pix, x: number, y: number) => (x < 0 || y < 0 || x >= n || y >= n ? null : p[y * n + x]);
   const out = raw.slice();
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const c = raw[y * 16 + x];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const c = raw[y * n + x];
     if (!c) continue;
     const tl = !at(raw, x - 1, y) || !at(raw, x, y - 1), br = !at(raw, x + 1, y) || !at(raw, x, y + 1);
-    if (tl && !br) out[y * 16 + x] = mul(c, 1.18);
-    else if (br && !tl) out[y * 16 + x] = mul(c, 0.8);
+    let k = 1;
+    if (tl && !br) k = 1.18; else if (br && !tl) k = 0.8;
+    else if (fine) {
+      // 2段目：ふちの となりも 少しだけ
+      const tl2 = !at(raw, x - 2, y) || !at(raw, x, y - 2), br2 = !at(raw, x + 2, y) || !at(raw, x, y + 2);
+      if (tl2 && !br2) k = 1.07; else if (br2 && !tl2) k = 0.92;
+    }
+    if (fine) k *= 1 + (((x * 73856093) ^ (y * 19349663)) % 7 - 3) * 0.008; // 金属・木の 細かい むら
+    if (k !== 1) out[y * n + x] = mul(c, k);
   }
   const fin = out.slice();
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    if (out[y * 16 + x]) continue;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (out[y * n + x]) continue;
     let dark: string | null = null, lum = 1e9;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = at(out, x + dx, y + dy);
-      if (!n) continue;
-      const [r, g, b] = rgb(n), l = r * 0.3 + g * 0.59 + b * 0.11;
-      if (l < lum) { lum = l; dark = n; }
+      const nb = at(out, x + dx, y + dy);
+      if (!nb) continue;
+      const [r, g, b] = rgb(nb), l = r * 0.3 + g * 0.59 + b * 0.11;
+      if (l < lum) { lum = l; dark = nb; }
     }
-    if (dark) fin[y * 16 + x] = mul(dark, 0.32);
+    if (dark) fin[y * n + x] = mul(dark, 0.32);
   }
   return fin;
 }
 
-/** 仕上げた 16×16 の色（手に持つ物の 立体にも使う） */
+/** 仕上げた 32×32 の色（手に持つ物の 立体にも使う。80 章で 16→32） */
+export const ICON_RES = 32;
 export function toolIconPixels(key: string): Pix | null {
   if (pixCache.has(key)) return pixCache.get(key)!;
   const raw = rawPixels(key);
-  const p = raw ? finishIcon(raw) : null;
+  const p = raw ? finishIcon(scale2x(raw), true) : null;
   pixCache.set(key, p);
   return p;
 }
@@ -494,14 +517,14 @@ export function iconMainColor(key: string): string | null {
 }
 
 /** 道具のアイコンを canvas で返す */
-export function toolIconCanvas(key: string, size = 48): HTMLCanvasElement | null {
+export function toolIconCanvas(key: string, size = 64): HTMLCanvasElement | null {
   const p = toolIconPixels(key);
   if (!p) return null;
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
   const ctx = cv.getContext('2d')!;
-  const s = size / 16;
-  p.forEach((c, i) => { if (c) { ctx.fillStyle = c; ctx.fillRect((i % 16) * s, Math.floor(i / 16) * s, s, s); } });
+  const s = size / ICON_RES;
+  p.forEach((c, i) => { if (c) { ctx.fillStyle = c; ctx.fillRect((i % ICON_RES) * s, Math.floor(i / ICON_RES) * s, s, s); } });
   return cv;
 }
 
