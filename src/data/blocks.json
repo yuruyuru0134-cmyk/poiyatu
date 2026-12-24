@@ -9534,7 +9534,7 @@
     "light": 12,
     "gravity": false,
     "blastResistance": 0,
-    "shape": "portal_x",
+    "shape": "rift_floor",
     "rift": true
   },
   {

@@ -1,3 +1,4 @@
+import { riftsNear } from '../world/rifts';
 // 地図の画面（38 の 1章）。歩いた所だけ色が付く。指でなぞって動かす
 import { B } from '../core/balance';
 import { t } from '../core/i18n';
@@ -103,6 +104,14 @@ export class MapScreen {
     ctx.lineWidth = 2;
     ctx.fill();
     ctx.stroke();
+    // 地面の 時空の裂け目（84 章）：紫の まる
+    if (this.game.dim === 'over') {
+      for (const r of riftsNear(this.game.world.gen, cx, cz, Math.max(W, H) / s)) {
+        const rx = (r.x - cx) * s + W / 2, rz = (r.z - cz) * s + H / 2;
+        ctx.fillStyle = '#b070ff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rx, rz, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
     // 宝の地図の ×じるし（82 章）
     const tr = this.game.info.treasure;
     if (tr && !tr.found && this.game.dim === 'over') {

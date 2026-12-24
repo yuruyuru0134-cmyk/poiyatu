@@ -43,7 +43,7 @@ export class SpaceGenerator {
     return !!w && x === w.x && y === w.y + 1 && z === w.z + 2;
   }
   /** 帰りの裂け目（着く島の上） */
-  homeRift(): [number, number, number] { const [sx, sy, sz] = S.spawn as number[]; return [sx, sy, sz + 4]; }
+  homeRift(): [number, number, number] { const [sx, sy, sz] = S.spawn as number[]; return [sx, sy - 1, sz + 4]; }
 
   generate(cx: number, cz: number): Chunk {
     const c = new Chunk(cx, cz);
@@ -74,10 +74,9 @@ export class SpaceGenerator {
         set(w.x, w.y + 1, w.z - 3, ID.glow);
       }
     }
-    // 着く島の 帰りの裂け目
+    // 着く島の 帰りの裂け目（地面の 3×2。84 章）
     const [hx, hy, hz] = this.homeRift();
-    set(hx, hy, hz, ID.rift); set(hx, hy + 1, hz, ID.rift);
-    set(hx, hy - 1, hz, ID.rock);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = 0; dz <= 1; dz++) { set(hx + dx, hy, hz + dz, ID.rift); set(hx + dx, hy - 1, hz + dz, ID.hull); for (let h = 1; h <= 3; h++) set(hx + dx, hy + h, hz + dz, AIR); }
     return c;
   }
 }

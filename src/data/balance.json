@@ -2290,12 +2290,6 @@
       70,
       0
     ],
-    "riftNightChance": 0.35,
-    "riftMinY": 80,
-    "riftDist": [
-      20,
-      40
-    ],
     "voidY": -8,
     "maxMobs": 6,
     "suitOffTicks": 60
@@ -2335,5 +2329,15 @@
     "ほしぞら": "stars",
     "ふわふわ": "float",
     "うちゅうへ": "rift"
+  },
+  "rifts": {
+    "_note": "84 章。地面の 時空の裂け目。いつも 開いている。スポーンの 40〜70マス先に かならず1つ、ほかは 192マスごとの区画に 6割",
+    "region": 192,
+    "chance": 0.6,
+    "spawnDist": [
+      40,
+      70
+    ],
+    "hintDist": 14
   }
 }

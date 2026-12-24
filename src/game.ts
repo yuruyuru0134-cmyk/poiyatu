@@ -50,6 +50,7 @@ import { Vehicles, type Vehicle } from './entity/vehicles';
 import { DIRV, exits, shapeFrom, type Dir, type RailShape } from './gameplay/rails';
 import { planOf, structChestTable, structsNear } from './world/villages';
 import { frameCells, nearestStronghold } from './world/stronghold';
+import { riftCells, riftsNear } from './world/rifts';
 import { pillars } from './world/end';
 import { Achievements, type AchDef } from './gameplay/achievements';
 import { EnemyShots, pickPotion, type Shot } from './entity/enemyShots';
@@ -2273,54 +2274,57 @@ export class Game {
 
   // ---- 82 章：時空の裂け目・宇宙・流れ星・プレゼント・宝の地図・ひみつの言葉 ----
   private riftAt: [number, number, number] | null = null;
-  private riftNight = -1;
-  private riftClose = 0;
   private nightIndex() { return Math.floor((this.time + 12000) / B.time.dayTicks); }
   /** 方角の ことば（北は -z） */
   private dirWord(dx: number, dz: number): string {
     const a = (Math.atan2(dx, -dz) * 180) / Math.PI;
     return ['北', '北東', '東', '南東', '南', '南西', '西', '北西'][((Math.round(a / 45) % 8) + 8) % 8];
   }
-  /** 夜に ときどき、高い所に 裂け目が開く。朝に とじる */
+  /** 地面の裂け目は いつも開いている（84 章）。近くに来たら 1回だけ 知らせる */
+  private riftHinted = new Set<string>();
   private tickRift() {
-    const night = isNight(this.time);
-    if (this.riftAt && this.time >= this.riftClose) { const [x, y, z] = this.riftAt; for (const yy of [y, y + 1]) if (block(this.world.get(x, yy, z))?.rift) this.world.set(x, yy, z, AIR); this.riftAt = null; }
-    if (!night) return;
-    const ni = this.nightIndex();
-    if (this.riftNight === ni || this.tickCount % 100 !== 0) return;
-    this.riftNight = ni;
-    if (Math.random() >= B.space.riftNightChance) return;
-    this.openRiftNear(B.space.riftDist[0], B.space.riftDist[1]);
+    if (this.tickCount % 20 !== 0) return;
+    const p = this.player;
+    for (const s of riftsNear(this.world.gen, p.x, p.z, B.rifts.hintDist)) {
+      const k = `${s.x},${s.z}`;
+      if (this.riftHinted.has(k)) continue;
+      this.riftHinted.add(k);
+      this.hud.toast(t(this.suited() ? 'rift.near' : 'rift.nearNoSuit'), 4000);
+    }
   }
-  /** 近くの いちばん高い所に 裂け目を開く */
+  /** 近くの 地面に 裂け目を 作る（ひみつの言葉。ずっと 開いたまま） */
   openRiftNear(dmin: number, dmax: number): boolean {
     const p = this.player;
-    let best: [number, number, number] | null = null;
     for (let i = 0; i < 24; i++) {
       const a = Math.random() * Math.PI * 2, d = dmin + Math.random() * (dmax - dmin);
       const x = Math.floor(p.x + Math.cos(a) * d), z = Math.floor(p.z + Math.sin(a) * d);
       if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
       const y = this.world.surfaceY(x, z);
-      if (isLiquid(this.world.get(x, y, z))) continue;
-      if (!best || y > best[1]) best = [x, y, z];
+      if (isLiquid(this.world.get(x, y, z)) || isLiquid(this.world.get(x, y + 1, z))) continue;
+      const { rift, rim } = riftCells({ x, y, z });
+      for (const [rx, ry, rz] of rift) { this.world.set(rx, ry, rz, blockId('rift')); this.world.set(rx, ry - 1, rz, blockId('obsidian')); for (let h = 1; h <= 3; h++) this.world.set(rx, ry + h, rz, AIR); }
+      for (const [rx, ry, rz] of rim) { this.world.set(rx, ry, rz, blockId('obsidian')); for (let h = 1; h <= 3; h++) this.world.set(rx, ry + h, rz, AIR); }
+      this.riftAt = [x, y, z];
+      this.hud.toast(t('space.rift', { dir: this.dirWord(x - p.x, z - p.z) }), 4000);
+      this.sfx.fuse();
+      return true;
     }
-    if (!best) return false;
-    const [x, y, z] = best;
-    if (this.riftAt) { const [ox, oy, oz] = this.riftAt; for (const yy of [oy, oy + 1]) if (block(this.world.get(ox, yy, oz))?.rift) this.world.set(ox, yy, oz, AIR); }
-    this.world.set(x, y + 1, z, blockId('rift')); this.world.set(x, y + 2, z, blockId('rift'));
-    this.riftAt = [x, y + 1, z];
-    // 夜に開いたら 朝に、昼に開いたら 半日で とじる
-    const D = B.time.dayTicks, tod = ((this.time % D) + D) % D;
-    this.riftClose = isNight(this.time) && tod >= B.time.nightStart ? this.time - tod + B.time.nightEnd : this.time + D / 2;
-    this.hud.toast(t('space.rift', { dir: this.dirWord(x - p.x, z - p.z) }), 4000);
-    this.sfx.fuse();
-    return true;
+    return false;
+  }
+  /** 裂け目の そとで 立てる所（帰ってきた時に すぐ また入らないように） */
+  private besideRift(x: number, y: number, z: number): [number, number, number] {
+    const isR = (xx: number, yy: number, zz: number) => !!block(this.world.get(xx, yy, zz))?.rift;
+    for (const d of [3, 4, 5]) for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, 1], [1, -1], [-1, 1]]) {
+      const xx = x + dx * d, zz = z + dz * d;
+      for (let yy = y - 1; yy <= y + 2; yy++) if (!isR(xx, yy, zz) && !isR(xx, yy - 1, zz) && isSolid(this.world.get(xx, yy - 1, zz)) && !isSolid(this.world.get(xx, yy, zz)) && !isSolid(this.world.get(xx, yy + 1, zz))) return [xx, yy, zz];
+    }
+    return [x, y + 1, z - 4];
   }
   /** 宇宙に着く所：着く島の 裂け目の前 */
   private spaceArrive(): [number, number, number] {
     const [hx, hy, hz] = this.world.space!.homeRift();
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.world.ensureChunk(dx, dz);
-    return [hx, hy, hz - 3];
+    return [hx, hy + 1, hz - 3];
   }
   /** その場所から上へ、立てる所 */
   private safeSpot(at: [number, number, number]): [number, number, number] {
@@ -2548,7 +2552,7 @@ export class Game {
     // 時空の裂け目（82 章）：地上からは 宇宙へ、宇宙からは 入った所へ
     if (!this.vehicle && [p.y + 0.1, p.y + 1].some((yy) => cellAt(yy)?.rift)) {
       if (this.dim === 'over' && !this.suited()) { if (this.portalCd <= 0) { this.hud.toast(t('space.needSuit'), 2400); this.portalCd = 60; } return; }
-      if (this.dim === 'over') { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); this.info.riftBack = [Math.floor(p.x - fx * 2), Math.floor(p.y), Math.floor(p.z - fz * 2)]; this.travel('space'); return; }
+      if (this.dim === 'over') { this.info.riftBack = this.besideRift(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)); this.travel('space'); return; }
       if (this.dim === 'space') { this.travel('over'); return; }
     }
     const inP = [p.y + 0.1, p.y + 1].some((yy) => cellAt(yy)?.portal);

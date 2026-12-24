@@ -8,6 +8,7 @@ import { placeStructure } from './structures';
 import { stampCities, stampMines, stampRuins, stampSeaSky } from './sites';
 import { stampStructures } from './villages';
 import { stampStronghold } from './stronghold';
+import { stampRifts } from './rifts';
 
 const ID = {
   grass: blockId('grass'),
@@ -356,6 +357,8 @@ export class TerrainGenerator {
     stampStructures(this, c);
     // 7.96：要塞（77 章）
     stampStronghold(this, c);
+    // 7.97：地面の 時空の裂け目（84 章）
+    stampRifts(this, c);
 
     // 8：建物（13 の 6章）
     const sp = this.spawnChunk();
