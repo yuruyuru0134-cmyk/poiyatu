@@ -74,7 +74,8 @@ import { Sfx } from './audio/sfx';
 import { Hud, type Slot } from './ui/hud';
 import type { TipCard } from './ui/hud';
 import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
-import { animateCharacter, buildCharacter, buildHeldItem, type CharacterParts } from './render/characterModel';
+import { iconMainColor } from './ui/icons';
+import { animateCharacter, buildCharacter, buildHeldItem, dressArmor, type CharacterParts } from './render/characterModel';
 import { ViewModel } from './render/viewmodel';
 
 const WATER = blockId('water');
@@ -175,6 +176,7 @@ export class Game {
   private lowFpsTime = 0;
   settings: Settings = loadSettings();
   avatar: CharacterParts;
+  private avatarArmorKey = '';
   viewModel: ViewModel;
   private avatarHeld: THREE.Object3D | null = null;
   private avatarHeldKey: string | null | undefined = undefined;
@@ -3347,6 +3349,9 @@ export class Game {
       this.swing += dt / 0.25;
       if (this.swing >= 1) this.swing = 0;
     }
+    // 着ている防具を 体に重ねる（79 章）
+    const ak = this.armor.map((x) => (x && x.count > 0 ? x.key : '')).join(',');
+    if (ak !== this.avatarArmorKey) { this.avatarArmorKey = ak; dressArmor(this.avatar, ak.split(',').map((k) => k || null)); const ch = ak.split(',')[1]; this.viewModel.setSleeve(ch && ch !== 'elytra' ? iconMainColor(ch) : null); }
     const key = this.heldKey();
     this.viewModel.setItem(key);
     this.viewModel.update(dt, this.swing, this.walk, this.walkSpeed);

@@ -5,47 +5,89 @@ const IRON_D = '#8f8f99';
 
 type Draw = (px: (x: number, y: number, c: string) => void) => void;
 
+const HANDLE_D = '#4e3420';
+/** 柄：左下→右上の ななめ1列。明るい木と こい木を くりかえし（巻いた革のように見える） */
+const haft = (px: (x: number, y: number, c: string) => void, from: number, to: number, ox = 0) => { for (let i = from; i <= to; i++) px(i + ox, 15 - i, i % 2 ? HANDLE : HANDLE_D); };
+/** ななめの向き（右上）と、それに直角な向き */
+const DIR = [Math.SQRT1_2, -Math.SQRT1_2], PERP = [Math.SQRT1_2, Math.SQRT1_2];
+
+/** 文字の絵：# 金属 d 金属の影 h 柄 k 柄の こい所 g つば */
+const grid = (rows: string[]): Draw => (px) => rows.forEach((row, y) => [...row].forEach((ch, x) => { const c = ch === '#' ? IRON : ch === 'd' ? IRON_D : ch === 'h' ? HANDLE : ch === 'k' ? HANDLE_D : ch === 'g' ? '#5a5a62' : null; if (c) px(x, y, c); }));
+
 const ICONS: Record<string, Draw> = {
-  iron_pickaxe: (px) => {
-    for (let i = 0; i < 9; i++) px(4 + i, 11 - i, HANDLE);
-    for (let i = 0; i < 11; i++) px(3 + i, 2 + Math.round(Math.abs(i - 5) * 0.5), i % 3 ? IRON : IRON_D);
-    for (let i = 0; i < 11; i++) px(3 + i, 3 + Math.round(Math.abs(i - 5) * 0.5), IRON_D);
-  },
+  // 79 章のつるはし：柄の先に、弓なりの頭（左は とがり、右は 下へ まがる）
+  iron_pickaxe: grid([
+    '................',
+    '...ddddd........',
+    '..d#####dd......',
+    '...dddd###d.....',
+    '.......dd##d....',
+    '........k.##d...',
+    '.......h..d##d..',
+    '......k....d#d..',
+    '.....h.....d##d.',
+    '....k.......d#d.',
+    '...h........d#d.',
+    '..k..........dd.',
+    '.h..............',
+    'k...............',
+  ]),
   iron_hammer: (px) => {
-    for (let i = 0; i < 10; i++) px(7, 5 + i, HANDLE), px(8, 5 + i, HANDLE);
-    for (let x = 3; x <= 12; x++) for (let y = 1; y <= 5; y++) px(x, y, (x + y) % 4 ? IRON : IRON_D);
+    for (let y = 6; y <= 15; y++) { px(7, y, y % 2 ? HANDLE : HANDLE_D); px(8, y, HANDLE); }
+    for (let x = 2; x <= 13; x++) for (let y = 1; y <= 5; y++) px(x, y, x === 2 || x === 13 || y === 5 ? IRON_D : y === 1 ? IRON : (x === 7 || x === 8) && y === 3 ? IRON_D : IRON);
   },
   igniter: (px) => {
     for (let x = 3; x <= 9; x++) for (let y = 7; y <= 13; y++) px(x, y, (x + y) % 3 ? '#6d6e73' : '#55565b');
     for (let x = 10; x <= 13; x++) px(x, 10, IRON_D), px(x, 11, IRON);
     px(11, 5, '#ffd34d'); px(12, 4, '#ff9a2e'); px(13, 6, '#ffd34d'); px(10, 3, '#fff1a8');
   },
+  // シャベル：先の丸い さじ形。まん中に すじ
   iron_shovel: (px) => {
-    for (let i = 0; i < 9; i++) px(4 + i, 12 - i, HANDLE);
-    for (let x = 10; x <= 13; x++) for (let y = 1; y <= 4; y++) px(x, y, IRON);
+    haft(px, 1, 9);
+    for (let u = 0; u <= 6; u += 0.25) for (let v = -2.4; v <= 2.4; v += 0.25) {
+      if ((v * v) / 5.8 + Math.max(0, u - 3.2) ** 2 / 9 > 1) continue;
+      const x = 9.5 + DIR[0] * u + PERP[0] * v, y = 5.5 + DIR[1] * u + PERP[1] * v;
+      px(Math.round(x), Math.round(y), Math.abs(v) > 1.6 ? IRON_D : Math.abs(v) < 0.4 && u > 1 ? IRON_D : IRON);
+    }
   },
-  // 鉄の剣（17 の 6章）：斜めの刃、つば、持ち手
+  // 剣：はばのある刃（まん中に みぞ）、つば、巻いた柄、金のつか頭
   iron_sword: (px) => {
-    for (let i = 0; i < 9; i++) { px(5 + i, 10 - i, IRON); px(6 + i, 10 - i, i % 3 ? IRON : IRON_D); }
-    px(14, 1, IRON);
+    for (let i = 0; i < 9; i++) { px(5 + i, 10 - i, IRON); px(6 + i, 10 - i, i % 2 ? IRON_D : IRON); px(6 + i, 11 - i, IRON); }
+    px(14, 1, IRON); px(15, 0, IRON);
     for (let i = 0; i < 5; i++) px(2 + i, 8 + i, '#5a5a62'); // つば
-    for (let i = 0; i < 3; i++) px(2 + i, 13 - i, HANDLE), px(3 + i, 13 - i, HANDLE);
-    px(1, 14, '#c9a24a');
+    px(1, 7, '#5a5a62'); px(7, 13, '#5a5a62');
+    for (let i = 0; i < 3; i++) px(2 + i, 13 - i, i % 2 ? HANDLE_D : HANDLE), px(3 + i, 13 - i, i % 2 ? HANDLE : HANDLE_D);
+    px(1, 14, '#c9a24a'); px(0, 15, '#a8822a');
   },
-  // 弓：木の弓と白い弦
+  // 弓：木の弓と白い弦、にぎりに 布
   bow: (px) => {
-    for (let i = 0; i < 13; i++) {
-      const x = 3 + Math.round(5 - Math.abs(i - 6) * 0.9), y = 1 + i;
+    for (let i = 0; i < 14; i++) {
+      const x = 3 + Math.round(5 - Math.abs(i - 6.5) * 0.85), y = 1 + i;
       px(x + 4, y, i % 4 === 0 ? '#5e3f22' : '#8d6639');
+      if (Math.abs(i - 6.5) < 4) px(x + 5, y, '#6e4a28');
     }
     for (let y = 2; y <= 13; y++) px(6, y, '#e8e8e8');
-    px(7, 7, '#3d2a16'); px(7, 8, '#3d2a16');
+    for (let y = 6; y <= 9; y++) px(12, y, y % 2 ? '#c84a3a' : '#a83228');
   },
-  iron_axe: (px) => {
-    for (let i = 0; i < 10; i++) px(4 + i, 13 - i, HANDLE);
-    for (let x = 8; x <= 12; x++) for (let y = 1; y <= 6; y++) if (x - 8 + y > 2) px(x, y, (x + y) % 3 ? IRON : IRON_D);
-  },
+  // 斧：柄の先の かた側に、まっすぐな刃の くさび
+  iron_axe: grid([
+    '................',
+    '.......dd.......',
+    '......d##dk.....',
+    '.....d####kd....',
+    '....d####k##d...',
+    '....d###k####d..',
+    '.....d#kd###d...',
+    '......k..ddd....',
+    '.....h..........',
+    '....k...........',
+    '...h............',
+    '..k.............',
+    '.h..............',
+    'k...............',
+  ]),
 };
+
 
 // 木・石の道具は、鉄の道具の絵の色を替えて作る（19 の 2章）
 const TIER_COLORS: Record<string, [string, string]> = { wooden: ['#b48a52', '#8a6538'], stone: ['#9a9aa0', '#6e6e75'] };
@@ -76,8 +118,9 @@ Object.assign(ICONS, {
 
 // クワ（21 の 3章）：L字の刃
 ICONS.iron_hoe = (px) => {
-  for (let i = 0; i < 10; i++) px(4 + i, 13 - i, HANDLE);
-  for (let x = 8; x <= 13; x++) px(x, 2, IRON), px(x, 3, x % 2 ? IRON : IRON_D);
+  haft(px, 1, 11);
+  for (let x = 6; x <= 13; x++) { px(x, 2, x < 8 ? IRON_D : IRON); px(x, 3, x === 13 ? IRON : IRON_D); }
+  px(5, 3, IRON_D); px(5, 4, IRON_D);
 };
 for (const [pre, [c1, c2]] of Object.entries(TIER_COLORS)) ICONS[`${pre}_hoe`] = (px) => ICONS.iron_hoe((x, y, c) => px(x, y, c === IRON ? c1 : c === IRON_D ? c2 : c));
 // 魚（29 の 4章）
@@ -127,16 +170,16 @@ Object.assign(ICONS, {
 // 鉄の防具（23 の 3章）
 const shape = (rows: string[]): Draw => (px) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') px(x, y + 1, ch === '#' ? IRON : ch === 'd' ? IRON_D : '#5a5a62'); }));
 Object.assign(ICONS, {
-  iron_helmet: shape(['................', '................', '....########....', '...#dddddddd#...', '...##########...', '...#d......d#...', '...#d......d#...', '...#........#...']),
-  iron_chestplate: shape(['................', '..###......###..', '..##d######d##..', '..#dddddddddd#..', '...#dddddddd#...', '...#d######d#...', '...#dddddddd#...', '...#d######d#...', '...#dddddddd#...', '....########....']),
-  iron_leggings: shape(['................', '...##########...', '...#dddddddd#...', '...#ddd##ddd#...', '...#dd#..#dd#...', '...#dd#..#dd#...', '...#dd#..#dd#...', '...#dd#..#dd#...', '...####..####...']),
+  iron_helmet: shape(['................', '................', '................', '....dddddddd....', '..dd########dd..', '.d##dddddddd##d.', '.d#d########d#d.', '.d#dd#....#dd#d.', '.d#d#......#d#d.', '.dd#d......d#dd.', '..dd........dd..']),
+  iron_chestplate: shape(['.##dd......dd##.', '#ddd#d....d#ddd#', '#d###dddddd###d#', '#d############d#', '.dd###d##d###dd.', '..d###d##d###d..', '..d##########d..', '..d#dddddddd#d..', '..d##########d..', '..d###d##d###d..', '..dddddddddddd..']),
+  iron_leggings: shape(['................', '..dddddddddddd..', '..d####dd####d..', '..d##########d..', '..dd###dd###dd..', '..d###d..d###d..', '..d###d..d###d..', '..d##dd..dd##d..', '..d###d..d###d..', '..d###d..d###d..', '..d###d..d###d..', '..ddddd..ddddd..']),
   cooking_kit: ((px) => { for (let x = 3; x <= 12; x++) { px(x, 9, '#55565b'); px(x, 10, '#6d6e73'); } for (let x = 4; x <= 11; x++) px(x, 11, '#3d3e42'); for (let x = 12; x <= 14; x++) px(x, 9, HANDLE); for (const x of [5, 8, 11]) { px(x, 13, '#ff9a2e'); px(x, 12, '#ffd34d'); } px(6, 7, '#e8e8e8'); px(9, 6, '#e8e8e8'); }) as Draw,
   bone: ((px) => { for (let i = 0; i < 9; i++) px(4 + i, 11 - i, i % 4 ? '#eee6d2' : '#d8cfb6'); for (const [x, y] of [[3, 11], [4, 12], [3, 12], [12, 3], [12, 2], [13, 3]]) px(x, y, '#f7f2e4'); }) as Draw,
   bone_meal: ((px) => { for (let y = 8; y <= 12; y++) for (let x = 8 - (y - 7); x <= 8 + (y - 7); x++) px(x, y, (x * 3 + y) % 4 ? '#f2eee2' : '#d9d3c2'); }) as Draw,
   bone_club: ((px) => { for (let i = 0; i < 6; i++) px(3 + i, 13 - i, HANDLE); for (let i = 0; i < 7; i++) { px(8 + i, 8 - i, '#eee6d2'); px(9 + i, 8 - i, '#d8cfb6'); } px(14, 1, '#f7f2e4'); px(15, 2, '#f7f2e4'); }) as Draw,
   ladder: ((px) => { for (let y = 1; y <= 14; y++) { px(4, y, '#6b4a2a'); px(5, y, '#8a6238'); px(10, y, '#6b4a2a'); px(11, y, '#8a6238'); if (y % 3 === 2) for (let x = 6; x <= 9; x++) px(x, y, '#9a7044'); } }) as Draw,
   wooden_door: ((px) => { for (let y = 1; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 || x === 11 || y === 1 || y === 14 ? '#5e3f22' : y >= 3 && y <= 5 && x >= 6 && x <= 9 ? '#bfe4f0' : x % 3 ? '#9a7044' : '#7a5633'); px(10, 8, '#d6d6dc'); }) as Draw,
-  iron_boots: shape(['................', '................', '................', '...###....###...', '...#d#....#d#...', '...#d#....#d#...', '..##d#...##d#...', '..####...####...']),
+  iron_boots: shape(['................', '................', '................', '................', '................', '...dd......dd...', '..d#d......d#d..', '..d#d......d#d..', '..d#dd....dd#d..', '.dd##d....d##dd.', 'd####d....d####d', 'dddddd....dddddd']),
 });
 
 // 遺跡と地底都市の物（31 章）
@@ -389,15 +432,75 @@ export function toolIconURL(key: string, size = 48): string | null {
   return toolIconCanvas(key, size)?.toDataURL() ?? null;
 }
 
-/** 道具のアイコンを canvas で返す（手に持つ物の表示にも使う） */
-export function toolIconCanvas(key: string, size = 48): HTMLCanvasElement | null {
+type Pix = (string | null)[];
+const pixCache = new Map<string, Pix | null>();
+/** 描いたまま（影・ふちなし）の 16×16 */
+function rawPixels(key: string): Pix | null {
   const d = ICONS[key];
   if (!d) return null;
+  const out: Pix = new Array(256).fill(null);
+  d((x, y, c) => { if (x >= 0 && x < 16 && y >= 0 && y < 16) out[y * 16 + x] = c; });
+  return out;
+}
+const rgb = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const toHex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mul = (c: string, k: number) => { const [r, g, b] = rgb(c); return toHex(r * k, g * k, b * k); };
+
+/** 仕上げ（79 章）：左上から光が当たる形の 明るい・暗いふち、そのまわりに こい りんかく線 */
+export function finishIcon(raw: Pix): Pix {
+  const at = (p: Pix, x: number, y: number) => (x < 0 || y < 0 || x > 15 || y > 15 ? null : p[y * 16 + x]);
+  const out = raw.slice();
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const c = raw[y * 16 + x];
+    if (!c) continue;
+    const tl = !at(raw, x - 1, y) || !at(raw, x, y - 1), br = !at(raw, x + 1, y) || !at(raw, x, y + 1);
+    if (tl && !br) out[y * 16 + x] = mul(c, 1.18);
+    else if (br && !tl) out[y * 16 + x] = mul(c, 0.8);
+  }
+  const fin = out.slice();
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (out[y * 16 + x]) continue;
+    let dark: string | null = null, lum = 1e9;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = at(out, x + dx, y + dy);
+      if (!n) continue;
+      const [r, g, b] = rgb(n), l = r * 0.3 + g * 0.59 + b * 0.11;
+      if (l < lum) { lum = l; dark = n; }
+    }
+    if (dark) fin[y * 16 + x] = mul(dark, 0.32);
+  }
+  return fin;
+}
+
+/** 仕上げた 16×16 の色（手に持つ物の 立体にも使う） */
+export function toolIconPixels(key: string): Pix | null {
+  if (pixCache.has(key)) return pixCache.get(key)!;
+  const raw = rawPixels(key);
+  const p = raw ? finishIcon(raw) : null;
+  pixCache.set(key, p);
+  return p;
+}
+
+/** いちばん多い色（防具を 体に着せるときの色。79 章） */
+export function iconMainColor(key: string): string | null {
+  const raw = rawPixels(key);
+  if (!raw) return null;
+  const n = new Map<string, number>();
+  for (const c of raw) if (c) n.set(c, (n.get(c) ?? 0) + 1);
+  let best: string | null = null, bn = 0;
+  for (const [c, k] of n) if (k > bn) { bn = k; best = c; }
+  return best;
+}
+
+/** 道具のアイコンを canvas で返す */
+export function toolIconCanvas(key: string, size = 48): HTMLCanvasElement | null {
+  const p = toolIconPixels(key);
+  if (!p) return null;
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
   const ctx = cv.getContext('2d')!;
   const s = size / 16;
-  d((x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x * s, y * s, s, s); });
+  p.forEach((c, i) => { if (c) { ctx.fillStyle = c; ctx.fillRect((i % 16) * s, Math.floor(i / 16) * s, s, s); } });
   return cv;
 }
 
@@ -519,8 +622,8 @@ ICONS.golden_carrot = (px) => { for (let i = 0; i < 9; i++) { px(4 + i, 12 - i, 
 ICONS.glistering_apple = (px) => { for (let y = 5; y <= 12; y++) for (let x = 4; x <= 11; x++) if ((x - 7.5) ** 2 + (y - 8.5) ** 2 < 12) px(x, y, (x + y) % 3 ? '#f2c83a' : '#fff4b0'); px(8, 4, '#6a4626'); };
 ICONS.fermented_yatsume = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d <= 13) px(x, y, d < 3 ? '#1a0a0a' : d < 7 ? '#a05a3a' : '#6a3a2a'); } };
 armorSet('netherite', P4, '#4a3e44', '#2a2228', (_i, px) => { px(6, 4, '#7a6a72'); });
-ICONS.netherite_pickaxe = recolor('diamond_pickaxe', '#4a3e44', '#2a2228');
-ICONS.netherite_sword = recolor('diamond_sword', '#4a3e44', '#2a2228');
+ICONS.netherite_pickaxe = recolor('iron_pickaxe', '#4a3e44', '#2a2228');
+ICONS.netherite_sword = recolor('iron_sword', '#4a3e44', '#2a2228');
 
 // 77 章：ジ・エンドの物
 ICONS.ender_eye = (px) => { for (let y = 4; y <= 11; y++) for (let x = 4; x <= 11; x++) { const d = (x - 7.5) ** 2 + (y - 7.5) ** 2; if (d < 13) px(x, y, d < 3 ? '#1a3a24' : d < 7 ? '#5ad08a' : '#2f9a64'); } };

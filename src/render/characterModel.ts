@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { rbox, surfaceTexture } from './surfaceTex';
 import { PALETTE, type CharacterDef } from '../entity/character';
 import { block, blockId, item } from '../core/registry';
-import { toolIconCanvas } from '../ui/icons';
+import { iconMainColor, toolIconPixels } from '../ui/icons';
 import type { Renderer } from './renderer';
 
 // 部品の大きさ（合計の高さ 約1.77。当たり判定 1.8 に収める）
@@ -60,6 +60,9 @@ export interface CharacterParts {
   legL: THREE.Group;
   legR: THREE.Group;
   hand: THREE.Group; // 右手の先（持ち物を付ける場所）
+  /** 体（防具を重ねる。79 章） */
+  body?: THREE.Mesh;
+  armorParts?: THREE.Object3D[];
 }
 
 /** キャラを作る。足元が原点、正面は -z */
@@ -136,7 +139,7 @@ export function buildCharacter(c: CharacterDef): CharacterParts {
     head.add(capM, brim);
   }
   root.add(head);
-  return { root, head, armL, armR, legL, legR, hand };
+  return { root, head, armL, armR, legL, legR, hand, body };
 }
 
 /** 歩く・腕を振る動き。walk は歩いた距離、speed は 0〜1、swing は 0〜1（腕振りの進み） */
@@ -149,9 +152,41 @@ export function animateCharacter(p: CharacterParts, walk: number, speed: number,
 }
 
 // ---- 手に持つ物 ----
-const toolTexCache = new Map<string, THREE.CanvasTexture>();
+const heldGeoCache = new Map<string, THREE.BufferGeometry | null>();
+const heldMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 
-/** 持ち物の3Dモデル。ブロックは小さな立方体、道具はドット絵の板（少し厚み） */
+/** ドット絵を 1マスずつ 厚みのある立体にする（79 章）。表と裏は その色、横の面は 少し暗く */
+export function voxelIconGeometry(pix: (string | null)[], size = 0.5, depth = 0.04): THREE.BufferGeometry {
+  const S = size / 16, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const at = (x: number, y: number) => (x < 0 || y < 0 || x > 15 || y > 15 ? null : pix[y * 16 + x]);
+  const c = new THREE.Color();
+  const quad = (v: number[][], k: number, hex: string) => {
+    const b = pos.length / 3;
+    c.set(hex).multiplyScalar(k);
+    for (const p of v) { pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  const h = depth / 2;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const hex = at(x, y);
+    if (!hex) continue;
+    const x0 = (x - 8) * S, x1 = x0 + S, y1 = (8 - y) * S, y0 = y1 - S;
+    quad([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], 1, hex);
+    quad([[x1, y0, -h], [x0, y0, -h], [x0, y1, -h], [x1, y1, -h]], 0.82, hex);
+    if (!at(x - 1, y)) quad([[x0, y0, -h], [x0, y0, h], [x0, y1, h], [x0, y1, -h]], 0.7, hex);
+    if (!at(x + 1, y)) quad([[x1, y0, h], [x1, y0, -h], [x1, y1, -h], [x1, y1, h]], 0.62, hex);
+    if (!at(x, y - 1)) quad([[x0, y1, h], [x1, y1, h], [x1, y1, -h], [x0, y1, -h]], 0.9, hex);
+    if (!at(x, y + 1)) quad([[x0, y0, -h], [x1, y0, -h], [x1, y0, h], [x0, y0, h]], 0.55, hex);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.userData.shared = true;
+  return g;
+}
+
+/** 持ち物の3Dモデル。ブロックは小さな立方体、道具は ドット絵を 厚みのある立体に（79 章） */
 export function buildHeldItem(r: Renderer, key: string | null): THREE.Object3D | null {
   if (!key) return null;
   const def = item(key);
@@ -160,22 +195,44 @@ export function buildHeldItem(r: Renderer, key: string | null): THREE.Object3D |
     const b = block(blockId(def.placeBlock))!;
     return new THREE.Mesh(r.boxWithUV(0.28, r.blockFaceUVs(b.textures)), r.itemMat);
   }
-  let tex = toolTexCache.get(key);
-  if (!tex) {
-    const cv = toolIconCanvas(key, 16);
-    if (!cv) return null;
-    tex = new THREE.CanvasTexture(cv);
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    toolTexCache.set(key, tex);
-  }
+  if (!heldGeoCache.has(key)) { const p = toolIconPixels(key); heldGeoCache.set(key, p ? voxelIconGeometry(p) : null); }
+  const geo = heldGeoCache.get(key);
+  if (!geo) return null;
   const g = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
-  for (let i = 0; i < 3; i++) {
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), m);
-    pl.position.z = (i - 1) * 0.012;
-    g.add(pl);
-  }
+  g.add(new THREE.Mesh(geo, heldMat));
   return g;
+}
+
+/** 着ている防具を 体に重ねる（79 章）。armor は 頭・胴・脚・足 の4つ（無ければ null） */
+export function dressArmor(p: CharacterParts, armor: (string | null)[]) {
+  for (const o of p.armorParts ?? []) o.parent?.remove(o);
+  p.armorParts = [];
+  const put = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
+    const mesh = new THREE.Mesh(rbox(w, h, d), m);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    p.armorParts!.push(mesh);
+    return mesh;
+  };
+  armor.forEach((key, slot) => {
+    if (!key) return;
+    const hex = iconMainColor(key);
+    if (!hex || key === 'elytra') return;
+    const m = new THREE.MeshLambertMaterial({ color: hex });
+    const trim = new THREE.MeshLambertMaterial({ color: new THREE.Color(hex).multiplyScalar(0.6) });
+    const e = 0.05;
+    if (slot === 0) {
+      put(p.head, DIM.head + e * 2, DIM.head * 0.45, DIM.head + e * 2, 0, DIM.head * 0.78, 0, m);
+      put(p.head, DIM.head + e * 2.2, 0.06, DIM.head + e * 2.2, 0, DIM.head * 0.55, 0, trim);
+      for (const sx of [-1, 1]) put(p.head, 0.06, DIM.head * 0.5, DIM.head + e * 2, sx * (DIM.head / 2 + e), DIM.head * 0.32, 0.02, m);
+    } else if (slot === 1 && p.body) {
+      put(p.body, DIM.bodyW + e * 2, DIM.bodyH * 0.92, DIM.bodyD + e * 2, 0, 0.02, 0, m);
+      put(p.body, DIM.bodyW + e * 2.4, 0.06, DIM.bodyD + e * 2.4, 0, -DIM.bodyH * 0.2, 0, trim);
+      for (const arm of [p.armL, p.armR]) put(arm, DIM.arm + e * 2.2, DIM.armH * 0.3, DIM.arm + e * 2.2, 0, -DIM.armH * 0.12, 0, m);
+    } else if (slot === 2) {
+      for (const leg of [p.legL, p.legR]) put(leg, DIM.leg + e * 1.6, DIM.legH * 0.6, DIM.leg + e * 1.6, 0, -DIM.legH * 0.32, 0, m);
+    } else if (slot === 3) {
+      for (const leg of [p.legL, p.legR]) put(leg, DIM.leg + e * 1.8, DIM.legH * 0.3, DIM.leg + e * 2.2, 0, -DIM.legH + 0.15, -0.02, m);
+    }
+  });
 }

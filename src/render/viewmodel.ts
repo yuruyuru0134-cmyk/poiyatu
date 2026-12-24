@@ -23,7 +23,9 @@ export class ViewModel {
     this.scene.add(sun);
     // 腕：袖（上着の色）と手（肌の色）
     const arm = new THREE.Group();
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm, DIM.armH * 0.6, DIM.arm), new THREE.MeshLambertMaterial({ color: PALETTE.top[c.top] }));
+    this.shirt = PALETTE.top[c.top];
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm, DIM.armH * 0.6, DIM.arm), this.sleeveMat);
+    this.sleeveMat.color.set(this.shirt);
     sleeve.position.y = -DIM.armH * 0.3;
     const hand = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), new THREE.MeshLambertMaterial({ color: PALETTE.skin[c.skin] }));
     hand.position.y = -DIM.armH * 0.8;
@@ -36,6 +38,11 @@ export class ViewModel {
     this.pivot.rotation.set(0.1, -0.35, 0.05);
     this.scene.add(this.pivot);
   }
+
+  private shirt: THREE.ColorRepresentation = 0xffffff;
+  private readonly sleeveMat = new THREE.MeshLambertMaterial();
+  /** 胴の防具を着ていたら 袖を その色に（79 章） */
+  setSleeve(hex: string | null) { this.sleeveMat.color.set(hex ?? this.shirt); }
 
   resize(aspect: number) {
     this.camera.aspect = aspect;
