@@ -394,7 +394,8 @@ ICONS.pavise = shieldShape(rect, (x, y) => (y === 4 || y === 11) ? '#5a5a62' : (
 ICONS.battle_shield = (px) => { shieldShape(kite, (x, y) => (x + y) % 3 ? '#7a1a1a' : '#4a1010', '#2a1a1a')(px); for (const [x, y] of [[1, 2], [14, 2], [7, 0], [8, 0], [7, 15]]) px(x, y, '#d8d8e0'); px(7, 6, '#ff6a3a'); px(8, 6, '#ff6a3a'); };
 ICONS.reflect_shield = (px) => { shieldShape(round(6.8), () => '#bff0ff', '#6fd0e8')(px); for (const [x, y] of [[5, 4], [6, 5], [7, 6], [9, 8], [10, 9]]) px(x, y, '#ffffff'); };
 ICONS.eiyu_shield = (px) => { shieldShape(kite, (x, y) => (Math.abs(x - 7.5) < 1 && y > 2 && y < 12) || (y === 6 && x > 3 && x < 12) ? '#e8c04a' : '#3a6ad0', '#e8c04a')(px); px(7, 6, '#fff3b0'); px(8, 6, '#fff3b0'); };
-ICONS.kureria_shield = (px) => { shieldShape(round(6.8), (x, y) => (x + y) % 5 === 0 ? '#ffffff' : '#d8e6fa', '#9fc8f0')(px); px(7, 7, '#9fc8f0'); px(8, 8, '#9fc8f0'); };
+// クレリアの盾：赤い面に 銀のふちと 銀のしるし（79 章で 赤に）
+ICONS.kureria_shield = (px) => { shieldShape(round(6.8), (x, y) => { const r = Math.hypot(x - 7.5, y - 7.5); return r > 5.6 ? '#e8eef8' : r < 1.6 ? '#f4f8ff' : (x + y) % 5 === 0 ? '#e0485a' : '#c0202e'; }, '#9aa4b4')(px); for (const [x, y] of [[7, 4], [8, 4], [4, 7], [4, 8], [11, 7], [11, 8], [7, 11], [8, 11]]) px(x, y, '#e8eef8'); px(5, 5, '#ff8a96'); };
 
 // 染料（60 章）：小さなつぼに色の粉
 for (const [c, h] of [['white', '#f4f4f0'], ['red', '#b83228'], ['orange', '#e87a1e'], ['yellow', '#f0c828'], ['green', '#4e8a2c'], ['blue', '#2e4aa8'], ['purple', '#7a3aa8'], ['black', '#24242a']] as [string, string][]) {
