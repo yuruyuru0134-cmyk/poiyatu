@@ -6,7 +6,7 @@ import { block } from '../core/registry';
 import type { World } from '../world/world';
 import type { Mob, Mobs } from './mobs';
 
-export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident' | 'snowball' | 'warp' | 'splash' | 'crystal'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number; /** 投げるくすりの中身（76 章） */ potion?: string }
+export interface Arrow { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; stuck: number; mesh: THREE.Group; kind: 'arrow' | 'bone' | 'trident' | 'snowball' | 'warp' | 'splash' | 'crystal' | 'wind'; damage: number; gravity: number; /** 投げたトライデントの丈夫さなど（54 章） */ extra?: import('../gameplay/inventory').ItemExtra; /** 拾える矢か（54 章） */ pickup?: boolean; /** 忠誠の段階と、もどっている途中か（55 の 2章） */ loyal?: number; returning?: boolean; /** 投げたトライデントの強化（召雷・串刺し） */ channel?: boolean; impale?: number; /** 投げるくすりの中身（76 章） */ potion?: string }
 
 export class Arrows {
   list: Arrow[] = [];
@@ -72,6 +72,14 @@ export class Arrows {
     m.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), new THREE.MeshLambertMaterial({ color })));
     this.scene.add(m);
     this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed + 2, vz: dz * speed, age: 0, stuck: 0, mesh: m, kind: 'splash', damage: 0, gravity: B.arrow.gravity, potion });
+  }
+
+  /** 風の玉（90 章）：当たった所で 風がはじける */
+  throwWind(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number) {
+    const m = new THREE.Group();
+    m.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0xc8f0ff, transparent: true, opacity: 0.8 })));
+    this.scene.add(m);
+    this.list.push({ x, y, z, vx: dx * speed, vy: dy * speed, vz: dz * speed, age: 0, stuck: 0, mesh: m, kind: 'wind', damage: 1, gravity: 0 });
   }
 
   throwSnowball(x: number, y: number, z: number, dx: number, dy: number, dz: number, speed: number, warp = false) {

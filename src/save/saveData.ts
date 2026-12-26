@@ -57,6 +57,12 @@ export interface WorldInfo {
   crops?: Record<string, number>;
   /** 天気（23 の 4章） */
   weather?: { raining: boolean; left: number; thunder?: boolean };
+  /** 88〜90 章：作業台の中身など・リスポーンアンカー（x,y,z,充電）・凶兆の終わり・使った宝物庫・たおしたオオトゲウオ */
+  extras?: { composts?: Record<string, number>; beacons?: Record<string, number>; stands?: Record<string, unknown>; notes?: Record<string, number>; trials?: Record<string, number> };
+  anchor?: [number, number, number, number];
+  omen?: number;
+  vaults?: string[];
+  elders?: string[];
   /** この世界のキャラ（14 の 4章 v0.8.3）。ほかの世界では使わない */
   character?: CharacterDef;
 }

@@ -102,6 +102,14 @@ export class Effects {
     this.scene.add(g);
     this.boltObj = g;
   }
+  private beamObj: THREE.Line | null = null;
+  /** 光線（89 章：トゲウオ） */
+  beam(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
+    this.clearBeam();
+    this.beamObj = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)]), new THREE.LineBasicMaterial({ color: 0xff7aff, transparent: true, opacity: 0.9, fog: false }));
+    this.scene.add(this.beamObj);
+  }
+  clearBeam() { if (!this.beamObj) return; this.scene.remove(this.beamObj); this.beamObj.geometry.dispose(); (this.beamObj.material as THREE.Material).dispose(); this.beamObj = null; }
   clearBolt() {
     if (!this.boltObj) return;
     this.scene.remove(this.boltObj);

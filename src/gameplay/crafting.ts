@@ -24,10 +24,14 @@ export interface Recipe {
   learn?: string;
   /** 解放に使うレベルの種類（36 章）。無ければ工作 */
   skill?: 'craft' | 'cook';
+  /** 使う作業台（88 章）：石切台・機織り機。無ければ ふつうの作業台 */
+  station?: string;
 }
 
 export const RECIPES = recipesData as Recipe[];
-export const CRAFT_RECIPES = RECIPES.filter((r) => r.type !== 'smelt');
+export const CRAFT_RECIPES = RECIPES.filter((r) => r.type !== 'smelt' && !r.station);
+/** 作業台ごとのレシピ（88 章） */
+export const stationRecipes = (st: string) => RECIPES.filter((r) => r.station === st);
 export const SMELT_RECIPES = RECIPES.filter((r) => r.type === 'smelt');
 const FUELS = new Map((fuelsData as { item: string; burnTime: number }[]).map((f) => [f.item, f.burnTime]));
 
@@ -74,14 +78,15 @@ export function craft(slots: Slot[], r: Recipe): number {
 }
 
 // ---------------- かまど（19 の 4章） ----------------
-export interface Furnace { input: Slot; fuel: Slot; output: Slot; burn: number; burnMax: number; progress: number }
+export interface Furnace { input: Slot; fuel: Slot; output: Slot; burn: number; burnMax: number; progress: number; /** いぶし器・溶鉱炉（88 章） */ kind?: string }
 
 export const newFurnace = (): Furnace => ({ input: { key: '', count: 0 }, fuel: { key: '', count: 0 }, output: { key: '', count: 0 }, burn: 0, burnMax: 0, progress: 0 });
 
 /** かまどを1ティック進める。焼けたら true */
 /** speed：進む速さ（食べ物は料理レベルで速くなる。46 章） */
-export function furnaceTick(f: Furnace, speed: (out: string) => number = () => 1): boolean {
-  const r = f.input.count > 0 ? smeltOf(f.input.key) : undefined;
+export function furnaceTick(f: Furnace, speed: (out: string) => number = () => 1, allow: (out: string) => boolean = () => true): boolean {
+  const r0 = f.input.count > 0 ? smeltOf(f.input.key) : undefined;
+  const r = r0 && allow(r0.result.item) ? r0 : undefined; // いぶし器は食べ物だけ、溶鉱炉は鉱石だけ（88 章）
   const outOk = r && (f.output.count === 0 || (f.output.key === r.result.item && f.output.count + r.result.count <= 64));
   if (f.burn > 0) f.burn--;
   if (!r || !outOk) { f.progress = 0; return false; }

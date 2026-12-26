@@ -74,6 +74,7 @@ export class NetherGenerator {
       if (c.get(lx, y, lz) === ID.rack) c.set(lx, y, lz, ID.debris);
     }
     this.stampFortress(c);
+    this.stampBastion(c);
     return c;
   }
 
@@ -136,6 +137,55 @@ export class NetherGenerator {
       // 部屋の中：ソウルサンドとネザーウォート、宝箱
       if (room && Math.abs(dx) <= 4 && Math.abs(dz) <= 4 && Math.abs(dx) >= 2 && Math.abs(dz) >= 2 && (dx + dz) % 2 === 0) { c.set(lx, Y, lz, ID.soul); c.set(lx, Y + 1, lz, ID.wart); }
       if (dx === 0 && dz === 3) c.set(lx, Y + 1, lz, ID.chest);
+    }
+  }
+  /** ブタの砦（90 章）：ブラックストーンの とりで。まん中に金ブロック、宝箱、イノシシ兵とキバイノシシ */
+  bastionIn(rx: number, rz: number): Fortress | null {
+    const F = N.bastion;
+    const r = rngFor(this.seed, 'bastion', rx, rz);
+    if (r() >= F.chance) return null;
+    const b = { x: rx * F.region + F.margin + Math.floor(r() * (F.region - 2 * F.margin)), y: F.y, z: rz * F.region + F.margin + Math.floor(r() * (F.region - 2 * F.margin)) };
+    const f = this.fortressNear(b.x, b.z);
+    if (f && Math.hypot(f.x - b.x, f.z - b.z) < 80) return null; // 砦と重ならない
+    return b;
+  }
+  bastionNear(x: number, z: number): Fortress | null {
+    const F = N.bastion, rx = Math.floor(x / F.region), rz = Math.floor(z / F.region);
+    let best: Fortress | null = null, bd = Infinity;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const f = this.bastionIn(rx + a, rz + b); if (f) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; best = f; } } }
+    return best;
+  }
+  inBastion(x: number, y: number, z: number): boolean {
+    const f = this.bastionNear(x, z);
+    return !!f && Math.abs(x - f.x) <= 10 && Math.abs(z - f.z) <= 10 && y >= f.y && y <= f.y + 16;
+  }
+  private stampBastion(c: Chunk) {
+    const x0 = c.cx * CHUNK, z0 = c.cz * CHUNK;
+    const f = this.bastionNear(x0 + 8, z0 + 8);
+    if (!f) return;
+    const bs = blockId('blackstone'), pb = blockId('polished_blackstone_bricks'), gb = blockId('gilded_blackstone'), gold = blockId('gold_block'), lan = blockId('lantern');
+    for (let lz = 0; lz < CHUNK; lz++) for (let lx = 0; lx < CHUNK; lx++) {
+      const dx = x0 + lx - f.x, dz = z0 + lz - f.z, ax = Math.abs(dx), az = Math.abs(dz), m = Math.max(ax, az);
+      if (m > 10) continue;
+      const Y = f.y;
+      // 土台の柱：下の溶岩まで
+      if (m >= 9) for (let y = Y - 1; y > 4 && c.get(lx, y, lz) !== bs; y--) c.set(lx, y, lz, bs);
+      for (let h = 0; h <= 16; h++) {
+        const y = Y + h;
+        let id = AIR;
+        if (h === 0 || h === 6 || h === 12) id = m <= 10 ? ((dx * 7 + dz * 3 + h) % 11 === 0 ? gb : pb) : AIR;
+        if (m === 10 && h > 0) id = (h % 6 === 3 && (ax < 2 || az < 2)) ? AIR : (h > 12 && (dx + dz) % 2) ? AIR : (dx * 5 + h * 3 + dz) % 13 === 0 ? gb : bs;
+        if (h > 0 && h < 6 && ax <= 1 && az <= 1) id = gold; // 宝の山
+        if ((h === 6 || h === 12) && m === 0) id = AIR; // 上へ行く穴
+        if (h > 12 && m < 10) id = AIR;
+        c.set(lx, y, lz, id);
+      }
+      // 入口（北と南）
+      if (az === 10 && ax <= 1) for (let h = 1; h <= 3; h++) c.set(lx, Y + h, lz, AIR);
+      if ((ax === 6 && az === 6)) { c.set(lx, Y + 1, lz, blockId('chest')); c.set(lx, Y + 7, lz, blockId('chest')); }
+      if ((ax === 8 && az === 0) || (az === 8 && ax === 0)) { c.set(lx, Y + 5, lz, lan); c.set(lx, Y + 11, lz, lan); }
+      // はしご（まん中の穴の東）
+      if (dx === 1 && dz === 0) for (let h = 1; h <= 12; h++) c.set(lx, Y + h, lz, blockId('ladder_w'));
     }
   }
 }

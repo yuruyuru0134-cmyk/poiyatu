@@ -1,4 +1,5 @@
 import { riftsNear } from '../world/rifts';
+import { structsNear } from '../world/villages';
 // 地図の画面（38 の 1章）。歩いた所だけ色が付く。指でなぞって動かす
 import { B } from '../core/balance';
 import { t } from '../core/i18n';
@@ -111,6 +112,19 @@ export class MapScreen {
         ctx.fillStyle = '#b070ff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(rx, rz, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
+    }
+    // 建物のしるし（90 章）：村・見張りの塔・森の洋館・海底神殿・試練の間
+    if (this.game.dim === 'over') {
+      const MARK = { village: ['村', '#3a9a3a'], outpost: ['塔', '#8a5a3a'], mansion: ['館', '#5a3a2a'], monument: ['海', '#2a8a9a'], trial: ['試', '#c8702a'] } as const;
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const kind of Object.keys(MARK) as (keyof typeof MARK)[]) for (const st of structsNear(this.game.world.gen, kind, cx, cz, 2)) {
+        const sx2 = (st.x - cx) * s + W / 2, sz2 = (st.z - cz) * s + H / 2;
+        if (sx2 < -10 || sz2 < -10 || sx2 > W + 10 || sz2 > H + 10) continue;
+        ctx.fillStyle = MARK[kind][1]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.fillRect(sx2 - 9, sz2 - 9, 18, 18); ctx.strokeRect(sx2 - 9, sz2 - 9, 18, 18);
+        ctx.fillStyle = '#fff'; ctx.fillText(MARK[kind][0], sx2, sz2 + 1);
+      }
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     }
     // 宝の地図の ×じるし（82 章）
     const tr = this.game.info.treasure;

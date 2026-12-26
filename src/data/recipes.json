@@ -4351,5 +4351,1022 @@
       "count": 1
     },
     "time": 200
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "I I",
+      "I I",
+      "III"
+    ],
+    "keys": {
+      "I": "iron_ingot"
+    },
+    "result": {
+      "item": "cauldron",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "P P",
+      "P P",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks"
+    },
+    "result": {
+      "item": "composter",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " I ",
+      "SSS"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "S": "stone"
+    },
+    "result": {
+      "item": "stonecutter",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " L ",
+      "LFL",
+      " L "
+    ],
+    "keys": {
+      "L": "log",
+      "F": "furnace"
+    },
+    "result": {
+      "item": "smoker",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "IFI",
+      "SSS"
+    ],
+    "keys": {
+      "I": "iron_ingot",
+      "F": "furnace",
+      "S": "smooth_stone"
+    },
+    "result": {
+      "item": "blast_furnace",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TT",
+      "PP"
+    ],
+    "keys": {
+      "T": "shadow_thread",
+      "P": "planks"
+    },
+    "result": {
+      "item": "loom",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "WWW",
+      "WWW",
+      " S "
+    ],
+    "keys": {
+      "W": "wata_block",
+      "S": "stick"
+    },
+    "result": {
+      "item": "banner_white",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      " B ",
+      " P "
+    ],
+    "keys": {
+      "P": "planks",
+      "B": "bookshelf"
+    },
+    "result": {
+      "item": "lectern",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " S ",
+      "GGG",
+      "G G"
+    ],
+    "keys": {
+      "S": "stick",
+      "G": "gold_ingot"
+    },
+    "result": {
+      "item": "bell",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "BTB",
+      "B B",
+      "B B"
+    ],
+    "keys": {
+      "B": "bamboo",
+      "T": "shadow_thread"
+    },
+    "result": {
+      "item": "scaffolding",
+      "count": 6
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "GGG",
+      "GNG",
+      "OOO"
+    ],
+    "keys": {
+      "G": "glass",
+      "N": "nether_star",
+      "O": "obsidian"
+    },
+    "result": {
+      "item": "beacon",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " A ",
+      " C ",
+      " C "
+    ],
+    "keys": {
+      "A": "amethyst_shard",
+      "C": "copper_ingot"
+    },
+    "result": {
+      "item": "spyglass",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "T",
+      "L"
+    ],
+    "keys": {
+      "T": "shadow_thread",
+      "L": "leather"
+    },
+    "result": {
+      "item": "bundle",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "F",
+      "C",
+      "S"
+    ],
+    "keys": {
+      "F": "hane",
+      "C": "copper_ingot",
+      "S": "stick"
+    },
+    "result": {
+      "item": "brush",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SSS",
+      " S ",
+      "SMS"
+    ],
+    "keys": {
+      "S": "stick",
+      "M": "smooth_stone"
+    },
+    "result": {
+      "item": "armor_stand",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "OOO",
+      "GGG",
+      "OOO"
+    ],
+    "keys": {
+      "O": "obsidian",
+      "G": "glowstone"
+    },
+    "result": {
+      "item": "respawn_anchor_0",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "PRP",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks",
+      "R": "redstone"
+    },
+    "result": {
+      "item": "note_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "PPP",
+      "PDP",
+      "PPP"
+    ],
+    "keys": {
+      "P": "planks",
+      "D": "diamond"
+    },
+    "result": {
+      "item": "jukebox",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "B B",
+      " B "
+    ],
+    "keys": {
+      "B": "brick"
+    },
+    "result": {
+      "item": "flower_pot",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_white"
+    ],
+    "result": {
+      "item": "concrete_powder_white",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_white_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_red"
+    ],
+    "result": {
+      "item": "concrete_powder_red",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_red"
+    ],
+    "result": {
+      "item": "banner_red",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_red",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_red_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_orange"
+    ],
+    "result": {
+      "item": "concrete_powder_orange",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_orange"
+    ],
+    "result": {
+      "item": "banner_orange",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_orange",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_orange_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_yellow"
+    ],
+    "result": {
+      "item": "concrete_powder_yellow",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_yellow"
+    ],
+    "result": {
+      "item": "banner_yellow",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_yellow",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_yellow_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_green"
+    ],
+    "result": {
+      "item": "concrete_powder_green",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_green"
+    ],
+    "result": {
+      "item": "banner_green",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_green",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_green_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_blue"
+    ],
+    "result": {
+      "item": "concrete_powder_blue",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_blue"
+    ],
+    "result": {
+      "item": "banner_blue",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_blue",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_blue_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_purple"
+    ],
+    "result": {
+      "item": "concrete_powder_purple",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_purple"
+    ],
+    "result": {
+      "item": "banner_purple",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_purple",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_purple_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sand",
+      "sand",
+      "sand",
+      "sand",
+      "gravel",
+      "gravel",
+      "gravel",
+      "gravel",
+      "dye_black"
+    ],
+    "result": {
+      "item": "concrete_powder_black",
+      "count": 8
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_white",
+      "dye_black"
+    ],
+    "result": {
+      "item": "banner_black",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "banner_black",
+      "paper"
+    ],
+    "result": {
+      "item": "banner_black_mark",
+      "count": 1
+    },
+    "station": "loom"
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "gold_ingot"
+    },
+    "result": {
+      "item": "gold_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "gold_block"
+    ],
+    "result": {
+      "item": "gold_ingot",
+      "count": 9
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "diamond"
+    },
+    "result": {
+      "item": "diamond_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "diamond_block"
+    ],
+    "result": {
+      "item": "diamond",
+      "count": 9
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "emerald"
+    },
+    "result": {
+      "item": "emerald_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "emerald_block"
+    ],
+    "result": {
+      "item": "emerald",
+      "count": 9
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "copper_ingot"
+    },
+    "result": {
+      "item": "copper_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "copper_block"
+    ],
+    "result": {
+      "item": "copper_ingot",
+      "count": 9
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "netherite_ingot"
+    },
+    "result": {
+      "item": "netherite_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "netherite_block"
+    ],
+    "result": {
+      "item": "netherite_ingot",
+      "count": 9
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "breeze_rod"
+    ],
+    "result": {
+      "item": "wind_charge",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " H ",
+      " R "
+    ],
+    "keys": {
+      "H": "heavy_core",
+      "R": "breeze_rod"
+    },
+    "result": {
+      "item": "mace",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SS",
+      "SS"
+    ],
+    "keys": {
+      "S": "prismarine_shard"
+    },
+    "result": {
+      "item": "prismarine",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SSS",
+      "SSS",
+      "SSS"
+    ],
+    "keys": {
+      "S": "prismarine_shard"
+    },
+    "result": {
+      "item": "prismarine_bricks",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SSS",
+      "SDS",
+      "SSS"
+    ],
+    "keys": {
+      "S": "prismarine_shard",
+      "D": "dye_black"
+    },
+    "result": {
+      "item": "dark_prismarine",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "SCS",
+      "CCC",
+      "SCS"
+    ],
+    "keys": {
+      "S": "prismarine_shard",
+      "C": "prismarine_crystals"
+    },
+    "result": {
+      "item": "sea_lantern",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "TT",
+      "TT"
+    ],
+    "keys": {
+      "T": "gray_tuff"
+    },
+    "result": {
+      "item": "tuff_bricks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "BB",
+      "BB"
+    ],
+    "keys": {
+      "B": "blackstone"
+    },
+    "result": {
+      "item": "polished_blackstone_bricks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "stone"
+    ],
+    "result": {
+      "item": "stone_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "stone"
+    ],
+    "result": {
+      "item": "stone_slab",
+      "count": 2
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "stone"
+    ],
+    "result": {
+      "item": "stone_stairs",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "cobblestone"
+    ],
+    "result": {
+      "item": "cobblestone_slab",
+      "count": 2
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "cobblestone"
+    ],
+    "result": {
+      "item": "cobblestone_stairs",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "cobblestone"
+    ],
+    "result": {
+      "item": "cobblestone_wall",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "sandstone"
+    ],
+    "result": {
+      "item": "sandstone_slab",
+      "count": 2
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "cobbled_deepslate"
+    ],
+    "result": {
+      "item": "deepslate_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "deepslate"
+    ],
+    "result": {
+      "item": "deepslate_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "end_stone"
+    ],
+    "result": {
+      "item": "end_stone_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "gray_tuff"
+    ],
+    "result": {
+      "item": "tuff_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "blackstone"
+    ],
+    "result": {
+      "item": "polished_blackstone_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "prismarine"
+    ],
+    "result": {
+      "item": "prismarine_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "stone_bricks"
+    ],
+    "result": {
+      "item": "mossy_stone_bricks",
+      "count": 1
+    },
+    "station": "stonecutter"
   }
 ]

@@ -42,6 +42,20 @@ export class Sfx {
     src.stop(t + dur + 0.05);
   }
 
+  /** 音の高さのある音（88 章：音ブロック・鐘） */
+  private tone(freq: number, dur: number, vol: number, type: OscillatorType = 'triangle', delay = 0) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  /** 音ブロック：0〜24 の高さ（本家と同じく 2オクターブ。0＝ファ#） */
+  note(n: number) { this.tone(185 * Math.pow(2, n / 12), 0.6, 0.25, 'triangle'); }
+  bell() { for (const [f, d] of [[880, 0], [1320, 0.01], [660, 0.02]] as const) this.tone(f, 1.6, 0.12, 'sine', d); }
+
   breakBlock() { this.burst(0.12, 2400, 0.25); }
   place() { this.burst(0.07, 900, 0.3); }
   fuse() { this.burst(0.4, 6000, 0.06); }

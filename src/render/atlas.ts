@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 17;
+export const ROWS = 24;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -44,6 +44,8 @@ export const TILE_NAMES = [
   'amethyst_block', 'budding_amethyst', 'amethyst_cluster', 'calcite', 'smooth_basalt', 'tinted_glass', 'deepslate_top', 'deepslate', 'cobbled_deepslate', 'deepslate_bricks',
   'dripstone_block', 'pointed_dripstone', 'powder_snow', 'packed_ice', 'kelp', 'coral_red', 'coral_yellow', 'coral_blue', 'coral_fan_red', 'coral_fan_yellow', 'coral_fan_blue',
   'sponge', 'wet_sponge', 'firefly_bush', 'leaf_litter',
+  // 88〜90 章：作業台・道具・建物
+  'cauldron_top', 'cauldron_side', 'cauldron_bottom', 'cauldron_water_top', 'composter_top', 'composter_side', 'composter_ready_top', 'stonecutter_top', 'stonecutter_side', 'smoker_top', 'smoker_side', 'blast_top', 'blast_side', 'loom_top', 'loom_side', 'banner_white', 'banner_red', 'banner_orange', 'banner_yellow', 'banner_green', 'banner_blue', 'banner_purple', 'banner_black', 'banner_white_mark', 'banner_red_mark', 'banner_orange_mark', 'banner_yellow_mark', 'banner_green_mark', 'banner_blue_mark', 'banner_purple_mark', 'banner_black_mark', 'lectern_top', 'lectern_side', 'bell', 'scaffold_top', 'scaffold_side', 'beacon', 'armor_stand', 'anchor_top_0', 'anchor_top_lit', 'anchor_side', 'suspicious_sand', 'suspicious_gravel', 'note_block', 'jukebox_top', 'jukebox_side', 'flower_pot', 'concrete_white', 'concrete_red', 'concrete_orange', 'concrete_yellow', 'concrete_green', 'concrete_blue', 'concrete_purple', 'concrete_black', 'cpowder_white', 'cpowder_red', 'cpowder_orange', 'cpowder_yellow', 'cpowder_green', 'cpowder_blue', 'cpowder_purple', 'cpowder_black', 'gold_block', 'diamond_block', 'emerald_block', 'copper_block', 'netherite_block', 'prismarine', 'prismarine_bricks', 'dark_prismarine', 'sea_lantern', 'tuff_bricks', 'trial_spawner', 'vault', 'blackstone', 'pblackstone_bricks', 'gilded_blackstone', 'dark_planks',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -170,6 +172,22 @@ function paint(name: string, p: Painter, r: Rand) {
   const noisy = (base: string, amt: number) => p.fill(() => vary(hex(base), r, amt));
   // 色つきのわた・テラコッタ（60 章）：同じもようを色だけ変える
   const COL: Record<string, string> = { white: '#f4f4f0', red: '#b83228', orange: '#e87a1e', yellow: '#f0c828', green: '#4e8a2c', blue: '#2e4aa8', purple: '#7a3aa8', black: '#24242a' };
+  // 88 章：旗・コンクリート・コンクリートパウダー
+  const m2 = /^(banner|concrete|cpowder)_(white|red|orange|yellow|green|blue|purple|black)(_mark)?$/.exec(name);
+  if (m2) {
+    const base = hex(COL[m2[2]]);
+    if (m2[1] === 'concrete') { p.fill(() => vary(base, r, 0.015)); return; }
+    if (m2[1] === 'cpowder') { p.fill(() => vary(shade(base, 1.08), r, 0.07)); return; }
+    const dark = m2[2] === 'black' ? hex('#e8e8e8') : hex('#24242a');
+    p.fill((x, y) => {
+      if (y < 2) return x >= 1 && x <= 14 ? hex('#7a5633') : null; // 横の棒
+      if (x < 3 || x > 12) return x === 7 || x === 8 ? hex('#7a5633') : null;
+      if (y > 14) return null;
+      if (m2[3] && (Math.abs(x - 7.5) < 1 || Math.abs(y - 8) < 1 || Math.abs(Math.abs(x - 7.5) - Math.abs(y - 8)) < 0.7)) return dark;
+      return vary(y === 14 && x % 2 ? shade(base, 0.8) : base, r, 0.03);
+    });
+    return;
+  }
   const m = /^(wata|terracotta)_(\w+)$/.exec(name);
   if (m && COL[m[2]]) {
     const base = hex(COL[m[2]]);
@@ -591,6 +609,54 @@ function paint(name: string, p: Painter, r: Rand) {
     case 'wet_sponge': p.fill((x, y) => vary(hex((x * 5 + y * 3) % 7 === 0 ? '#5a6a1a' : '#9aa034'), r, 0.05)); break;
     case 'firefly_bush': p.fill((x, y) => { if ((x * 5 + y * 3) % 23 === 0 && y < 9) return hex('#fff27a'); return y >= 5 && Math.abs(x - 7.5) < (y - 4) * 0.9 && (x + y * 2) % 3 !== 0 ? hex(y > 11 ? '#3e6a22' : '#4e8030') : null; }); break;
     case 'leaf_litter': p.fill((x, y) => { const k = (x * 7 + y * 13) % 11; return k < 4 ? hex(k === 0 ? '#c8862a' : k === 1 ? '#a86a22' : k === 2 ? '#d8a040' : '#8a5a20') : null; }); break;
+    // ---- 88〜90 章：作業台・道具・建物 ----
+    case 'cauldron_side': p.fill((x, y) => vary(hex(y < 2 || y > 13 ? '#3a3a40' : (x === 0 || x === 15) ? '#2a2a30' : '#4a4a52'), r, 0.05)); break;
+    case 'cauldron_bottom': p.fill(() => vary(hex('#3a3a40'), r, 0.05)); break;
+    case 'cauldron_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? vary(hex('#4a4a52'), r, 0.05) : hex('#1e1e24'))); break;
+    case 'cauldron_water_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? vary(hex('#4a4a52'), r, 0.05) : vary(hex((x + y) % 5 === 0 ? '#6aa8f0' : '#3a78d8'), r, 0.04))); break;
+    case 'composter_side': p.fill((x, y) => vary(hex(x % 5 === 0 || y === 0 || y === 15 ? '#6a4a2a' : '#9a7044'), r, 0.05)); break;
+    case 'composter_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? vary(hex('#9a7044'), r, 0.05) : vary(hex('#5a3e22'), r, 0.1))); break;
+    case 'composter_ready_top': p.fill((x, y) => (x < 2 || y < 2 || x > 13 || y > 13 ? vary(hex('#9a7044'), r, 0.05) : vary(hex((x * 3 + y) % 4 ? '#4a3a1a' : '#e8e0c8'), r, 0.08))); break;
+    case 'stonecutter_top': p.fill((x, y) => (y === 7 || y === 8 ? (x > 3 && x < 12 ? hex('#c8c8d0') : vary(hex('#7f7f86'), r, 0.05)) : vary(hex('#8a8a90'), r, 0.05))); break;
+    case 'stonecutter_side': p.fill((x, y) => (y < 7 ? null : y < 9 ? hex('#5a5a60') : vary(hex('#7f7f86'), r, 0.05))); break;
+    case 'smoker_top': p.fill((x, y) => vary(hex(x % 8 === 0 || y % 8 === 0 ? '#3a3a40' : '#5a5a62'), r, 0.06)); break;
+    case 'smoker_side': p.fill((x, y) => (y > 5 && y < 11 && x > 3 && x < 12 ? hex(y > 8 ? '#ff9a2a' : '#2a2a2e') : vary(hex(y < 3 ? '#6a4a2a' : '#5a5a62'), r, 0.06))); break;
+    case 'blast_top': p.fill((x, y) => vary(hex((x + y) % 6 === 0 ? '#8a8a92' : '#6a6a72'), r, 0.05)); break;
+    case 'blast_side': p.fill((x, y) => (y > 5 && y < 11 && x > 3 && x < 12 ? hex(x % 2 ? '#2a2a2e' : y > 8 ? '#ff7a1a' : '#3a3a40') : vary(hex(y > 13 ? '#4a4a50' : '#8a8a92'), r, 0.05))); break;
+    case 'loom_top': p.fill((x, y) => vary(hex(x % 3 === 0 ? '#d8c8a8' : '#a07a4a'), r, 0.04)); break;
+    case 'loom_side': p.fill((x, y) => (y < 6 && x > 2 && x < 13 ? hex(x % 2 ? '#e8e0d0' : '#c8b8a0') : vary(hex('#8a6a3a'), r, 0.05))); break;
+    case 'lectern_top': p.fill((x, y) => (x > 2 && x < 13 && y > 3 && y < 13 ? hex(x === 7 || x === 8 ? '#8a6a3a' : '#f0e8d0') : vary(hex('#9a7044'), r, 0.05))); break;
+    case 'lectern_side': p.fill((x, y) => vary(hex(y % 4 === 0 ? '#6a4a2a' : '#9a7044'), r, 0.05)); break;
+    case 'bell': p.fill((x, y) => vary(hex(y < 2 ? '#a8822a' : y > 12 ? '#e8c84a' : x < 5 ? '#f8e070' : '#d8b03a'), r, 0.04)); break;
+    case 'scaffold_side': p.fill((x, y) => (x < 2 || x > 13 || y < 2 || y > 13 || Math.abs(x - y) < 1.2 ? vary(hex('#d8c26a'), r, 0.05) : null)); break;
+    case 'scaffold_top': p.fill((x, y) => (x < 2 || x > 13 || y < 2 || y > 13 ? vary(hex('#c8b25a'), r, 0.05) : (x + y) % 4 === 0 ? hex('#b8a24a') : null)); break;
+    case 'beacon': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#d8f4ff') : x > 4 && x < 11 && y > 4 && y < 11 ? hex((x + y) % 2 ? '#a8ffff' : '#e8ffff') : hex('#5ad8d8', 120))); break;
+    case 'armor_stand': p.fill((x, y) => ((x === 7 || x === 8) || (y === 3 && x > 2 && x < 13) || (y === 14 && x > 3 && x < 12) ? hex('#a07a4a') : null)); break;
+    case 'anchor_side': p.fill((x, y) => vary(hex((x * 3 + y) % 7 === 0 ? '#6a2ac8' : '#2a1a3a'), r, 0.06)); break;
+    case 'anchor_top_0': p.fill((x, y) => vary(hex(Math.hypot(x - 7.5, y - 7.5) < 4 ? '#1a1024' : '#2a1a3a'), r, 0.06)); break;
+    case 'anchor_top_lit': p.fill((x, y) => vary(hex(Math.hypot(x - 7.5, y - 7.5) < 4 ? '#c87aff' : '#2a1a3a'), r, 0.06)); break;
+    case 'suspicious_sand': paint('sand', p, r); for (const [x, y] of [[4, 5], [10, 9], [6, 12]]) { p.px(x, y, hex('#9a7a4a')); p.px(x + 1, y, hex('#7a5a2a')); } break;
+    case 'suspicious_gravel': paint('gravel', p, r); for (const [x, y] of [[4, 5], [10, 9], [6, 12]]) { p.px(x, y, hex('#c8a86a')); p.px(x + 1, y, hex('#8a6a3a')); } break;
+    case 'note_block': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#5a3a22') : ((x === 10 && y >= 4 && y <= 10) || (y === 4 && x >= 10 && x <= 12) || (Math.hypot(x - 8.5, y - 10.5) < 1.6)) ? hex('#2a1a0a') : vary(hex('#8a5a32'), r, 0.05))); break;
+    case 'jukebox_side': p.fill((x, y) => vary(hex(x === 0 || x === 15 ? '#4a2e1a' : '#7a4e2a'), r, 0.05)); break;
+    case 'jukebox_top': p.fill((x, y) => (y === 7 || y === 8 ? (x > 2 && x < 13 ? hex('#1a1a1a') : hex('#4a2e1a')) : vary(hex('#7a4e2a'), r, 0.05))); break;
+    case 'flower_pot': p.fill((x, y) => vary(hex(y < 2 ? '#8a3e22' : '#a84e2e'), r, 0.05)); break;
+    case 'gold_block': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#c89a1a') : vary(hex(y < 3 ? '#fff0a0' : '#f4d03a'), r, 0.03))); break;
+    case 'diamond_block': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#3ab8b0') : vary(hex(y < 3 ? '#d8fff8' : '#7aeee4'), r, 0.03))); break;
+    case 'emerald_block': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#1a8a3a') : vary(hex((x + y) % 4 === 0 ? '#7af0a0' : '#3ad86a'), r, 0.03))); break;
+    case 'copper_block': p.fill((x, y) => vary(hex((x * 3 + y * 5) % 9 === 0 ? '#f0a070' : '#c8704a'), r, 0.04)); break;
+    case 'netherite_block': p.fill((x, y) => vary(hex(x % 5 === 0 || y % 5 === 0 ? '#2a2628' : '#4a4446'), r, 0.04)); break;
+    case 'prismarine': p.fill((x, y) => { const t = tileNoise(r, 4)(x, y); return vary(pal(['#3a7a6a', '#4a9a84', '#5ab09a', '#6ac0aa'], t), r, 0.03); }); break;
+    case 'prismarine_bricks': p.fill((x, y) => { const off = (y >> 3) % 2 ? 4 : 0; return y % 8 === 7 || (x + off) % 8 === 7 ? hex('#2a5a4a') : vary(hex('#6ab0a0'), r, 0.04); }); break;
+    case 'dark_prismarine': p.fill((x, y) => (y % 8 === 7 || x % 8 === 7 ? hex('#1a3a32') : vary(hex('#2e5e50'), r, 0.04))); break;
+    case 'sea_lantern': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#8ac8b8') : vary(hex((x + y) % 3 ? '#e8fff8' : '#c8f0e8'), r, 0.03))); break;
+    case 'tuff_bricks': p.fill((x, y) => { const off = (y >> 2) % 2 ? 4 : 0; return y % 4 === 3 || (x + off) % 8 === 7 ? hex('#4a4a44') : vary(hex('#6e6e66'), r, 0.05); }); break;
+    case 'trial_spawner': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 || x % 5 === 0 || y % 5 === 0 ? hex('#3a3a40') : x > 4 && x < 11 && y > 4 && y < 11 ? hex('#e8a03a', 200) : hex('#c8702a', 90))); break;
+    case 'vault': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#4a4a52') : Math.hypot(x - 7.5, y - 7.5) < 3 ? hex('#5af0f0') : vary(hex('#7a7a84'), r, 0.05))); break;
+    case 'blackstone': p.fill(() => vary(hex(r() < 0.15 ? '#3a3440' : '#2a2630'), r, 0.06)); break;
+    case 'pblackstone_bricks': p.fill((x, y) => { const off = (y >> 2) % 2 ? 4 : 0; return y % 4 === 3 || (x + off) % 8 === 7 ? hex('#1a1820') : vary(hex('#3a3442'), r, 0.04); }); break;
+    case 'gilded_blackstone': paint('blackstone', p, r); for (let i = 0; i < 14; i++) p.px(Math.floor(r() * 16), Math.floor(r() * 16), hex('#f0c83a')); break;
+    case 'dark_planks': paint('planks', p, r); p.map((c) => tint(c, [62, 42, 24], 0.65)); break;
     default:
       if (name.startsWith('crack')) {
         const stage = Number(name.slice(5));
@@ -632,7 +698,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // 細かい絵（28 の 2章、42 の 1章）：16×16 の絵を「Scale2x」で 2倍ずつ広げる（k＝2 なら 32、4 なら 64）。
 // Scale2x はドットの形を見て、ななめのふちをなめらかにする広げ方（ぼかさないのでドットの感じは残る）。
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
-const NO_BEVEL = new Set<string>(['sugar_cane', 'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d', 'ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side', 'fire', 'cherry_leaves', 'mangrove_leaves', 'mangrove_roots', 'bamboo', 'stem', 'stem_ripe', 'amethyst_cluster', 'pointed_dripstone', 'kelp', 'coral_fan_red', 'coral_fan_yellow', 'coral_fan_blue', 'firefly_bush', 'leaf_litter', 'tinted_glass']);
+const NO_BEVEL = new Set<string>(['sugar_cane', 'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d', 'ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side', 'fire', 'cherry_leaves', 'mangrove_leaves', 'mangrove_roots', 'bamboo', 'stem', 'stem_ripe', 'amethyst_cluster', 'pointed_dripstone', 'kelp', 'coral_fan_red', 'coral_fan_yellow', 'coral_fan_blue', 'firefly_bush', 'leaf_litter', 'tinted_glass', 'scaffold_side', 'scaffold_top', 'armor_stand', 'beacon', 'banner_white', 'banner_white_mark', 'banner_red', 'banner_red_mark', 'banner_orange', 'banner_orange_mark', 'banner_yellow', 'banner_yellow_mark', 'banner_green', 'banner_green_mark', 'banner_blue', 'banner_blue_mark', 'banner_purple', 'banner_purple_mark', 'banner_black', 'banner_black_mark']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
 const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name.endsWith('leaves');
 

@@ -5864,7 +5864,8 @@
     ],
     "light": 0,
     "gravity": false,
-    "blastResistance": 6
+    "blastResistance": 6,
+    "beaconBase": true
   },
   {
     "key": "bookshelf",
@@ -10832,5 +10833,2039 @@
         16
       ]
     ]
+  },
+  {
+    "id": 417,
+    "key": "cauldron",
+    "name": "大釜",
+    "textures": {
+      "top": "cauldron_top",
+      "bottom": "cauldron_bottom",
+      "side": "cauldron_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cauldron",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "cauldron",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        4,
+        16
+      ],
+      [
+        0,
+        4,
+        0,
+        2,
+        16,
+        16
+      ],
+      [
+        14,
+        4,
+        0,
+        16,
+        16,
+        16
+      ],
+      [
+        2,
+        4,
+        0,
+        14,
+        16,
+        2
+      ],
+      [
+        2,
+        4,
+        14,
+        14,
+        16,
+        16
+      ]
+    ],
+    "station": "cauldron"
+  },
+  {
+    "id": 418,
+    "key": "cauldron_water",
+    "name": "水の入った大釜",
+    "textures": {
+      "top": "cauldron_water_top",
+      "bottom": "cauldron_bottom",
+      "side": "cauldron_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "cauldron",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "cauldron_full",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        4,
+        16
+      ],
+      [
+        0,
+        4,
+        0,
+        2,
+        16,
+        16
+      ],
+      [
+        14,
+        4,
+        0,
+        16,
+        16,
+        16
+      ],
+      [
+        2,
+        4,
+        0,
+        14,
+        16,
+        2
+      ],
+      [
+        2,
+        4,
+        14,
+        14,
+        16,
+        16
+      ]
+    ],
+    "variantOf": "cauldron",
+    "station": "cauldron"
+  },
+  {
+    "id": 419,
+    "key": "composter",
+    "name": "コンポスト",
+    "textures": {
+      "top": "composter_top",
+      "bottom": "planks",
+      "side": "composter_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "composter",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "station": "composter"
+  },
+  {
+    "id": 420,
+    "key": "composter_ready",
+    "name": "できあがったコンポスト",
+    "textures": {
+      "top": "composter_ready_top",
+      "bottom": "planks",
+      "side": "composter_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "composter",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "variantOf": "composter",
+    "station": "composter"
+  },
+  {
+    "id": 421,
+    "key": "stonecutter",
+    "name": "石切台",
+    "textures": {
+      "top": "stonecutter_top",
+      "bottom": "smooth_stone",
+      "side": "stonecutter_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "stonecutter",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "stonecutter",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        9,
+        16
+      ]
+    ],
+    "station": "stonecutter"
+  },
+  {
+    "id": 422,
+    "key": "smoker",
+    "name": "いぶし器",
+    "textures": {
+      "top": "smoker_top",
+      "bottom": "smoker_top",
+      "side": "smoker_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "smoker",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "station": "smoker"
+  },
+  {
+    "id": 423,
+    "key": "blast_furnace",
+    "name": "溶鉱炉",
+    "textures": {
+      "top": "blast_top",
+      "bottom": "blast_top",
+      "side": "blast_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 3.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "blast_furnace",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "station": "blast"
+  },
+  {
+    "id": 424,
+    "key": "loom",
+    "name": "機織り機",
+    "textures": {
+      "top": "loom_top",
+      "bottom": "planks",
+      "side": "loom_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "loom",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "station": "loom"
+  },
+  {
+    "id": 425,
+    "key": "banner_white",
+    "name": "白の旗",
+    "textures": {
+      "all": "banner_white"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_white",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 426,
+    "key": "banner_white_mark",
+    "name": "白の模様の旗",
+    "textures": {
+      "all": "banner_white_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_white_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 427,
+    "key": "banner_red",
+    "name": "赤の旗",
+    "textures": {
+      "all": "banner_red"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_red",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 428,
+    "key": "banner_red_mark",
+    "name": "赤の模様の旗",
+    "textures": {
+      "all": "banner_red_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_red_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 429,
+    "key": "banner_orange",
+    "name": "オレンジの旗",
+    "textures": {
+      "all": "banner_orange"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_orange",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 430,
+    "key": "banner_orange_mark",
+    "name": "オレンジの模様の旗",
+    "textures": {
+      "all": "banner_orange_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_orange_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 431,
+    "key": "banner_yellow",
+    "name": "黄の旗",
+    "textures": {
+      "all": "banner_yellow"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_yellow",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 432,
+    "key": "banner_yellow_mark",
+    "name": "黄の模様の旗",
+    "textures": {
+      "all": "banner_yellow_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_yellow_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 433,
+    "key": "banner_green",
+    "name": "緑の旗",
+    "textures": {
+      "all": "banner_green"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_green",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 434,
+    "key": "banner_green_mark",
+    "name": "緑の模様の旗",
+    "textures": {
+      "all": "banner_green_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_green_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 435,
+    "key": "banner_blue",
+    "name": "青の旗",
+    "textures": {
+      "all": "banner_blue"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_blue",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 436,
+    "key": "banner_blue_mark",
+    "name": "青の模様の旗",
+    "textures": {
+      "all": "banner_blue_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_blue_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 437,
+    "key": "banner_purple",
+    "name": "紫の旗",
+    "textures": {
+      "all": "banner_purple"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_purple",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 438,
+    "key": "banner_purple_mark",
+    "name": "紫の模様の旗",
+    "textures": {
+      "all": "banner_purple_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_purple_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 439,
+    "key": "banner_black",
+    "name": "黒の旗",
+    "textures": {
+      "all": "banner_black"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_black",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 440,
+    "key": "banner_black_mark",
+    "name": "黒の模様の旗",
+    "textures": {
+      "all": "banner_black_mark"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 1,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "banner_black_mark",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1,
+    "shape": "banner"
+  },
+  {
+    "id": 441,
+    "key": "lectern",
+    "name": "書見台",
+    "textures": {
+      "top": "lectern_top",
+      "bottom": "planks",
+      "side": "lectern_side"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "lectern",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "shape": "lectern",
+    "boxes": [
+      [
+        0,
+        0,
+        0,
+        16,
+        2,
+        16
+      ],
+      [
+        4,
+        2,
+        4,
+        12,
+        13,
+        12
+      ],
+      [
+        0,
+        13,
+        0,
+        16,
+        15,
+        16
+      ]
+    ],
+    "station": "lectern"
+  },
+  {
+    "id": 442,
+    "key": "bell",
+    "name": "鐘",
+    "textures": {
+      "top": "bell",
+      "bottom": "bell",
+      "side": "bell"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "bell",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "shape": "bell",
+    "boxes": [
+      [
+        4,
+        0,
+        4,
+        12,
+        10,
+        12
+      ]
+    ],
+    "station": "bell"
+  },
+  {
+    "id": 443,
+    "key": "scaffolding",
+    "name": "足場",
+    "textures": {
+      "top": "scaffold_top",
+      "bottom": "scaffold_top",
+      "side": "scaffold_side"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "scaffolding",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "climb": true,
+    "scaffold": true
+  },
+  {
+    "id": 444,
+    "key": "beacon",
+    "name": "ビーコン",
+    "textures": {
+      "all": "beacon"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "beacon",
+        "count": 1
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 3,
+    "station": "beacon"
+  },
+  {
+    "id": 445,
+    "key": "armor_stand",
+    "name": "防具立て",
+    "textures": {
+      "all": "armor_stand"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0.5,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "armor_stand",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.5,
+    "shape": "armor_stand",
+    "station": "armor_stand"
+  },
+  {
+    "id": 446,
+    "key": "respawn_anchor_0",
+    "name": "リスポーンアンカー",
+    "textures": {
+      "top": "anchor_top_0",
+      "bottom": "anchor_top_0",
+      "side": "anchor_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "respawn_anchor_0",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1200,
+    "anchor": 0,
+    "station": "anchor"
+  },
+  {
+    "id": 447,
+    "key": "respawn_anchor_1",
+    "name": "リスポーンアンカー",
+    "textures": {
+      "top": "anchor_top_lit",
+      "bottom": "anchor_top_lit",
+      "side": "anchor_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "respawn_anchor_0",
+        "count": 1
+      }
+    ],
+    "light": 3,
+    "gravity": false,
+    "blastResistance": 1200,
+    "variantOf": "respawn_anchor_0",
+    "anchor": 1,
+    "station": "anchor"
+  },
+  {
+    "id": 448,
+    "key": "respawn_anchor_2",
+    "name": "リスポーンアンカー",
+    "textures": {
+      "top": "anchor_top_lit",
+      "bottom": "anchor_top_lit",
+      "side": "anchor_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "respawn_anchor_0",
+        "count": 1
+      }
+    ],
+    "light": 7,
+    "gravity": false,
+    "blastResistance": 1200,
+    "variantOf": "respawn_anchor_0",
+    "anchor": 2,
+    "station": "anchor"
+  },
+  {
+    "id": 449,
+    "key": "respawn_anchor_3",
+    "name": "リスポーンアンカー",
+    "textures": {
+      "top": "anchor_top_lit",
+      "bottom": "anchor_top_lit",
+      "side": "anchor_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "respawn_anchor_0",
+        "count": 1
+      }
+    ],
+    "light": 11,
+    "gravity": false,
+    "blastResistance": 1200,
+    "variantOf": "respawn_anchor_0",
+    "anchor": 3,
+    "station": "anchor"
+  },
+  {
+    "id": 450,
+    "key": "respawn_anchor_4",
+    "name": "リスポーンアンカー",
+    "textures": {
+      "top": "anchor_top_lit",
+      "bottom": "anchor_top_lit",
+      "side": "anchor_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "respawn_anchor_0",
+        "count": 1
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 1200,
+    "variantOf": "respawn_anchor_0",
+    "anchor": 4,
+    "station": "anchor"
+  },
+  {
+    "id": 451,
+    "key": "suspicious_sand",
+    "name": "あやしい砂",
+    "textures": {
+      "all": "suspicious_sand"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.25,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.25,
+    "suspicious": "sand"
+  },
+  {
+    "id": 452,
+    "key": "suspicious_gravel",
+    "name": "あやしい砂利",
+    "textures": {
+      "all": "suspicious_gravel"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.25,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0.25,
+    "suspicious": "gravel"
+  },
+  {
+    "id": 453,
+    "key": "note_block",
+    "name": "音ブロック",
+    "textures": {
+      "all": "note_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "note_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "station": "note"
+  },
+  {
+    "id": 454,
+    "key": "jukebox",
+    "name": "ジュークボックス",
+    "textures": {
+      "top": "jukebox_top",
+      "bottom": "planks",
+      "side": "jukebox_side"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "jukebox",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3,
+    "station": "jukebox"
+  },
+  {
+    "id": 455,
+    "key": "flower_pot",
+    "name": "植木鉢",
+    "textures": {
+      "all": "flower_pot"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "station": "pot"
+  },
+  {
+    "id": 456,
+    "key": "potted_dandelion",
+    "name": "花の植木鉢",
+    "textures": {
+      "all": "dandelion"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      },
+      {
+        "item": "dandelion",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "variantOf": "flower_pot",
+    "potted": "dandelion",
+    "station": "pot"
+  },
+  {
+    "id": 457,
+    "key": "potted_poppy",
+    "name": "花の植木鉢",
+    "textures": {
+      "all": "poppy"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      },
+      {
+        "item": "poppy",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "variantOf": "flower_pot",
+    "potted": "poppy",
+    "station": "pot"
+  },
+  {
+    "id": 458,
+    "key": "potted_oxeye_daisy",
+    "name": "花の植木鉢",
+    "textures": {
+      "all": "oxeye_daisy"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      },
+      {
+        "item": "oxeye_daisy",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "variantOf": "flower_pot",
+    "potted": "oxeye_daisy",
+    "station": "pot"
+  },
+  {
+    "id": 459,
+    "key": "potted_orange_tulip",
+    "name": "花の植木鉢",
+    "textures": {
+      "all": "orange_tulip"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      },
+      {
+        "item": "orange_tulip",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "variantOf": "flower_pot",
+    "potted": "orange_tulip",
+    "station": "pot"
+  },
+  {
+    "id": 460,
+    "key": "potted_cornflower",
+    "name": "花の植木鉢",
+    "textures": {
+      "all": "cornflower"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      },
+      {
+        "item": "cornflower",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "variantOf": "flower_pot",
+    "potted": "cornflower",
+    "station": "pot"
+  },
+  {
+    "id": 461,
+    "key": "potted_allium",
+    "name": "花の植木鉢",
+    "textures": {
+      "all": "allium"
+    },
+    "solid": false,
+    "transparent": true,
+    "hardness": 0,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "flower_pot",
+        "count": 1
+      },
+      {
+        "item": "allium",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 0,
+    "shape": "pot",
+    "boxes": [
+      [
+        5,
+        0,
+        5,
+        11,
+        6,
+        11
+      ]
+    ],
+    "variantOf": "flower_pot",
+    "potted": "allium",
+    "station": "pot"
+  },
+  {
+    "id": 462,
+    "key": "concrete_white",
+    "name": "白のコンクリート",
+    "textures": {
+      "all": "concrete_white"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_white",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 463,
+    "key": "concrete_powder_white",
+    "name": "白のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_white"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_white",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_white"
+  },
+  {
+    "id": 464,
+    "key": "concrete_red",
+    "name": "赤のコンクリート",
+    "textures": {
+      "all": "concrete_red"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_red",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 465,
+    "key": "concrete_powder_red",
+    "name": "赤のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_red"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_red",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_red"
+  },
+  {
+    "id": 466,
+    "key": "concrete_orange",
+    "name": "オレンジのコンクリート",
+    "textures": {
+      "all": "concrete_orange"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_orange",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 467,
+    "key": "concrete_powder_orange",
+    "name": "オレンジのコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_orange"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_orange",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_orange"
+  },
+  {
+    "id": 468,
+    "key": "concrete_yellow",
+    "name": "黄のコンクリート",
+    "textures": {
+      "all": "concrete_yellow"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_yellow",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 469,
+    "key": "concrete_powder_yellow",
+    "name": "黄のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_yellow"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_yellow",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_yellow"
+  },
+  {
+    "id": 470,
+    "key": "concrete_green",
+    "name": "緑のコンクリート",
+    "textures": {
+      "all": "concrete_green"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_green",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 471,
+    "key": "concrete_powder_green",
+    "name": "緑のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_green"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_green",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_green"
+  },
+  {
+    "id": 472,
+    "key": "concrete_blue",
+    "name": "青のコンクリート",
+    "textures": {
+      "all": "concrete_blue"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_blue",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 473,
+    "key": "concrete_powder_blue",
+    "name": "青のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_blue"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_blue",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_blue"
+  },
+  {
+    "id": 474,
+    "key": "concrete_purple",
+    "name": "紫のコンクリート",
+    "textures": {
+      "all": "concrete_purple"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_purple",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 475,
+    "key": "concrete_powder_purple",
+    "name": "紫のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_purple"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_purple",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_purple"
+  },
+  {
+    "id": 476,
+    "key": "concrete_black",
+    "name": "黒のコンクリート",
+    "textures": {
+      "all": "concrete_black"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.8,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "concrete_black",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 1.8
+  },
+  {
+    "id": 477,
+    "key": "concrete_powder_black",
+    "name": "黒のコンクリートパウダー",
+    "textures": {
+      "all": "cpowder_black"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.5,
+    "tool": "shovel",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "concrete_powder_black",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": true,
+    "blastResistance": 0.5,
+    "powderOf": "concrete_black"
+  },
+  {
+    "id": 478,
+    "key": "gold_block",
+    "name": "金ブロック",
+    "textures": {
+      "all": "gold_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "gold_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "beaconBase": true
+  },
+  {
+    "id": 479,
+    "key": "diamond_block",
+    "name": "ダイヤモンドブロック",
+    "textures": {
+      "all": "diamond_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "diamond_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "beaconBase": true
+  },
+  {
+    "id": 480,
+    "key": "emerald_block",
+    "name": "エメラルドブロック",
+    "textures": {
+      "all": "emerald_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "iron",
+    "drops": [
+      {
+        "item": "emerald_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "beaconBase": true
+  },
+  {
+    "id": 481,
+    "key": "copper_block",
+    "name": "銅ブロック",
+    "textures": {
+      "all": "copper_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 5,
+    "tool": "pickaxe",
+    "minTier": "stone",
+    "drops": [
+      {
+        "item": "copper_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "beaconBase": true
+  },
+  {
+    "id": 482,
+    "key": "netherite_block",
+    "name": "ネザライトブロック",
+    "textures": {
+      "all": "netherite_block"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 50,
+    "tool": "pickaxe",
+    "minTier": "diamond",
+    "drops": [
+      {
+        "item": "netherite_block",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6,
+    "beaconBase": true
+  },
+  {
+    "id": 483,
+    "key": "prismarine",
+    "name": "プリズマリン",
+    "textures": {
+      "all": "prismarine"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "prismarine",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 484,
+    "key": "prismarine_bricks",
+    "name": "プリズマリンレンガ",
+    "textures": {
+      "all": "prismarine_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "prismarine_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 485,
+    "key": "dark_prismarine",
+    "name": "ダークプリズマリン",
+    "textures": {
+      "all": "dark_prismarine"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "dark_prismarine",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 486,
+    "key": "sea_lantern",
+    "name": "シーランタン",
+    "textures": {
+      "all": "sea_lantern"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 0.3,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "prismarine_crystals",
+        "count": 2
+      }
+    ],
+    "light": 15,
+    "gravity": false,
+    "blastResistance": 0.3
+  },
+  {
+    "id": 487,
+    "key": "tuff_bricks",
+    "name": "凝灰岩レンガ",
+    "textures": {
+      "all": "tuff_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "tuff_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 488,
+    "key": "trial_spawner",
+    "name": "試練のスポナー",
+    "textures": {
+      "all": "trial_spawner"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 50,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 4,
+    "gravity": false,
+    "blastResistance": 50,
+    "trialSpawner": true
+  },
+  {
+    "id": 489,
+    "key": "vault",
+    "name": "宝物庫",
+    "textures": {
+      "all": "vault"
+    },
+    "solid": true,
+    "transparent": true,
+    "hardness": 50,
+    "tool": "none",
+    "minTier": "none",
+    "drops": [],
+    "light": 6,
+    "gravity": false,
+    "blastResistance": 50,
+    "station": "vault"
+  },
+  {
+    "id": 490,
+    "key": "blackstone",
+    "name": "ブラックストーン",
+    "textures": {
+      "all": "blackstone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "blackstone",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 491,
+    "key": "polished_blackstone_bricks",
+    "name": "磨かれたブラックストーンレンガ",
+    "textures": {
+      "all": "pblackstone_bricks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "polished_blackstone_bricks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 492,
+    "key": "gilded_blackstone",
+    "name": "きらめくブラックストーン",
+    "textures": {
+      "all": "gilded_blackstone"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 1.5,
+    "tool": "pickaxe",
+    "minTier": "wood",
+    "drops": [
+      {
+        "item": "gold_nugget",
+        "count": 2
+      },
+      {
+        "item": "gilded_blackstone",
+        "count": 1,
+        "chance": 0.1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 6
+  },
+  {
+    "id": 493,
+    "key": "dark_planks",
+    "name": "黒い板材",
+    "textures": {
+      "all": "dark_planks"
+    },
+    "solid": true,
+    "transparent": false,
+    "hardness": 2,
+    "tool": "axe",
+    "minTier": "none",
+    "drops": [
+      {
+        "item": "dark_planks",
+        "count": 1
+      }
+    ],
+    "light": 0,
+    "gravity": false,
+    "blastResistance": 3
   }
 ]

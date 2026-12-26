@@ -3096,5 +3096,113 @@
       "hunger": 1,
       "saturation": 0.6
     }
+  },
+  {
+    "key": "totem_of_undying",
+    "name": "不死のお守り",
+    "maxStack": 1,
+    "totem": true
+  },
+  {
+    "key": "spyglass",
+    "name": "望遠鏡",
+    "maxStack": 1,
+    "spyglass": true
+  },
+  {
+    "key": "bundle",
+    "name": "まとめ袋",
+    "maxStack": 1,
+    "bundle": true
+  },
+  {
+    "key": "brush",
+    "name": "はけ",
+    "maxStack": 1,
+    "brush": true,
+    "tool": {
+      "type": "none",
+      "tier": "none",
+      "speed": 1,
+      "durability": 64
+    }
+  },
+  {
+    "key": "music_disc_1",
+    "name": "レコード「そよかぜ」",
+    "maxStack": 1,
+    "disc": 1
+  },
+  {
+    "key": "music_disc_2",
+    "name": "レコード「ほしあかり」",
+    "maxStack": 1,
+    "disc": 2
+  },
+  {
+    "key": "music_disc_3",
+    "name": "レコード「どうくつ」",
+    "maxStack": 1,
+    "disc": 3
+  },
+  {
+    "key": "music_disc_4",
+    "name": "レコード「おまつり」",
+    "maxStack": 1,
+    "disc": 4
+  },
+  {
+    "key": "nether_star",
+    "name": "ネザースター",
+    "maxStack": 64
+  },
+  {
+    "key": "trial_key",
+    "name": "試練のカギ",
+    "maxStack": 64
+  },
+  {
+    "key": "heavy_core",
+    "name": "重い芯",
+    "maxStack": 64
+  },
+  {
+    "key": "breeze_rod",
+    "name": "ブリーズロッド",
+    "maxStack": 64
+  },
+  {
+    "key": "wind_charge",
+    "name": "風の玉",
+    "maxStack": 64,
+    "throwWind": true
+  },
+  {
+    "key": "mace",
+    "name": "メイス",
+    "maxStack": 1,
+    "mace": true,
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1,
+      "durability": 500,
+      "damage": 6
+    }
+  },
+  {
+    "key": "prismarine_shard",
+    "name": "プリズマリンのかけら",
+    "maxStack": 64
+  },
+  {
+    "key": "prismarine_crystals",
+    "name": "プリズマリンクリスタル",
+    "maxStack": 64
+  },
+  {
+    "key": "pottery_sherd",
+    "name": "土器のかけら",
+    "maxStack": 64
   }
 ]

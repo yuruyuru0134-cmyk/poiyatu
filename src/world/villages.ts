@@ -6,13 +6,13 @@ import { rngFor } from '../core/rng';
 import type { Chunk } from './chunk';
 import type { SiteTerrain } from './sites';
 
-export type StructKind = 'village' | 'pyramid' | 'outpost' | 'hut';
+export type StructKind = 'village' | 'pyramid' | 'outpost' | 'hut' | 'mansion' | 'monument' | 'trial';
 export interface Struct { kind: StructKind; x: number; y: number; z: number; style: string }
 /** 村の家：入口（住人が立つ所）と住人の仕事 */
 export interface House { x: number; y: number; z: number; job: string }
 
 const V = B.villages;
-const P = { village: V.village, pyramid: V.pyramid, outpost: V.outpost, hut: V.hut } as const;
+const P = { village: V.village, pyramid: V.pyramid, outpost: V.outpost, hut: V.hut, mansion: V.mansion, monument: V.monument, trial: V.trial } as const;
 const id = (k: string) => blockId(k);
 
 const cache = new WeakMap<SiteTerrain, Map<string, Struct | null>>();
@@ -31,7 +31,7 @@ export function structIn(t: SiteTerrain, kind: StructKind, rx: number, rz: numbe
     const b = t.biomeAt(x, z, h);
     const [sx, sz] = t.spawnChunk();
     const nearSpawn = Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) < 40;
-    if (p.biomes.includes(b) && (kind === 'hut' || h > SEA) && !nearSpawn) s = { kind, x, y: h, z, style: b };
+    if (p.biomes.includes(b) && (kind === 'hut' || kind === 'trial' || (kind === 'monument' ? h < SEA - 12 : h > SEA)) && !nearSpawn) s = { kind, x, y: kind === 'trial' ? V.trial.y : h, z, style: b };
   }
   m.set(key, s);
   return s;
@@ -46,7 +46,7 @@ export function structsNear(t: SiteTerrain, kind: StructKind, x: number, z: numb
 }
 
 /** 建物の形（ブロックの一覧）。一度作ったら覚えておく */
-interface Plan { cells: Map<string, number>; houses: House[]; chests: string[]; minX: number; maxX: number; minZ: number; maxZ: number }
+export interface Plan { cells: Map<string, number>; houses: House[]; chests: string[]; /** 試練の間のスポナーと宝物庫（90 章） */ spawners?: string[]; vaults?: string[]; minX: number; maxX: number; minZ: number; maxZ: number }
 const plans = new WeakMap<SiteTerrain, Map<string, Plan>>();
 
 function hashN(a: number, b: number, c: number): number {
@@ -72,6 +72,9 @@ export function planOf(t: SiteTerrain, s: Struct): Plan {
   if (s.kind === 'village') buildVillage(t, s, put, r, plan);
   else if (s.kind === 'pyramid') buildPyramid(s, put, plan);
   else if (s.kind === 'outpost') buildOutpost(t, s, put, plan);
+  else if (s.kind === 'mansion') buildMansion(t, s, put, r, plan);
+  else if (s.kind === 'monument') buildMonument(s, put, plan);
+  else if (s.kind === 'trial') buildTrial(t, s, put, r, plan);
   else buildHut(t, s, put);
   pm.set(k, plan);
   return plan;
@@ -209,6 +212,93 @@ function buildPyramid(s: Struct, put: Put, plan: Plan) {
   }
   for (const [dx, dz] of [[0, -2], [0, 2], [-2, 0], [2, 0]]) { put(s.x + dx, bottom + 1, s.z + dz, id('chest')); plan.chests.push(`${s.x + dx},${bottom + 1},${s.z + dz}`); }
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) put(s.x + dx, bottom - 1, s.z + dz, id('bomb'));
+  // あやしい砂（89 章）：宝の部屋の床の すみ。はけで ほると 宝が出る
+  for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(s.x + dx, bottom, s.z + dz, id('suspicious_sand'));
+}
+
+/** 森の洋館（90 章）：黒い板材と丸石の 2階建て。中に宝箱、ヨビダシ術師とマサカリ兵が住む */
+function buildMansion(t: SiteTerrain, s: Struct, put: Put, r: () => number, plan: Plan) {
+  const Y = Math.max(s.y, SEA) + 1, W = 14, D = 10, H = 6;
+  const wall = id('dark_planks'), post = id('log'), base = id('cobblestone'), roof = id('dark_planks'), win = id('glass_pane'), floor = id('birch_planks');
+  for (let dx = -W - 1; dx <= W + 1; dx++) for (let dz = -D - 1; dz <= D + 1; dz++) ground(t, put, s.x + dx, s.z + dz, Y, base, base);
+  for (let fl = 0; fl < 2; fl++) {
+    const y0 = Y + fl * H;
+    for (let dx = -W; dx <= W; dx++) for (let dz = -D; dz <= D; dz++) {
+      const x = s.x + dx, z = s.z + dz, ex = Math.abs(dx) === W, ez = Math.abs(dz) === D, inner = dx % 7 === 0 && !ex;
+      put(x, y0 - 1, z, fl === 0 ? base : floor);
+      for (let h = 0; h < H - 1; h++) {
+        let b = AIR;
+        if (ex && ez) b = post;
+        else if (ex || ez) b = h >= 1 && h <= 2 && (dx + dz) % 3 === 0 ? win : wall;
+        else if (inner && Math.abs(dz) > 1) b = wall; // 部屋のしきり（まん中は通れる）
+        put(x, y0 + h, z, b);
+      }
+    }
+  }
+  // 屋根
+  for (let k = 0; k <= D + 1; k++) for (let dx = -W - 1; dx <= W + 1; dx++) for (const sg of [-1, 1]) put(s.x + dx, Y + 2 * H - 1 + Math.floor(k / 2), s.z + sg * (D + 1 - k), roof);
+  // 入口・階段（はしご）
+  for (let h = 0; h < 3; h++) { put(s.x, Y + h, s.z - D, AIR); put(s.x + 1, Y + h, s.z - D, AIR); }
+  for (let h = 0; h < H + 1; h++) put(s.x + 2, Y + h, s.z + D - 1, id('ladder_s'));
+  put(s.x + 2, Y + H - 1, s.z + D - 1, id('ladder_s'));
+  for (let dz = D - 3; dz <= D - 1; dz++) put(s.x + 2, Y + H - 1, s.z + dz, AIR);
+  // 宝箱：各部屋に1つずつ
+  for (const [dx, fl] of [[-10, 0], [10, 0], [-10, 1], [10, 1], [-3, 1], [4, 1]]) { const x = s.x + dx, z = s.z + D - 2, y = Y + fl * H; put(x, y, z, id('chest')); plan.chests.push(`${x},${y},${z}`); }
+  // かざり：じゅうたん代わりの羊毛と ランタン
+  for (let dx = -W + 2; dx <= W - 2; dx += 4) { put(s.x + dx, Y + H - 2, s.z, id('lantern')); put(s.x + dx, Y + 2 * H - 2, s.z, id('lantern')); }
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -3; dz <= 3; dz++) put(s.x + dx, Y + H - 1, s.z + dz, id('wata_red'));
+  plan.houses.push({ x: s.x + 0.5, y: Y, z: s.z + 0.5, job: 'mansion' });
+  void r;
+}
+
+/** 海底神殿（90 章）：海の底の プリズマリンの大きな建物。まん中に金ブロック、すみに スポンジの部屋 */
+function buildMonument(s: Struct, put: Put, plan: Plan) {
+  const Yb = Math.max(4, s.y - 1), R = 14, H = 10;
+  const pr = id('prismarine'), br = id('prismarine_bricks'), dk = id('dark_prismarine'), la = id('sea_lantern'), wa = id('water');
+  for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
+    const x = s.x + dx, z = s.z + dz, ax = Math.abs(dx), az = Math.abs(dz), edge = ax === R || az === R;
+    put(x, Yb, z, br);
+    for (let h = 1; h <= H; h++) {
+      const roofH = H - Math.floor(Math.max(ax, az) / 3);
+      let b = wa;
+      if (h > roofH) b = wa;
+      else if (h === roofH) b = (dx + dz) % 4 === 0 ? la : pr;
+      else if (edge) b = h === 2 && (ax < 3 || az < 3) ? wa : br; // 入口
+      else if ((ax === 7 || az === 7) && h < roofH - 1 && !(ax < 2 || az < 2)) b = br;
+      put(x, Yb + h, z, b);
+    }
+  }
+  // まん中の宝：金ブロック8こ（本家と同じ数）を 暗いプリズマリンで かこむ
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let h = 1; h <= 3; h++) {
+    const shell = Math.abs(dx) === 2 || Math.abs(dz) === 2 || h === 3;
+    put(s.x + dx, Yb + h, s.z + dz, shell ? dk : h === 1 || h === 2 ? (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !(dx === 0 && dz === 0) && (dx === 0 || dz === 0 || h === 1) ? id('gold_block') : wa) : wa);
+  }
+  put(s.x, Yb + 4, s.z, la);
+  // スポンジの部屋（すみ）
+  for (const [sx, sz] of [[-10, -10], [10, 10]]) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) put(s.x + sx + dx, Yb + 1, s.z + sz + dz, id('wet_sponge'));
+  plan.houses.push({ x: s.x + 0.5, y: Yb + 2, z: s.z + 0.5, job: 'monument' });
+}
+
+/** 試練の間（90 章）：地下の 凝灰岩レンガと銅の部屋。試練のスポナーが4つ、宝物庫が2つ */
+function buildTrial(t: SiteTerrain, s: Struct, put: Put, r: () => number, plan: Plan) {
+  const Y = s.y, R = 11, H = 7;
+  const tb = id('tuff_bricks'), cu = id('copper_block'), gt = id('gray_tuff');
+  plan.spawners = []; plan.vaults = [];
+  for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
+    const x = s.x + dx, z = s.z + dz, edge = Math.abs(dx) === R || Math.abs(dz) === R;
+    put(x, Y - 1, z, (dx + dz) % 2 === 0 ? tb : gt);
+    put(x, Y + H, z, Math.abs(dx) % 5 === 0 && Math.abs(dz) % 5 === 0 ? cu : tb);
+    for (let h = 0; h < H; h++) put(x, Y + h, z, edge ? (h === 0 || h === H - 1 ? cu : tb) : AIR);
+  }
+  // まん中の柱と台
+  for (let h = 0; h < H; h++) put(s.x, Y + h, s.z, h === 3 ? id('lantern') : cu);
+  for (const [dx, dz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) { const k = `${s.x + dx},${Y},${s.z + dz}`; put(s.x + dx, Y, s.z + dz, id('trial_spawner')); plan.spawners.push(k); }
+  for (const [dx, dz] of [[0, -9], [0, 9]]) { const k = `${s.x + dx},${Y},${s.z + dz}`; put(s.x + dx, Y, s.z + dz, id('vault')); plan.vaults.push(k); }
+  for (const [dx, dz] of [[-9, 0], [9, 0]]) { const x = s.x + dx, z = s.z + dz; put(x, Y, z, id('chest')); plan.chests.push(`${x},${Y},${z}`); }
+  // 地上へ のびる 階段の穴（はしご）
+  const top = t.heightAt(s.x + R - 1, s.z);
+  for (let y = Y; y <= top; y++) { put(s.x + R - 1, y, s.z, id('ladder_w')); if (y >= Y + H) put(s.x + R, y, s.z, tb); }
+  void r;
 }
 
 /** 見張りの塔：丸石の土台に トウヒの板の塔。中にはしご、上に宝箱 */
@@ -253,7 +343,7 @@ function buildHut(t: SiteTerrain, s: Struct, put: Put) {
 /** チャンクに重なる建物を書き込む（木のあと） */
 export function stampStructures(t: SiteTerrain, c: Chunk) {
   const x0 = c.cx * CHUNK, z0 = c.cz * CHUNK;
-  for (const kind of ['village', 'pyramid', 'outpost', 'hut'] as const) {
+  for (const kind of ['village', 'pyramid', 'outpost', 'hut', 'mansion', 'monument', 'trial'] as const) {
     for (const s of structsNear(t, kind, x0 + 8, z0 + 8, 1)) {
       if (Math.abs(s.x - (x0 + 8)) > 64 || Math.abs(s.z - (z0 + 8)) > 64) continue;
       const p = planOf(t, s);
@@ -268,8 +358,8 @@ export function stampStructures(t: SiteTerrain, c: Chunk) {
 }
 
 /** その場所のチェストの中身の表（無ければ null） */
-export function structChestTable(t: SiteTerrain, x: number, y: number, z: number): 'village_chest' | 'pyramid_chest' | 'outpost_chest' | null {
-  for (const kind of ['village', 'pyramid', 'outpost'] as const) {
+export function structChestTable(t: SiteTerrain, x: number, y: number, z: number): 'village_chest' | 'pyramid_chest' | 'outpost_chest' | 'mansion_chest' | 'trial_chest' | null {
+  for (const kind of ['village', 'pyramid', 'outpost', 'mansion', 'trial'] as const) {
     for (const s of structsNear(t, kind, x, z, 1)) {
       if (Math.hypot(s.x - x, s.z - z) > 40) continue;
       if (planOf(t, s).chests.includes(`${x},${y},${z}`)) return `${kind}_chest` as 'village_chest';

@@ -36,10 +36,12 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w' | 'cactus' | 'lily' | 'bamboo' | 'leaf_litter' | 'cake_0' | 'cake_1' | 'cake_2' | 'cake_3' | 'cake_4' | 'cake_5' | 'cake_6';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w' | 'cactus' | 'lily' | 'bamboo' | 'leaf_litter' | 'cauldron' | 'cauldron_full' | 'stonecutter' | 'banner' | 'lectern' | 'bell' | 'armor_stand' | 'pot' | 'cake_0' | 'cake_1' | 'cake_2' | 'cake_3' | 'cake_4' | 'cake_5' | 'cake_6';
   /** サトウキビ（65 章） */
   cane?: boolean;
   /** 87 章：火・竹・実のなるくき・芽生えたアメジスト・鍾乳石・粉雪・コンブ・水の中の物・スポンジ・ホタル・光を通さないガラス */
+  /** 88〜90 章：作業台の種類・足場・リスポーンアンカーの充電・あやしい砂・植木鉢の花・コンクリートパウダー・ビーコンの土台・試練のスポナー */
+  station?: string; scaffold?: boolean; anchor?: number; suspicious?: string; potted?: string; powderOf?: string; beaconBase?: boolean; trialSpawner?: boolean;
   fire?: boolean; bamboo?: boolean; fruit?: string; budding?: boolean; spike?: boolean; powderSnow?: boolean; kelp?: boolean; waterlogged?: boolean; sponge?: boolean; fireflies?: boolean; opaqueLight?: boolean;
   /** ケーキの食べた切れ数（65 章） */
   cakeBites?: number;
@@ -97,6 +99,8 @@ export interface BlockDef {
 }
 
 export interface ItemDef {
+  /** 88〜90 章：レコード番号・不死のお守り・望遠鏡・まとめ袋・はけ・風の玉・メイス */
+  disc?: number; totem?: boolean; spyglass?: boolean; bundle?: boolean; brush?: boolean; throwWind?: boolean; mace?: boolean;
   key: string;
   name: string;
   maxStack: number;

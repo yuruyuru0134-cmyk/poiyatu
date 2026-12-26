@@ -1,7 +1,7 @@
 // 持ち物・物作り・チェスト・かまどの画面（19 章）。スマホで指1本で使えるように「タップで動く」だけにしている
 import { item } from '../core/registry';
 import { t } from '../core/i18n';
-import { CRAFT_RECIPES, canCraft, fitsSmall, levelOk, needs, type Recipe } from '../gameplay/crafting';
+import { CRAFT_RECIPES, canCraft, fitsSmall, levelOk, needs, stationRecipes, type Recipe } from '../gameplay/crafting';
 import { ROMAN, applicable, cost, enchantLabel, rankOf } from '../gameplay/enchant';
 import { levelOf } from '../gameplay/level';
 import { SKILLS, cookSpeed } from '../gameplay/skills';
@@ -14,7 +14,7 @@ import { QUIZ_ITEMS, learnLevel, pickQuiz, quizById } from '../gameplay/learn';
 import { B } from '../core/balance';
 import type { Hud } from './hud';
 
-type Mode = 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade' | 'anvil' | 'grindstone' | 'brew' | 'smith';
+type Mode = 'station' | 'inv' | 'table' | 'chest' | 'furnace' | 'enchant' | 'trade' | 'anvil' | 'grindstone' | 'brew' | 'smith';
 
 export class InvScreen {
   private el = document.getElementById('inventory')!;
@@ -64,13 +64,14 @@ export class InvScreen {
   refresh() {
     if (!this.isOpen) return;
     const g = this.game;
-    const title = { inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title'), anvil: t('anvil.title'), grindstone: t('grind.title'), brew: t('brew.title'), smith: t('smith.title') }[this.mode];
+    const title = { station: t('station.' + this.key), inv: t('inv.title'), table: t('inv.table'), chest: t('inv.chest'), furnace: t('inv.furnace'), enchant: t('inv.enchant'), trade: t('trade.title'), anvil: t('anvil.title'), grindstone: t('grind.title'), brew: t('brew.title'), smith: t('smith.title') }[this.mode];
     document.getElementById('inv-title')!.textContent = title;
     document.getElementById('inv-tip')!.textContent = this.mode === 'chest' ? t('inv.tipChest') : this.mode === 'furnace' ? t('inv.tipFurnace') : this.mode === 'enchant' ? t('inv.tipEnchant') : this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith' ? t('anvil.tip') : this.mode === 'brew' ? t('brew.tip') : this.mode === 'trade' ? t('trade.tip') : this.act === 'undo' ? t('inv.tipUndo') : this.act === 'drop' ? t('inv.tipDrop') : t('inv.tipInv');
     this.left.innerHTML = '';
     if (this.mode === 'inv' && !g.creative) this.renderSkills();
     if (g.creative && (this.mode === 'inv' || this.mode === 'table')) this.renderCatalog();
     else if (this.mode === 'inv' || this.mode === 'table') this.renderRecipes(this.mode === 'table');
+    else if (this.mode === 'station') this.renderRecipes(true, this.key);
     else if (this.mode === 'chest') this.renderChest();
     else if (this.mode === 'enchant') this.renderEnchant();
     else if (this.mode === 'anvil' || this.mode === 'grindstone' || this.mode === 'smith') this.renderAnvil();
@@ -117,7 +118,7 @@ export class InvScreen {
     }
     const all = g.allSlots();
     // ふつう／バラす／捨てる の切り替え（38 の 2〜3章）
-    const acting = this.mode === 'inv' || this.mode === 'table';
+    const acting = this.mode === 'inv' || this.mode === 'table' || this.mode === 'station';
     if (acting) {
       const bar = document.createElement('div');
       bar.className = 'iacts';
@@ -176,7 +177,7 @@ export class InvScreen {
   }
 
   /** 左（サバイバル）：作れる物の一覧。作れる物を上に（19 の 2章） */
-  private renderRecipes(table: boolean) {
+  private renderRecipes(table: boolean, station = '') {
     const g = this.game;
     const all = g.allSlots();
     const h = document.createElement('p');
@@ -184,7 +185,7 @@ export class InvScreen {
     h.textContent = t('inv.recipes');
     const list = document.createElement('div');
     list.className = 'recipes';
-    const rows = CRAFT_RECIPES.map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) && levelOk(r, g.recipeLevel(r)) }));
+    const rows = (station ? stationRecipes(station) : CRAFT_RECIPES).map((r) => ({ r, small: fitsSmall(r), ok: canCraft(all, r) && levelOk(r, g.recipeLevel(r)) }));
     rows.sort((a, b) => Number(b.ok && (table || b.small)) - Number(a.ok && (table || a.small)));
     for (const { r, small, ok } of rows) {
       const usable = ok && (table || small);

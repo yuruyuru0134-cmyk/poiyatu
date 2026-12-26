@@ -47,5 +47,41 @@
   {
     "item": "blaze_rod",
     "burnTime": 2400
+  },
+  {
+    "item": "bamboo",
+    "burnTime": 50
+  },
+  {
+    "item": "scaffolding",
+    "burnTime": 50
+  },
+  {
+    "item": "dark_planks",
+    "burnTime": 300
+  },
+  {
+    "item": "cherry_planks",
+    "burnTime": 300
+  },
+  {
+    "item": "mangrove_planks",
+    "burnTime": 300
+  },
+  {
+    "item": "bamboo_planks",
+    "burnTime": 300
+  },
+  {
+    "item": "cherry_log",
+    "burnTime": 300
+  },
+  {
+    "item": "mangrove_log",
+    "burnTime": 300
+  },
+  {
+    "item": "dried_kelp",
+    "burnTime": 200
   }
 ]

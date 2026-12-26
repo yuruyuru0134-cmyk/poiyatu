@@ -39,7 +39,7 @@ import { anvilCombine, anvilRepair, grindCombine, grindXp, maxDur, rankSum, repa
 import { kidRules, mobDamage, starveFloor, type Difficulty } from './gameplay/difficulty';
 import { XpOrbs } from './entity/xpOrbs';
 import { Decor } from './render/decor';
-import { BREW_TICKS, EFFECT_COLOR, EFFECT_NAME, Effects as PotionEffects, FUEL_PER_POWDER, brew, potionKind } from './gameplay/potions';
+import { BREW_TICKS, EFFECT_COLOR, EFFECT_NAME, Effects as PotionEffects, type Effect, FUEL_PER_POWDER, brew, potionKind } from './gameplay/potions';
 export interface Brew { bottles: Slot[]; ing: Slot; fuel: number; t: number }
 import { FV, Redstone, placeFacing, type Face, type RsHost } from './gameplay/redstone';
 import type { Dim } from './world/world';
@@ -65,8 +65,9 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
+import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
 import { rollLoot, type LootEntry } from './gameplay/loot';
-import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, isAquatic, type Mob } from './entity/mobs';
+import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, isAquatic, type Mob, type ShotKind } from './entity/mobs';
 import { Arrows } from './entity/arrows';
 import { levelOf, maxHpFor, spendLevels, xpForLevel } from './gameplay/level';
 import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, loyaltyRank, riptideRank, channelingRank, impalingRank, riptideDistance, type EnchantKey } from './gameplay/enchant';
@@ -159,6 +160,16 @@ export class Game {
   crops = new Map<string, number>();
   /** 燃えている火（87 章）：場所 → 年れい */
   fires = new Map<string, number>();
+  /** 88〜90 章：コンポストの量・ビーコンの効き目・防具立ての中身・音ブロックの高さ・ジュークボックス・はけの回数・宝物庫を使った・試練のスポナー・襲撃 */
+  private composts = new Map<string, number>();
+  private beacons = new Map<string, number>();
+  private stands = new Map<string, Slot[]>();
+  private notes = new Map<string, number>();
+  private juke: { key: string; disc: string } | null = null;
+  private brushing = new Map<string, number>();
+  private trials = new Map<string, { ready: number; mobs: Mob[]; wave: number }>();
+  private raid: { x: number; z: number; wave: number; mobs: Mob[]; wait: number; total: number } | null = null;
+  private zoom = false;
   /** 雷の光の残り（87 章） */
   private boltLeft = 0;
   /** 天気（23 の 4章） */
@@ -272,6 +283,7 @@ export class Game {
     this.pendingPets = [...(info.pets ?? [])];
     this.time = info.time ?? B.time.startTime;
     if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left, info.weather.thunder);
+    { const ex = info.extras; if (ex) { for (const [k, v] of Object.entries(ex.composts ?? {})) this.composts.set(k, v as number); for (const [k, v] of Object.entries(ex.beacons ?? {})) this.beacons.set(k, v as number); for (const [k, v] of Object.entries(ex.stands ?? {})) this.stands.set(k, v as Slot[]); for (const [k, v] of Object.entries(ex.notes ?? {})) this.notes.set(k, v as number); for (const [k, v] of Object.entries(ex.trials ?? {})) this.trials.set(k, { ready: v as number, mobs: [], wave: 0 }); } }
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
@@ -911,6 +923,7 @@ export class Game {
     this.info.pets = this.mobs.list.filter((m) => m.tamed || m.saddled).map((m) => ({ kind: m.kind, saddled: m.saddled, tamed: m.tamed }));
     this.info.time = this.time;
     this.info.weather = { raining: this.weather.raining, left: this.weather.left, thunder: this.weather.thunder };
+    this.info.extras = { composts: Object.fromEntries(this.composts), beacons: Object.fromEntries(this.beacons), stands: Object.fromEntries(this.stands), notes: Object.fromEntries(this.notes), trials: Object.fromEntries([...this.trials].map(([k, v]) => [k, v.ready])) };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
     this.info.frames = Object.fromEntries(this.frames);
@@ -1020,13 +1033,15 @@ export class Game {
     const held = this.heldKey();
     if (held && item(held)?.armor && !this.creative) { this.equipArmor(this.slots, this.selected); return; }
     // バケツ（51 の 6章）：水源・溶岩源をくむ／水・溶岩を流す
+    // 大釜にバケツ・びん（88 章）：水を入れる・くむ
+    if (held === 'bucket' || held === 'water_bucket' || held === 'glass_bottle') { const ph = this.pick(sx, sy); if (ph && block(ph.id)?.station === 'cauldron') { this.tapStation(ph, item(held), block(ph.id), this.pk(ph.x, ph.y, ph.z)); return; } }
     if (held === 'bucket' || held === 'water_bucket' || held === 'lava_bucket') { if (this.useBucket(sx, sy, held)) return; }
     // ガラスびんで水をくむ → 水のびん（76 章）
     if (held === 'glass_bottle') { const f = this.pickFluid(sx, sy); if (f && f.id === SOURCE_WATER) { this.useOne(); const left = this.give('potion_water', 1); if (left) this.entities.dropItem('potion_water', 1, this.player.x, this.player.y + 1, this.player.z); this.sfx.place(); this.hud.toast(t('potion.water'), 1200); return; } }
     // 食べ物を持ってタップ → どこをタップしても食べる（空でもよい。生肉もそのまま食べられる。21 の 1章）
     const hit = this.pick(sx, sy);
     // （チェスト・作業台・かまど・ベッド・ドアをタップしたときは、そちらを使う）
-    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BARREL || hit.id === ANVIL || hit.id === GRIND || hit.id === BED || !!block(hit.id)?.door);
+    const interactive = hit && (hit.id === CHEST || hit.id === TABLE || hit.id === FURNACE || hit.id === REPAIR || hit.id === ENHANCE || hit.id === BARREL || hit.id === ANVIL || hit.id === GRIND || hit.id === BED || !!block(hit.id)?.door || !!block(hit.id)?.station || !!block(hit.id)?.suspicious);
     // ニンジン・ジャガイモは、畑の上をタップすると植える（本家と同じ。64 章）
     const plantHere = !!(held && item(held)?.plant && hit && hit.id === FARMLAND && hit.ny === 1);
     if (held && item(held)?.food && !interactive && !plantHere) { this.eat(held); return; }
@@ -1052,7 +1067,7 @@ export class Game {
       const table = this.lootedChests.has(bkey) ? null : siteChestTable(this.world.gen, hit.x, hit.y, hit.z);
       if (table) for (const l of B.loot[table]) addItem(c, l.item, l.count);
       // 村・ピラミッド・見張りの塔の宝箱（72 章）。ネザーの砦（75 章）
-      const st = this.lootedChests.has(bkey) ? null : this.dim === 'nether' ? (this.world.nether!.inFortress(hit.x, hit.y, hit.z) || this.world.nether!.inFortress(hit.x, hit.y - 1, hit.z) ? 'fortress_chest' : null) : this.dim === 'space' ? (this.world.space!.chestAt(hit.x, hit.y, hit.z) ? 'space_chest' : null) : this.dim === 'end' ? (this.world.end!.chestKind(hit.x, hit.y, hit.z) ? 'city_chest' : null) : this.dim === 'over' ? (structChestTable(this.world.gen, hit.x, hit.y, hit.z) ?? this.strongholdChest(hit.x, hit.y, hit.z)) : null;
+      const st = this.lootedChests.has(bkey) ? null : this.dim === 'nether' ? (this.world.nether!.inFortress(hit.x, hit.y, hit.z) || this.world.nether!.inFortress(hit.x, hit.y - 1, hit.z) ? 'fortress_chest' : this.world.nether!.inBastion(hit.x, hit.y, hit.z) ? 'bastion_chest' : null) : this.dim === 'space' ? (this.world.space!.chestAt(hit.x, hit.y, hit.z) ? 'space_chest' : null) : this.dim === 'end' ? (this.world.end!.chestKind(hit.x, hit.y, hit.z) ? 'city_chest' : null) : this.dim === 'over' ? (structChestTable(this.world.gen, hit.x, hit.y, hit.z) ?? this.strongholdChest(hit.x, hit.y, hit.z)) : null;
       if (st) for (const l of rollLoot(B.loot[st] as LootEntry[], Math.random)) addItem(c, l.item, l.count);
       if (st && this.dim === 'end' && this.world.end!.chestKind(hit.x, hit.y, hit.z) === 'ship') addItem(c, 'elytra', 1); // 船の宝箱には かならず エリトラ
       this.lootedChests.add(bkey);
@@ -1108,6 +1123,7 @@ export class Game {
     if (hit.id === BARREL) { this.chest(bkey); this.hud.inv.open('chest', bkey); return; } // 樽：上がふさがっていても開く（70 章）
     // かまど（19 の 4章）
     if (hit.id === FURNACE) { this.hud.inv.open('furnace', bkey); return; }
+    if (this.tapStation(hit, def, target, bkey)) return; // 88〜90 章の作業台・道具
     if (target?.key === 'brewing_stand') { this.brew(bkey); this.hud.inv.open('brew', bkey); return; } // 醸造台（76 章）
     if (target?.key === 'smithing_table') { this.hud.inv.open('smith'); return; } // 鍛冶台（76 章）
     // 修理台：持っている道具を直す（02 の 8.1）
@@ -1191,6 +1207,7 @@ export class Game {
       if (def.placeBlock === 'torch' && !isSolid(this.world.get(px, py - 1, pz))) { this.hud.toast(t('torch.floor'), 1800); return; }
       this.world.set(px, py, pz, blockId(def.placeBlock));
       if (block(blockId(def.placeBlock))?.sponge) this.absorb(px, py, pz); // スポンジは まわりの水を吸う（87 章）
+      this.afterPlaced(px, py, pz, def.placeBlock);
       const box = this.slots[this.selected]?.box;
       if (def.placeBlock === 'shulker_box' && box) this.chests.set(this.pk(px, py, pz), decodeSlots(JSON.parse(box))); // 中身ごと置く（77 章）
       this.sfx.place();
@@ -1312,7 +1329,8 @@ export class Game {
     if (!this.bgm) return;
     const p = this.player;
     const site = towerNear(this.world.gen, p.x, p.y, p.z) ? 'tower' : siteAround(this.world.gen, p.x, p.y, p.z)?.kind ?? null;
-    this.bgm.play(pickScene({ creative: this.creative, site, y: p.y, inWater: p.inWater, night: isNight(this.time), sea: SEA }));
+    const jk = this.juke ? this.juke.key.split(',').map(Number) : null;
+    this.bgm.play(jk && Math.hypot(jk[0] - p.x, jk[2] - p.z) < 24 ? (['day', 'night', 'cave', 'city'] as const)[(item(this.juke!.disc)?.disc ?? 1) - 1] : pickScene({ creative: this.creative, site, y: p.y, inWater: p.inWater, night: isNight(this.time), sea: SEA }));
     this.bgm.duck(this.paused || this.dead);
   }
 
@@ -1444,6 +1462,8 @@ export class Game {
 
   /** ブロックが消えたあと：上の砂・砂利を落とす（試作版：一気に下まで落とす） */
   private afterRemoved(x: number, y: number, z: number) {
+    // 足場（88 章）：下をこわすと、上の足場も いっしょに落ちる
+    for (let yy = y + 1; block(this.world.get(x, yy, z))?.scaffold; yy++) { this.world.set(x, yy, z, AIR); if (!this.creative) this.entities.dropItem('scaffolding', 1, x + 0.5, yy + 0.3, z + 0.5, 0.2); }
     // 上に草や作物が載っていたら、一緒に消える（種などを落とす。21 の 3章）
     const above = this.world.get(x, y + 1, z);
     if (isPlant(above)) {
@@ -1456,7 +1476,7 @@ export class Game {
     let yy = y + 1;
     while (true) {
       const id = this.world.get(x, yy, z);
-      if (id !== SAND && id !== GRAVEL) break;
+      if (id !== SAND && id !== GRAVEL && !block(id)?.powderOf) break;
       let ty = yy - 1;
       while (ty > 0 && (this.world.get(x, ty - 1, z) === AIR || isLiquid(this.world.get(x, ty - 1, z)))) ty--;
       if (this.world.get(x, ty, z) !== AIR && !isLiquid(this.world.get(x, ty, z))) break;
@@ -1530,11 +1550,13 @@ export class Game {
     const raw = n;
     // 防具で減らす（落下は減らない。本家と同じ）
     if (!bypassArmor) n = armoredDamage(n, this.armorPoints(), this.armorToughness());
+    n *= this.pfx.damageMul(); // 耐性（ビーコン。88 章）
     if (this.dead || !this.health.damage(n, cause)) return;
     if (!bypassArmor) this.wearArmor(raw);
     this.health.exhaust(B.food.exhaust.damage);
     this.sfx.hurt();
     this.hud.hurt();
+    if (this.health.dead && this.useTotem()) return;
     if (this.health.dead) this.die();
   }
 
@@ -1574,9 +1596,13 @@ export class Game {
   /** リスポーン：小屋の前に戻る。試作版は持ち物をそのまま持って戻る（16 の 2章） */
   respawn() {
     if (this.hardcore) { this.spectate(); return; }
-    if (this.dim !== 'over') this.travel('over'); // ほかの世界で たおれたら 地上へ もどる（本家と同じ）
+    const an = this.info.anchor;
+    const anchorOk = !!an && (this.dim === 'nether' || true);
+    if (anchorOk && an) { if (this.dim !== 'nether') this.travel('nether'); }
+    else if (this.dim !== 'over') this.travel('over'); // ほかの世界で たおれたら 地上へ もどる（本家と同じ）
     const p = this.player;
-    const s = this.spawnPoint;
+    const s = anchorOk && an ? { x: an[0] + 0.5, y: an[1] + 1, z: an[2] + 0.5, yaw: p.yaw } : this.spawnPoint;
+    if (an) { an[3] = Math.max(0, an[3] - 1); if (this.world.getChunk(Math.floor(an[0] / CHUNK), Math.floor(an[2] / CHUNK))) this.world.set(an[0], an[1], an[2], blockId(`respawn_anchor_${an[3]}`)); if (!an[3]) this.info.anchor = undefined; } // 1回ごとに 充電が へる
     p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = -0.15;
     p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.landedFall = 0;
     this.health.reset();
@@ -1648,6 +1674,8 @@ export class Game {
   /** 動物へのはたらきかけ（35 章）。何かしたら true（攻撃しない） */
   private interactAnimal(m: Mob): boolean {
     const PE = B.pets, key = this.heldKey();
+    // ゾンビ村人（89 章）：金のリンゴで 治る
+    if (ANIMAL_DEFS[m.kind]?.cure && key === 'golden_apple' && m.curing === undefined) { m.curing = B.mobs2.cureTicks; this.useOne(); this.hud.toast(t('mob.curing'), 1800); this.effects.poof(m.x, m.y + 1, m.z, 0xffd84a); return true; }
     // イノシシ兵：金の延べ棒をわたすと 何かと交換（本家と同じ。75 章）
     if (ANIMAL_DEFS[m.kind]?.barter && key === 'gold_ingot' && m.angry <= 0) { this.useOne(); for (const l of rollLoot(B.loot.barter as LootEntry[], Math.random).slice(0, 1)) this.entities.dropItem(l.item, l.count, m.x, m.y + 1, m.z, 0.4); this.hud.toast(t('nether.barter'), 1600); this.hud.renderHotbar(); return true; }
     // 名札（71 章）：名前を書いて付ける。名前のある生き物は 遠くても消えない
@@ -1746,7 +1774,15 @@ export class Game {
         m.home = { x: h.x, z: h.z };
       }
     }
+    // テツノマモリ（89 章）：村に1体
+    for (const v of structsNear(g, 'village', p.x, p.z, 1)) {
+      if (Math.hypot(v.x - p.x, v.z - p.z) > B.mobs2.golemVillageDist) continue;
+      if (this.mobs.list.filter((m) => m.kind === 'tetsu_mamori' && Math.hypot(m.x - v.x, m.z - v.z) < 40).length >= B.mobs2.golemKeep) continue;
+      const y = this.world.surfaceY(v.x, v.z) + 1;
+      if (y > 1 && Math.hypot(v.x - p.x, v.z - p.z) > 6) this.mobs.add('tetsu_mamori', v.x + 0.5, y, v.z + 0.5).home = { x: v.x, z: v.z };
+    }
     if (this.peaceful) return;
+    this.spawnSiteMobs();
     for (const o of structsNear(g, 'outpost', p.x, p.z, 1)) {
       const d = Math.hypot(o.x - p.x, o.z - p.z);
       if (d > 64 || d < 10) continue;
@@ -1754,7 +1790,7 @@ export class Game {
       if (n >= B.villages.outpost.keep) continue;
       const a = Math.random() * Math.PI * 2, x = o.x + Math.cos(a) * 7, z = o.z + Math.sin(a) * 7;
       const y = this.world.surfaceY(Math.floor(x), Math.floor(z)) + 1;
-      if (y > 1) this.mobs.add('bowgan', x, y, z);
+      if (y > 1) { const b = this.mobs.add('bowgan', x, y, z); if (!this.mobs.list.some((m) => m.captain && Math.hypot(m.x - o.x, m.z - o.z) < 40)) { b.captain = true; this.hud.toast(t('raid.captainNear'), 1600); } }
     }
     for (const h of structsNear(g, 'hut', p.x, p.z, 1)) {
       const d = Math.hypot(h.x - p.x, h.z - p.z);
@@ -1813,6 +1849,8 @@ export class Game {
     const dmgTable = B.mobs.attackDamage as Record<string, number>;
     let dmg = (weapon?.damage ?? (key ? dmgTable[key] : undefined) ?? dmgTable.none) + sharpBonus(this.slots[this.selected]) + attackBonus(this.skillLv('attack')) + this.armorAttack();
     dmg = Math.max(0, dmg + this.pfx.attackAdd()); // 力・弱さのくすり（76 章）
+    // メイス（90 章）：落ちながら たたくと、落ちた高さで強くなる。落ちたダメージは受けない
+    if (key === 'mace' && p.fallDistance > B.mace.minFall) { dmg += maceBonus(p.fallDistance); p.fallDistance = 0; p.vy = Math.max(p.vy, 4); this.sfx.explosion(0.5, 0); this.effects.blockBreak(blockId('stone'), m.x - 0.5, m.y, m.z - 0.5); }
     if (m.invuln > 0) return true;
     this.attackCd = weapon?.cooldownTicks ?? 0;
     // クレリアの剣：魔物（襲ってくる敵）には威力が上がる（52 の 3章）
@@ -1903,6 +1941,7 @@ export class Game {
     }
     if (key === 'ender_eye') { this.throwEye(); return true; }
     if (key === 'treasure_map') { this.readMap(); return true; }
+    if (key && this.useExtraItem(key, sx, sy)) return true; // 88〜90 章：望遠鏡・まとめ袋・風の玉
     if (key === 'warp_dama') {
       // ワープだま（69 章）：投げて、落ちた所へワープする
       if (this.bowCooldown > 0) return true;
@@ -2124,6 +2163,9 @@ export class Game {
       const d = block(id);
       if (!d) continue;
       if (d.fire) { if (!this.fires.has(`${x},${y},${z}`)) this.fires.set(`${x},${y},${z}`, 0); continue; }
+      if (d.powderOf) { this.concreteCheck(x, y, z); continue; }
+      // 大釜：雨の空の下で ときどき水がたまる（88 章）
+      if (d.key === 'cauldron' && this.weather.raining && this.world.surfaceY(x, z) <= y && r() < 0.3) { this.world.set(x, y, z, blockId('cauldron_water')); continue; }
       if (d.budding && r() < N.buddingChance) {
         const [dx, dy, dz] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][Math.floor(r() * 6)];
         if (get(x + dx, y + dy, z + dz) === AIR) this.world.set(x + dx, y + dy, z + dz, blockId('amethyst_cluster'));
@@ -2175,6 +2217,369 @@ export class Game {
       }
     }
     if (n) { this.world.set(x, y, z, blockId('wet_sponge')); this.hud.toast(t('sponge.absorb', { n }), 1400); }
+  }
+
+  // ================= 88〜90 章：作業台・道具・生き物・建物 =================
+
+  /** 毎ティック */
+  private extrasTick() {
+    const p = this.player;
+    if (this.tickCount % B.stations.beaconEvery === 0) this.beaconTick();
+    if (this.dim === 'over') {
+      if (this.tickCount % 20 === 0) { this.trialTick(); this.raidTick(); }
+      if (this.tickCount % B.mobs2.fatigueEvery === 0) for (const m of this.mobs.list) if (ANIMAL_DEFS[m.kind]?.fatigue && Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) < B.mobs2.fatigueRange && !this.creative) { this.pfx.add('fatigue', this.easy ? 1 : 3, B.mobs2.fatigueTicks); this.hud.toast(t('mob.fatigue'), 2200); break; }
+      // 凶兆の時間切れ
+      if (this.info.omen && this.time > this.info.omen) this.info.omen = undefined;
+      // 大釜：雨の空の下で たまに水がたまる・とがった鍾乳石の下でも（本家と同じ考え）
+    }
+    // 望遠鏡：持っている間だけ ズーム
+    if (this.zoom && this.heldKey() !== 'spyglass') this.setZoom(false);
+  }
+
+  private setZoom(on: boolean) {
+    this.zoom = on;
+    this.renderer.camera.fov = on ? B.stations.spyglassFov : 70;
+    this.renderer.camera.updateProjectionMatrix();
+    document.getElementById('vignette')?.classList.toggle('spy', on);
+  }
+
+  /** 作業台・道具をタップ。使ったら true */
+  private tapStation(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number; id: number }, def: ItemDef | undefined, target: ReturnType<typeof block>, bkey: string): boolean {
+    const st = target?.station, key = def?.key ?? '';
+    const set = (k: string) => this.world.set(hit.x, hit.y, hit.z, blockId(k));
+    // あやしい砂・砂利：はけで ほる
+    if (target?.suspicious) {
+      if (!def?.brush) { this.hud.toast(t('brush.need'), 1600); return true; }
+      const n = (this.brushing.get(bkey) ?? 0) + 1;
+      this.effects.blockBreak(hit.id, hit.x, hit.y, hit.z);
+      this.sfx.place();
+      if (n < B.stations.brushTaps) { this.brushing.set(bkey, n); return true; }
+      this.brushing.delete(bkey);
+      set(target.suspicious);
+      const got = rollLoot(B.loot.archaeology as LootEntry[], Math.random)[0] ?? { item: 'pottery_sherd', count: 1 };
+      this.entities.dropItem(got.item, got.count, hit.x + 0.5, hit.y + 1.1, hit.z + 0.5, 0.2);
+      this.hud.toast(t('brush.found', { name: item(got.item)?.name ?? got.item }), 1800);
+      this.wearTool(1);
+      return true;
+    }
+    // ミツクビを呼ぶ：ソウルサンドの T 字の上に、黒い頭がい骨3つ
+    if (key === 'wither_skull' && target?.key === 'soul_sand') {
+      const cells = isWitherT((a, b, c) => this.world.get(a, b, c), hit.x, hit.y, hit.z);
+      if (!cells) { this.hud.toast(t('wither.shape'), 2200); return true; }
+      if (countOf(this.allSlots(), 'wither_skull') < 3 && !this.creative) { this.hud.toast(t('wither.need3'), 2200); return true; }
+      if (this.peaceful) { this.hud.toast(t('wither.peaceful'), 2000); return true; }
+      if (!this.creative) removeItem(this.allSlots(), 'wither_skull', 3);
+      for (const [x, y, z] of cells) this.world.set(x, y, z, AIR);
+      const m = this.mobs.add('mitsukubi', hit.x + 0.5, hit.y, hit.z + 0.5);
+      m.angry = 999999;
+      this.sfx.explosion(1, 0); this.hud.toast(t('wither.come'), 2600); this.hud.renderHotbar();
+      return true;
+    }
+    if (!st) return false;
+    switch (st) {
+      case 'cauldron': {
+        const full = target!.key === 'cauldron_water';
+        if (!full && key === 'water_bucket') { set('cauldron_water'); if (!this.creative) { this.useOne(); this.give('bucket', 1); } this.sfx.place(); return true; }
+        if (full && key === 'bucket') { set('cauldron'); if (!this.creative) { this.useOne(); this.give('water_bucket', 1); } this.sfx.place(); return true; }
+        if (full && key === 'glass_bottle') { set('cauldron'); if (!this.creative) { this.useOne(); this.give('potion_water', 1); } this.sfx.place(); return true; }
+        this.hud.toast(t(full ? 'cauldron.full' : 'cauldron.empty'), 1600);
+        return true;
+      }
+      case 'composter': {
+        if (target!.key === 'composter_ready') { set('composter'); this.composts.delete(bkey); this.entities.dropItem('bone_meal', 1, hit.x + 0.5, hit.y + 1.1, hit.z + 0.5, 0.2); this.sfx.place(); return true; }
+        const ch = key ? compostChance(key) : 0;
+        if (!ch) { this.hud.toast(t('compost.hint', { n: this.composts.get(bkey) ?? 0, m: B.stations.compost.max }), 1600); return true; }
+        if (!this.creative) this.useOne();
+        if (!this.composts.get(bkey) || Math.random() < ch) { // 空のコンポストに入れた1つめは かならず たまる（本家と同じ）
+          const n = (this.composts.get(bkey) ?? 0) + 1;
+          if (n >= B.stations.compost.max) { set('composter_ready'); this.composts.delete(bkey); this.hud.toast(t('compost.ready'), 1600); }
+          else { this.composts.set(bkey, n); this.hud.toast(t('compost.level', { n, m: B.stations.compost.max }), 900); }
+        }
+        this.effects.blockBreak(blockId('dirt'), hit.x, hit.y + 0.5, hit.z);
+        this.hud.renderHotbar();
+        return true;
+      }
+      case 'stonecutter': case 'loom': this.hud.inv.open('station', st); return true;
+      case 'smoker': case 'blast': { this.furnace(bkey).kind = st; this.hud.inv.open('furnace', bkey); return true; }
+      case 'lectern': { if (key === 'book') this.hud.toast(t('lectern.book'), 1600); this.hud.zukan.open(); return true; }
+      case 'bell': {
+        this.sfx.bell?.(); this.hud.toast(t('bell.ring'), 1200);
+        const raiders = this.mobs.list.filter((m) => m.raider && Math.hypot(m.x - hit.x, m.z - hit.z) < 48);
+        for (const m of raiders) for (const mt of m.mats) mt.emissive?.setHex(0x665500);
+        if (raiders.length) { this.hud.toast(t('bell.glow', { n: raiders.length }), 2000); setTimeout(() => { for (const m of raiders) for (const mt of m.mats) mt.emissive?.setHex(0); }, 10000); }
+        return true;
+      }
+      case 'beacon': {
+        const lv = beaconLevel((a, b, c) => this.world.get(a, b, c), hit.x, hit.y, hit.z);
+        const list = B.stations.beaconEffects as Effect[];
+        const usable = list.filter((_, i) => i < 2 + Math.max(0, lv - 1) * 2 || lv >= 4);
+        if (!lv) { this.hud.toast(t('beacon.noBase'), 2200); return true; }
+        const i = ((this.beacons.get(bkey) ?? -1) + 1) % usable.length;
+        this.beacons.set(bkey, list.indexOf(usable[i]));
+        this.hud.toast(t('beacon.set', { lv, name: EFFECT_NAME[usable[i]] }), 2000);
+        return true;
+      }
+      case 'armor_stand': {
+        const stand = this.stands.get(bkey) ?? [empty(), empty(), empty(), empty()];
+        if (def?.armor) { const sl = def.armor.slot; const old = stand[sl]; stand[sl] = { ...this.slots[this.selected] }; this.slots[this.selected] = isEmpty(old) ? empty() : old; }
+        else { for (let i = 0; i < 4; i++) { const a = this.armor[i]; this.armor[i] = stand[i]; stand[i] = a; } } // 素手：着ている防具と ぜんぶ 入れかえる
+        this.stands.set(bkey, stand);
+        this.hud.toast(t('stand.swap', { n: stand.filter((x) => !isEmpty(x)).length }), 1400);
+        this.hud.renderHotbar(); this.hud.renderStatus();
+        return true;
+      }
+      case 'anchor': {
+        const lv = target!.anchor ?? 0;
+        if (key === 'glowstone' && lv < B.stations.anchorMax) { set(`respawn_anchor_${lv + 1}`); if (!this.creative) this.useOne(); this.hud.toast(t('anchor.charge', { n: lv + 1 }), 1400); this.sfx.place(); return true; }
+        if (this.dim !== 'nether') { if (lv > 0) { this.world.set(hit.x, hit.y, hit.z, AIR); this.explodeAt(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, B.stations.anchorPower, t('anchor.boom'), !this.easy); } else this.hud.toast(t('anchor.only'), 2000); return true; }
+        if (lv === 0) { this.hud.toast(t('anchor.empty'), 1800); return true; }
+        this.info.anchor = [hit.x, hit.y, hit.z, lv];
+        this.hud.toast(t('anchor.set'), 2000);
+        return true;
+      }
+      case 'note': {
+        const n = ((this.notes.get(bkey) ?? -1) + 1) % B.stations.noteMax;
+        this.notes.set(bkey, n);
+        this.sfx.note?.(n);
+        this.hud.toast(t('note.pitch', { n: n + 1 }), 700);
+        return true;
+      }
+      case 'jukebox': {
+        if (this.juke?.key === bkey) { this.entities.dropItem(this.juke.disc, 1, hit.x + 0.5, hit.y + 1.1, hit.z + 0.5, 0.2); this.juke = null; this.hud.toast(t('juke.stop'), 1200); return true; }
+        if (def?.disc) { if (this.juke) this.entities.dropItem(this.juke.disc, 1, hit.x + 0.5, hit.y + 1.1, hit.z + 0.5, 0.2); this.juke = { key: bkey, disc: key }; this.useOne(); this.hud.toast(t('juke.play', { name: def.name }), 2000); return true; }
+        this.hud.toast(t('juke.hint'), 1600);
+        return true;
+      }
+      case 'pot': {
+        if (target!.potted) { set('flower_pot'); this.give(target!.potted, 1); return true; }
+        if (key) { try { const pk = blockId(`potted_${key}`); this.world.set(hit.x, hit.y, hit.z, pk); this.useOne(); this.sfx.place(); return true; } catch { /* 植えられない物 */ } }
+        this.hud.toast(t('pot.hint'), 1400);
+        return true;
+      }
+      case 'vault': {
+        if (key !== 'trial_key') { this.hud.toast(t('vault.need'), 1600); return true; }
+        const used = (this.info.vaults ??= []);
+        if (used.includes(bkey)) { this.hud.toast(t('vault.used'), 1600); return true; }
+        used.push(bkey);
+        if (!this.creative) this.useOne();
+        for (const l of rollLoot(B.loot.vault as LootEntry[], Math.random).slice(0, 3)) this.entities.dropItem(l.item, l.count, hit.x + 0.5, hit.y + 1.1, hit.z + 0.5, 0.3);
+        this.hud.toast(t('vault.open'), 1800); this.sfx.place();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** ブロックを置いたあと：ゴーレム・足場・コンクリート・ビーコン */
+  private afterPlaced(x: number, y: number, z: number, key: string) {
+    const get = (a: number, b: number, c: number) => this.world.get(a, b, c);
+    if (key === 'pumpkin' || key === 'jack_o_lantern') {
+      const g = isGolemT(get, x, y, z);
+      if (g) { for (const [a, b, c] of g.cells) this.world.set(a, b, c, AIR); const m = this.mobs.add(g.kind, x + 0.5, y - 2, z + 0.5); m.home = { x: x + 0.5, z: z + 0.5 }; this.effects.poof(x + 0.5, y - 1, z + 0.5, 0xffffff); this.hud.toast(t('golem.made', { name: MOB_NAMES[g.kind] }), 2000); }
+    }
+    if (key === 'beacon') this.beacons.set(this.pk(x, y, z), 0);
+    // 足場：足場の上に置くと、いちばん上に のびる
+    if (key === 'scaffolding' && block(get(x, y - 1, z))?.scaffold) {
+      let top = y; this.world.set(x, y, z, AIR);
+      while (block(get(x, top - 1, z))?.scaffold && top > 1) top--;
+      let yy = top; while (block(get(x, yy, z))?.scaffold) yy++;
+      if (get(x, yy, z) === AIR) this.world.set(x, yy, z, blockId('scaffolding')); else this.world.set(x, y, z, blockId('scaffolding'));
+    }
+    this.concreteCheck(x, y, z);
+  }
+
+  /** コンクリートパウダーが水にふれると かたまる（本家と同じ） */
+  private concreteCheck(x: number, y: number, z: number) {
+    const d = block(this.world.get(x, y, z));
+    if (!d?.powderOf) return;
+    if ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([dx, dy, dz]) => isLiquid(this.world.get(x + dx, y + dy, z + dz)))) this.world.set(x, y, z, blockId(d.powderOf));
+  }
+
+  /** 持ち物を空に向けて使う：望遠鏡・まとめ袋・風の玉 */
+  private useExtraItem(key: string, sx: number, sy: number): boolean {
+    const d = item(key);
+    if (d?.spyglass) { this.setZoom(!this.zoom); return true; }
+    if (d?.bundle) {
+      const sl = this.slots[this.selected];
+      if (!sl.box) sl.box = `bundle:${this.time}:${Math.floor(Math.random() * 1e6)}`;
+      this.chest(sl.box, B.stations.bundleSize);
+      this.hud.inv.open('chest', sl.box);
+      return true;
+    }
+    if (d?.throwWind) {
+      if (this.bowCooldown > 0) return true;
+      this.bowCooldown = B.snowball.cooldownTicks;
+      const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+      this.raycaster.setFromCamera(ndc, this.renderer.camera);
+      const dd = this.raycaster.ray.direction, p = this.player;
+      this.arrows.throwWind(p.x + dd.x * 0.5, p.eyeY() - 0.1 + dd.y * 0.5, p.z + dd.z * 0.5, dd.x, dd.y, dd.z, B.windCharge.speed);
+      if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
+      this.swing = 0.01;
+      return true;
+    }
+    return false;
+  }
+
+  /** 風がはじける：近くの敵を ふっ飛ばし、近くのプレイヤーを 高く とばす（落ちたダメージは へる） */
+  private windBurst(x: number, y: number, z: number) {
+    const W = B.windCharge, p = this.player;
+    this.effects.poof(x, y, z, 0xd8f4ff);
+    this.sfx.explosion(0.3, Math.hypot(p.x - x, p.z - z));
+    for (const m of [...this.mobs.list]) { const d = Math.hypot(m.x - x, m.y + 0.5 - y, m.z - z); if (d < W.radius) { const l = Math.hypot(m.x - x, m.z - z) || 1; m.vx += ((m.x - x) / l) * W.knock; m.vz += ((m.z - z) / l) * W.knock; m.vy = 8; if (this.mobs.hurt(m, 1, x, z, 0)) this.killMob(m); } }
+    if (Math.hypot(p.x - x, p.y + 0.5 - y, p.z - z) < W.radius) { p.vy = W.launch; p.fallDistance = 0; p.onGround = false; }
+  }
+
+  /** 不死のお守り：ホットバーにあれば、たおれる時に 1つ使って 生きのこる */
+  private useTotem(): boolean {
+    const i = this.slots.findIndex((sl) => !isEmpty(sl) && sl.key === 'totem_of_undying');
+    if (i < 0) return false;
+    this.slots[i] = empty();
+    this.health.hp = 1;
+    this.pfx.clear();
+    this.pfx.add('regen', 2, B.stations.totemRegen);
+    this.pfx.add('fire_res', 1, B.stations.totemFireRes);
+    this.effects.poof(this.player.x, this.player.y + 1, this.player.z, 0xf0d040);
+    this.hud.toast(t('totem.used'), 2600);
+    this.hud.renderHotbar(); this.hud.renderStatus();
+    return true;
+  }
+
+  /** 特別な攻撃：仲間を呼ぶ・光線・風 */
+  private specialAttack(m: Mob, kind: 'summon' | 'laser' | 'wind', dmg: number) {
+    const p = this.player;
+    if (kind === 'summon') {
+      if (this.mobs.list.filter((o) => o.kind === 'chibioni').length >= 8) return;
+      for (let i = 0; i < B.mobs2.vexCount; i++) { const v = this.mobs.add('chibioni', m.x + (Math.random() - 0.5) * 2, m.y + 1.2, m.z + (Math.random() - 0.5) * 2); v.angry = 999; if (m.raider) v.raider = true; }
+      this.effects.poof(m.x, m.y + 1.5, m.z, 0xc8d8e8); this.hud.toast(t('mob.summon', { name: MOB_NAMES[m.kind] }), 1400);
+      return;
+    }
+    if (kind === 'laser') {
+      if (!this.seeLine(m.x, m.y + 0.6, m.z, p.x, p.eyeY(), p.z)) return;
+      this.effects.beam(m.x, m.y + 0.6, m.z, p.x, p.y + 1, p.z);
+      setTimeout(() => this.effects.clearBeam(), 600);
+      this.hurtPlayer(this.enemyDmg(dmg), t('mob.laser', { name: MOB_NAMES[m.kind] }));
+      return;
+    }
+    // 風：プレイヤーを 押しとばす
+    if (!this.seeLine(m.x, m.y + 1.2, m.z, p.x, p.eyeY(), p.z)) return;
+    const l = Math.hypot(p.x - m.x, p.z - m.z) || 1, W = B.mobs2.windPush;
+    this.effects.poof(p.x, p.y + 1, p.z, 0xd8f4ff);
+    if (this.tryBlock(m.x, m.z, dmg, m)) return;
+    p.push(((p.x - m.x) / l) * W, 6, ((p.z - m.z) / l) * W);
+    this.hurtPlayer(this.enemyDmg(dmg), t('mob.wind', { name: MOB_NAMES[m.kind] }));
+  }
+
+  /** 2点の間に 固いブロックが無いか */
+  private seeLine(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): boolean {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0, z1 - z0) * 2);
+    for (let i = 1; i < n; i++) { const k = i / n; if (isSolid(this.world.get(Math.floor(x0 + (x1 - x0) * k), Math.floor(y0 + (y1 - y0) * k), Math.floor(z0 + (z1 - z0) * k)))) return false; }
+    return true;
+  }
+
+  /** 近くの大きな敵（ミツクビ・オオトゲウオ） */
+  private bossNear(): Mob | undefined {
+    const p = this.player;
+    return this.mobs.list.find((m) => ANIMAL_DEFS[m.kind]?.boss && Math.hypot(m.x - p.x, m.z - p.z) < 48);
+  }
+
+  /** ビーコン：土台の段に合わせた広さの中の プレイヤーに 効き目（空が見えている時だけ。本家と同じ） */
+  private beaconTick() {
+    const p = this.player, get = (a: number, b: number, c: number) => this.world.get(a, b, c);
+    for (const [k, ei] of this.beacons) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
+      if (block(get(x, y, z))?.key !== 'beacon') { this.beacons.delete(k); continue; }
+      const lv = beaconLevel(get, x, y, z);
+      if (!lv || this.world.surfaceY(x, z) > y) continue;
+      const range = 10 + 10 * lv;
+      if (Math.abs(p.x - x) > range || Math.abs(p.z - z) > range) continue;
+      const e = (B.stations.beaconEffects as Effect[])[ei];
+      this.pfx.add(e, lv >= 4 && e !== 'regen' ? 2 : 1, B.stations.beaconTicks);
+    }
+  }
+
+  /** 建物の生き物：洋館・海底神殿 */
+  private spawnSiteMobs() {
+    const p = this.player, g = this.world.gen;
+    for (const s of structsNear(g, 'mansion', p.x, p.z, 1)) {
+      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      if (d > 72 || d < 8 || this.mobs.list.filter((m) => m.home && Math.hypot(m.home.x - s.x, m.home.z - s.z) < 20).length >= B.villages.mansion.keep) continue;
+      const k = Math.random() < 0.35 ? 'yobidashi' : 'masakari', y = (Math.random() < 0.5 ? 0 : 6) + Math.max(s.y, SEA) + 1;
+      const m = this.mobs.add(k, s.x + (Math.random() - 0.5) * 20, y, s.z + (Math.random() - 0.5) * 12); m.home = { x: s.x, z: s.z };
+    }
+    for (const s of structsNear(g, 'monument', p.x, p.z, 1)) {
+      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      if (d > 64 || this.mobs.list.filter((m) => m.home && Math.hypot(m.home.x - s.x, m.home.z - s.z) < 20).length >= B.villages.monument.keep) continue;
+      const elders = this.mobs.list.filter((m) => m.kind === 'oo_togeuo' && m.home && Math.hypot(m.home.x - s.x, m.home.z - s.z) < 20).length;
+      const done = (this.info.elders ?? []).filter((e) => e === `${s.x},${s.z}`).length;
+      const k = elders + done < 3 && Math.random() < 0.4 ? 'oo_togeuo' : 'togeuo';
+      const m = this.mobs.add(k, s.x + (Math.random() - 0.5) * 20, Math.max(4, s.y) + 3, s.z + (Math.random() - 0.5) * 20); m.home = { x: s.x, z: s.z };
+    }
+  }
+
+  /** 試練のスポナー：近づくと 敵が出る。全部たおすと 試練のカギ。そのあと 30分は休む（本家と同じ） */
+  private trialTick() {
+    const p = this.player, g = this.world.gen, T = B.trial;
+    for (const s of structsNear(g, 'trial', p.x, p.z, 1)) {
+      if (Math.hypot(s.x - p.x, s.z - p.z) > 40) continue;
+      for (const k of planOf(g, s).spawners ?? []) {
+        const [x, y, z] = k.split(',').map(Number);
+        if (this.world.get(x, y, z) !== blockId('trial_spawner')) continue;
+        let st = this.trials.get(k);
+        if (!st) { st = { ready: 0, mobs: [], wave: 0 }; this.trials.set(k, st); }
+        st.mobs = st.mobs.filter((m) => this.mobs.list.includes(m));
+        if (st.wave > 0 && !st.mobs.length) { // 全部たおした
+          this.entities.dropItem('trial_key', 1, x + 0.5, y + 1.2, z + 0.5, 0.2);
+          this.hud.toast(t('trial.clear'), 2000);
+          st.wave = 0; st.ready = this.time + T.cooldown;
+          continue;
+        }
+        if (st.wave > 0 || this.time < st.ready || this.peaceful || Math.hypot(x - p.x, y - p.y, z - p.z) > T.near) continue;
+        const list = T.wave[Math.floor(Math.random() * T.wave.length)];
+        for (let i = 0; i < (this.easy ? 2 : T.count); i++) { const m = this.mobs.add(list[i % list.length], x + 0.5 + (Math.random() - 0.5) * 3, y + 1, z + 0.5 + (Math.random() - 0.5) * 3); m.angry = 999; st.mobs.push(m); }
+        st.wave = 1;
+        this.effects.poof(x + 0.5, y + 1, z + 0.5, 0xe8a03a);
+        this.hud.toast(t('trial.start'), 1600);
+      }
+    }
+  }
+
+  private raidWaves(): string[][] { return (B.raid.waves as string[][]).slice(0, this.easy ? B.raid.easyWaves : undefined); }
+
+  /** 襲撃：凶兆を持って村に入ると、敵が 波になって やってくる。全部しのぐと 村の英雄 */
+  private raidTick() {
+    const p = this.player, R = B.raid;
+    if (!this.raid) {
+      if (!this.info.omen || this.peaceful) return;
+      const v = structsNear(this.world.gen, 'village', p.x, p.z, 1).find((u) => Math.hypot(u.x - p.x, u.z - p.z) < 40);
+      if (!v) return;
+      this.info.omen = undefined;
+      this.raid = { x: v.x, z: v.z, wave: -1, mobs: [], wait: 0, total: 1 };
+      this.hud.toast(t('raid.start'), 3000);
+      this.sfx.bell?.();
+    }
+    const r = this.raid;
+    r.mobs = r.mobs.filter((m) => this.mobs.list.includes(m));
+    if (Math.hypot(r.x - p.x, r.z - p.z) > 120) { for (const m of r.mobs) m.raider = false; this.raid = null; this.hud.toast(t('raid.lost'), 2000); return; }
+    if (r.mobs.length) return;
+    if (r.wait > 0) { r.wait -= 20; return; }
+    const waves = this.raidWaves();
+    if (r.wave + 1 >= waves.length) {
+      this.raid = null;
+      this.hud.toast(t('raid.win'), 3500);
+      for (const l of rollLoot(B.loot.raid_reward as LootEntry[], Math.random)) this.give(l.item, l.count);
+      this.achieve(this.ach.event('mine', 'raid_win'));
+      return;
+    }
+    r.wave++;
+    const list = waves[r.wave];
+    const a = Math.random() * Math.PI * 2, cx = r.x + Math.cos(a) * R.radius, cz = r.z + Math.sin(a) * R.radius;
+    for (let i = 0; i < list.length; i++) {
+      const x = cx + (i % 3) * 1.5, z = cz + Math.floor(i / 3) * 1.5, y = this.world.surfaceY(Math.floor(x), Math.floor(z)) + 1;
+      const m = this.mobs.add(list[i], x, y, z); m.raider = true; m.angry = 999999; r.mobs.push(m);
+    }
+    r.total = r.mobs.length; r.wait = R.gap;
+    this.hud.toast(t('raid.wave', { n: r.wave + 1, m: waves.length }), 2000);
   }
 
   /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
@@ -2773,6 +3178,22 @@ export class Game {
     let r = Math.random() * tot, kind = c[0][0];
     for (const [k, w] of c) if ((r -= w) < 0) { kind = k; break; }
     const def = ANIMAL_DEFS[kind];
+    // ヨウガンアルキ（89 章）：溶岩の海の上
+    if (def.netherDark?.lava) {
+      for (let a = 0; a < 6; a++) {
+        const ang = Math.random() * Math.PI * 2, dist = 12 + Math.random() * 24, x = Math.floor(p.x + Math.cos(ang) * dist), z = Math.floor(p.z + Math.sin(ang) * dist);
+        if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) continue;
+        const y = B.nether.lavaSea + 1;
+        if (isLava(this.world.get(x, y - 1, z)) && this.world.get(x, y, z) === AIR && this.world.get(x, y + 1, z) === AIR) { this.mobs.add(kind, x + 0.5, y, z + 0.5); return; }
+      }
+      return;
+    }
+    // ブタの砦（90 章）：まわりにイノシシ兵とキバイノシシ
+    const bs = ng.bastionNear(p.x, p.z);
+    if (bs && Math.hypot(bs.x - p.x, bs.z - p.z) < 48 && this.mobs.list.filter((m) => m.home && Math.hypot(m.home.x - bs.x, m.home.z - bs.z) < 12).length < B.nether.bastion.keep) {
+      const k = Math.random() < 0.4 ? 'kibainoshishi' : 'inoshishi', ox = bs.x + (Math.random() - 0.5) * 14, oz = bs.z + (Math.random() - 0.5) * 14, fl = [1, 7][Math.floor(Math.random() * 2)];
+      const m = this.mobs.add(k, ox, bs.y + fl, oz); m.home = { x: bs.x, z: bs.z }; return;
+    }
     for (let a = 0; a < 6; a++) {
       const ang = Math.random() * Math.PI * 2, dist = 16 + Math.random() * 24;
       const x = Math.floor((def.fortress && f ? f.x : p.x) + Math.cos(ang) * (def.fortress ? 8 + Math.random() * 20 : dist));
@@ -3206,9 +3627,11 @@ export class Game {
   }
 
   /** 敵が撃つ（69 章）。むずかしさで ねらいのぶれが変わる */
-  private enemyShoot(m: Mob, kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet', dmg: number, speed: number) {
+  private enemyShoot(m: Mob, kind0: ShotKind, dmg: number, speed: number) {
     if (this.spectator) return;
     const p = this.player;
+    if (kind0 === 'summon' || kind0 === 'laser' || kind0 === 'wind') { this.specialAttack(m, kind0, dmg); return; }
+    const kind = kind0;
     const err = (B.potionFx.aimError as Record<string, number>)[this.diff] ?? 6;
     const potion = kind === 'potion' ? pickPotion(Math.hypot(p.x - m.x, p.z - m.z), this.health.hp, this.pfx.level('slowness') > 0, this.health.poisonLeft > 0) : undefined;
     this.enemyShots.fire(m, kind, dmg, speed, p.x, p.y + 1.1, p.z, err, potion);
@@ -3226,11 +3649,13 @@ export class Game {
       else this.hurtPlayer(B.potionFx.harmDamage, t('fx.harm', { name }), true);
       return;
     }
+    if (s.kind === 'skull') { this.explodeAt(s.x, s.y, s.z, this.easy ? 0.5 : 1, t('wither.skull'), !this.easy); if (Math.hypot(s.x - p.x, s.z - p.z) < 1.8) { this.hurtPlayer(this.enemyDmg(s.damage), t('wither.skull')); this.health.witherLeft = Math.max(this.health.witherLeft, 200); } return; }
     if (s.kind === 'fireball') { this.explodeAt(s.x, s.y, s.z, 1, t('nether.fireball'), true); if (Math.hypot(s.x - p.x, s.z - p.z) < 1.2) this.hurtPlayer(this.enemyDmg(s.damage), t('nether.fireball')); return; }
     if (this.tryBlock(s.x - s.vx, s.z - s.vz, s.damage, s.from)) return; // 盾で防げる
     if (s.kind === 'bullet') { this.hurtPlayer(this.enemyDmg(s.damage), t('fx.shot', { name })); if (!this.easy) { this.pfx.add('levitation', 1, B.end.levitateTicks); this.hud.toast(t('end.levitate'), 1600); } return; } // 浮遊（77 章）
     if (s.kind === 'fireball_small') { this.hurtPlayer(this.enemyDmg(s.damage), t('nether.fireball')); if (!this.fireRes()) this.fireTicks = Math.max(this.fireTicks, 100); return; }
     this.hurtPlayer(this.enemyDmg(s.damage), t('fx.shot', { name }));
+    if (s.kind === 'arrow' && ANIMAL_DEFS[s.from.kind]?.arrowFx === 'slowness') { this.pfx.add('slowness', 1, B.mobs2.strayArrowSlow); this.hud.toast(t('fx.slow'), 1200); } // コオリホネの矢（89 章）
     if (s.kind === 'trident') this.sfx.hit();
   }
 
@@ -3323,6 +3748,8 @@ export class Game {
   /** 敵が倒れた：ランダムでアイテムを落とす（必ず1個以上。16 の 6章） */
   private killMob(m: Mob) {
     if (!this.mobs.list.includes(m)) return;
+    if (m.kind === 'oo_togeuo' && m.home) (this.info.elders ??= []).push(`${m.home.x},${m.home.z}`);
+    if (m.captain && !this.easy && !this.peaceful) { this.info.omen = this.time + B.raid.omenTicks; this.hud.toast(t('raid.omen'), 3000); } // 凶兆（90 章）
     const def = ANIMAL_DEFS[m.kind];
     const kxp = def ? def.xp : m.kind === 'kurotatsu' ? (this.info.dragonDead ? B.end.dragonXpAgain : B.end.dragonXp) : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0;
     if (!this.creative && kxp) this.xpOrbs.spawn(m.x, m.y + 0.5, m.z, kxp); // 経験値のつぶ（67 章）
@@ -3417,6 +3844,7 @@ export class Game {
     if (this.tickCount % 40 === 0 && this.dim === 'over') { this.growCrops(); this.growCanes(); }
     if (this.tickCount % 40 === 0 && this.dim === 'nether') this.growWart();
     this.natureTick(); // 87 章：雷・火・自然の育ち
+    this.extrasTick(); // 88〜90 章
     this.portalTick(); // ネザーの門（75 章）
     this.tickEye();
     if (this.dim === 'over') { this.tickRift(); this.tickMeteor(); if (this.tickCount % 20 === 0) { this.tickPresent(); this.tickTreasure(); } }
@@ -3494,6 +3922,7 @@ export class Game {
         const l = Math.hypot(p.x - m.x, p.z - m.z) || 1;
         if (this.health.invuln === 0) p.push(((p.x - m.x) / l) * 4, 3, ((p.z - m.z) / l) * 4);
         this.hurtPlayer(this.enemyDmg(dmg), `${MOB_NAMES[m.kind]}に襲われた`);
+        if (ANIMAL_DEFS[m.kind]?.hungerHit && !this.easy) this.health.exhaust(B.mobs2.huskHunger); // ヒカラビ：おなかが減る（89 章）
         if (ANIMAL_DEFS[m.kind]?.wither) this.health.witherLeft = Math.max(this.health.witherLeft, ANIMAL_DEFS[m.kind]!.wither!); // しおれ（75 章）
         // リフレクトメイル：殴ってきた敵に、元の攻撃の半分をはね返す（55 の 4章）
         const rf = this.armorReflect();
@@ -3520,6 +3949,8 @@ export class Game {
       leviSpout: (m, x, y, z, dx, dy, dz) => this.fireballs.push({ x, y, z, vx: dx * 14, vy: dy * 14 + 3, vz: dz * 14, age: 0, mesh: this.renderer.makeFireball(0x4ab8ff, 0xd8f4ff), water: true, from: m }),
       leviLeft: () => this.hud.toast(t('levi.left'), 3000),
       bossHit: (from, to, dmg) => { if (this.mobs.hurt(to, dmg, from.x, from.z, 2)) this.killMob(to); },
+      cured: (m) => { const v = this.mobs.add(ANIMAL_DEFS[m.kind]!.cure!, m.x, m.y, m.z); v.home = { x: m.x, z: m.z }; this.mobs.remove(m); this.effects.poof(v.x, v.y + 1, v.z, 0xffd84a); this.hud.toast(t('mob.cured'), 1800); },
+      throwSnow: (from, to) => { const dx = to.x - from.x, dy = to.y + 1 - (from.y + 1.5), dz = to.z - from.z, l = Math.hypot(dx, dy, dz) || 1; this.arrows.throwSnowball(from.x, from.y + 1.5, from.z, dx / l, dy / l + 0.1, dz / l, B.snowball.speed); },
     }, night);
     // 大きい敵の体力ゲージ（17 の 4章）
     const giant = this.mobs.list.find((m) => m.kind === 'giant' && Math.hypot(m.x - p.x, m.z - p.z) < B.mobs.giant.barDist);
@@ -3531,6 +3962,8 @@ export class Game {
       else if (dragon) this.hud.renderBoss(MOB_NAMES.tomaragon, dragon.hp / B.dragon.hp);
       else if (endDragon) this.hud.renderBoss(MOB_NAMES.kurotatsu, endDragon.hp / B.end.dragonHp);
       else if (levi) this.hud.renderBoss(MOB_NAMES.leviathan, levi.hp / B.leviathan.hp);
+      else if (this.bossNear()) { const b = this.bossNear()!; this.hud.renderBoss(MOB_NAMES[b.kind], b.hp / (ANIMAL_DEFS[b.kind]?.hp ?? 1)); }
+      else if (this.raid) this.hud.renderBoss(t('raid.bar', { n: this.raid.wave + 1, m: this.raidWaves().length }), this.raid.mobs.length / Math.max(1, this.raid.total));
       else this.hud.renderBoss(giant ? MOB_NAMES.giant : null, giant ? giant.hp / B.mobs.giant.hp : 0);
     }
     // 背後の敵の注意（30 の 1章）
@@ -3554,6 +3987,7 @@ export class Game {
       if (ANIMAL_DEFS[m.kind]?.blink) { this.mobs.teleport(m, this.world, Math.random); return; } // ノッポカゲは飛んでくる物をよけてワープ（69 章）
       if (a.kind === 'warp') { this.warpTo(m.x, m.y + 0.5, m.z); return; }
       if (a.kind === 'splash') { this.splashAt(a.x, a.y, a.z, a.potion!); return; }
+      if (a.kind === 'wind') { this.windBurst(a.x, a.y, a.z); return; }
       if (a.kind === 'snowball') { // ダメージ 0、ふっ飛ばすだけ（本家と同じ。63 章）
         const l = Math.hypot(a.vx, a.vz) || 1;
         m.vx += (a.vx / l) * B.snowball.knock; m.vz += (a.vz / l) * B.snowball.knock;
@@ -3575,6 +4009,7 @@ export class Game {
       if (a.kind === 'bone' && Math.random() < B.bone.recoverOnHit) this.entities.dropItem('bone', 1, m.x, m.y + 1, m.z, 0.3);
     }, (a) => {
       // 外れた骨は地面に落ちて、拾える物になる
+      if (a.kind === 'wind') { this.windBurst(a.x, a.y, a.z); return; }
       if (a.kind === 'snowball') { this.effects.blockBreak(blockId('snow_block'), a.x - 0.5, a.y - 0.5, a.z - 0.5); return; }
       if (a.kind === 'warp') { this.warpTo(a.x, a.y, a.z); return; }
       if (a.kind === 'splash') { this.splashAt(a.x, a.y, a.z, a.potion!); return; }
@@ -3629,7 +4064,8 @@ export class Game {
     });
     // かまど（19 の 4章）：焼いている間、置いてある場所に関係なく進む
     for (const f of this.furnaces.values()) {
-      const done = furnaceTick(f, (out) => (item(out)?.food ? cookSpeed(this.skillLv('cook')) : 1));
+      const fk = f.kind, mul = B.stations.furnaceMul;
+      const done = furnaceTick(f, (out) => (item(out)?.food ? cookSpeed(this.skillLv('cook')) : 1) * (fk ? mul : 1), (out) => (fk === 'smoker' ? !!item(out)?.food : fk === 'blast' ? !item(out)?.food : true));
       if (done) { this.achieve(this.ach.event('smelt', f.output.key)); this.gainXp(B.xp.smelt); if (item(f.output.key)?.food) this.gainSkill('cook', B.skills.xp.cookSmelt); else this.gainSkill('craft', B.skills.xp.craftSmelt); }
       if (done || f.burn > 0) this.hud.inv.refreshFurnace();
     }
@@ -3674,7 +4110,7 @@ export class Game {
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }
-      const step = this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]) * digMul(this.skillLv('dig'));
+      const step = this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]) * digMul(this.skillLv('dig')) * this.pfx.digMul();
       if (step === 0 && block(hit.id)?.minTier === 'ancient' && this.tickCount - this.drillTipAt > 60) { this.drillTipAt = this.tickCount; this.hud.toast(t('drill.only'), 1800); }
       this.breaking.progress += step;
       if (this.breaking.progress >= 1) {

@@ -5,12 +5,12 @@ import type { World } from '../world/world';
 import { isSolid } from '../core/registry';
 import type { Mob } from './mobs';
 
-export type ShotKind = 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet';
+export type ShotKind = 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet' | 'skull';
 export type PotionKind = 'harm' | 'poison' | 'slow';
 export interface Shot { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; kind: ShotKind; potion?: PotionKind; damage: number; from: Mob; mesh: THREE.Object3D; gravity: number }
 
 /** 本家の重さ：矢と トライデント 20、薬 16（マス/秒²）くらい */
-const GRAV: Record<ShotKind, number> = { arrow: 20, potion: 16, trident: 20, fireball: 0, fireball_small: 0, bullet: 0 };
+const GRAV: Record<ShotKind, number> = { arrow: 20, potion: 16, trident: 20, fireball: 0, fireball_small: 0, bullet: 0, skull: 0 };
 
 /** 山なりの撃ち方：目当てまでの時間を見て、重力のぶん上に向ける。error＝むずかしさのぶれ（本家：やさしい10・ふつう6・むずかしい2） */
 export function aimShot(fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, speed: number, gravity: number, error: number, rand: () => number) {
@@ -51,6 +51,7 @@ export class EnemyShots {
     let mesh: THREE.Object3D;
     if (kind === 'potion') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.22), this.mats[potion ?? 'harm']);
     else if (kind === 'bullet') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), this.mats.bullet);
+    else if (kind === 'skull') mesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshLambertMaterial({ color: 0x2a2a2e }));
     else if (kind === 'fireball' || kind === 'fireball_small') mesh = new THREE.Mesh(new THREE.BoxGeometry(kind === 'fireball' ? 0.9 : 0.35, kind === 'fireball' ? 0.9 : 0.35, kind === 'fireball' ? 0.9 : 0.35), this.mats.fire);
     else mesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, kind === 'trident' ? 1.1 : 0.7), kind === 'trident' ? this.mats.trident : this.mats.arrow);
     mesh.position.set(fx, fy, fz);

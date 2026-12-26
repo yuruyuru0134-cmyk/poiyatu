@@ -557,6 +557,12 @@
         "min": 1,
         "max": 8,
         "chance": 0.4
+      },
+      {
+        "item": "music_disc_1",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
       }
     ],
     "outpost_chest": [
@@ -601,6 +607,12 @@
         "min": 1,
         "max": 2,
         "chance": 0.3
+      },
+      {
+        "item": "music_disc_4",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
       }
     ],
     "fortress_chest": [
@@ -645,6 +657,12 @@
         "min": 1,
         "max": 1,
         "chance": 0.2
+      },
+      {
+        "item": "music_disc_3",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
       }
     ],
     "barter": [
@@ -795,6 +813,12 @@
         "min": 1,
         "max": 1,
         "chance": 0.3
+      },
+      {
+        "item": "music_disc_2",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
       }
     ],
     "space_chest": [
@@ -896,6 +920,216 @@
         "item": "bread",
         "min": 2,
         "max": 6,
+        "chance": 0.5
+      }
+    ],
+    "mansion_chest": [
+      {
+        "item": "totem_of_undying",
+        "min": 1,
+        "max": 1,
+        "chance": 0.15
+      },
+      {
+        "item": "music_disc_2",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 2,
+        "chance": 0.3
+      },
+      {
+        "item": "gold_ingot",
+        "min": 2,
+        "max": 5,
+        "chance": 0.6
+      },
+      {
+        "item": "emerald",
+        "min": 1,
+        "max": 4,
+        "chance": 0.5
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      },
+      {
+        "item": "bread",
+        "min": 1,
+        "max": 3,
+        "chance": 0.6
+      }
+    ],
+    "trial_chest": [
+      {
+        "item": "trial_key",
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      {
+        "item": "wind_charge",
+        "min": 2,
+        "max": 6,
+        "chance": 0.5
+      },
+      {
+        "item": "music_disc_3",
+        "min": 1,
+        "max": 1,
+        "chance": 0.15
+      },
+      {
+        "item": "iron_ingot",
+        "min": 2,
+        "max": 6,
+        "chance": 0.6
+      },
+      {
+        "item": "bread",
+        "min": 1,
+        "max": 3,
+        "chance": 0.5
+      }
+    ],
+    "vault": [
+      {
+        "item": "emerald",
+        "min": 2,
+        "max": 5,
+        "chance": 0.6
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 2,
+        "chance": 0.3
+      },
+      {
+        "item": "wind_charge",
+        "min": 4,
+        "max": 12,
+        "chance": 0.5
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.25
+      },
+      {
+        "item": "heavy_core",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "music_disc_4",
+        "min": 1,
+        "max": 1,
+        "chance": 0.08
+      },
+      {
+        "item": "trial_key",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      }
+    ],
+    "bastion_chest": [
+      {
+        "item": "gold_ingot",
+        "min": 3,
+        "max": 9,
+        "chance": 0.8
+      },
+      {
+        "item": "gold_block",
+        "min": 1,
+        "max": 2,
+        "chance": 0.3
+      },
+      {
+        "item": "netherite_ingot",
+        "min": 1,
+        "max": 1,
+        "chance": 0.1
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 3,
+        "chance": 0.3
+      },
+      {
+        "item": "music_disc_1",
+        "min": 1,
+        "max": 1,
+        "chance": 0.15
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      }
+    ],
+    "archaeology": [
+      {
+        "item": "pottery_sherd",
+        "min": 1,
+        "max": 1,
+        "chance": 0.5
+      },
+      {
+        "item": "emerald",
+        "min": 1,
+        "max": 1,
+        "chance": 0.2
+      },
+      {
+        "item": "gold_nugget",
+        "min": 1,
+        "max": 3,
+        "chance": 0.3
+      },
+      {
+        "item": "diamond",
+        "min": 1,
+        "max": 1,
+        "chance": 0.06
+      },
+      {
+        "item": "music_disc_1",
+        "min": 1,
+        "max": 1,
+        "chance": 0.05
+      }
+    ],
+    "raid_reward": [
+      {
+        "item": "emerald",
+        "min": 4,
+        "max": 10,
+        "chance": 1
+      },
+      {
+        "item": "totem_of_undying",
+        "min": 1,
+        "max": 1,
+        "chance": 0.3
+      },
+      {
+        "item": "golden_apple",
+        "min": 1,
+        "max": 2,
         "chance": 0.5
       }
     ]
@@ -1675,6 +1909,11 @@
         "speed": 1.3,
         "jump": 1.0,
         "seat": 1.4
+      },
+      "youganaruki": {
+        "speed": 1.6,
+        "jump": 0.5,
+        "seat": 1.7
       }
     },
     "tame": {
@@ -2200,7 +2439,43 @@
       ]
     },
     "spawnEveryTicks": 100,
-    "villagerDist": 72
+    "villagerDist": 72,
+    "mansion": {
+      "region": 1024,
+      "margin": 96,
+      "chance": 0.6,
+      "biomes": [
+        "forest",
+        "birch_forest",
+        "taiga"
+      ],
+      "keep": 3
+    },
+    "monument": {
+      "region": 640,
+      "margin": 64,
+      "chance": 0.6,
+      "biomes": [
+        "ocean"
+      ],
+      "keep": 5
+    },
+    "trial": {
+      "region": 512,
+      "margin": 48,
+      "chance": 0.5,
+      "biomes": [
+        "plains",
+        "forest",
+        "birch_forest",
+        "taiga",
+        "desert",
+        "snowy",
+        "mountain",
+        "swamp"
+      ],
+      "y": 18
+    }
   },
   "vehicles": {
     "_note": "73 章。本家と同じくらい：ボートは水の上 8マス/秒・氷の上 40・地面の上 ほとんど進まない。トロッコは最高 8マス/秒、金のレールで速くなる（R-170）",
@@ -2264,7 +2539,14 @@
     "spawnEveryTicks": 40,
     "maxHostile": 10,
     "wartStageTicks": 2400,
-    "soulSandSpeed": 0.4
+    "soulSandSpeed": 0.4,
+    "bastion": {
+      "region": 480,
+      "margin": 64,
+      "chance": 0.5,
+      "y": 60,
+      "keep": 6
+    }
   },
   "end": {
     "_note": "77 章。本家：エンドの島はまん中、黒曜石の柱10本（半径43）の上にエンドクリスタル、ドラゴンは体力200、はじめて倒すと経験値12000（あとは500）、出口の門と ゲートウェイ（R-177）",
@@ -2441,5 +2723,117 @@
     "damage": 5,
     "fireOnStrike": true,
     "boltTicks": 8
+  },
+  "stations": {
+    "_note": "88 章：作業台と道具",
+    "compost": {
+      "chance": {
+        "default": 0.3,
+        "leaves": 0.3,
+        "seeds": 0.3,
+        "tall_grass": 0.3,
+        "wheat": 0.65,
+        "apple": 0.65,
+        "bread": 0.85,
+        "pumpkin": 0.65,
+        "melon": 0.65,
+        "melon_slice": 0.5,
+        "cake": 1,
+        "pumpkin_pie": 1,
+        "kelp": 0.3,
+        "bamboo": 0.5,
+        "dried_kelp": 0.3,
+        "firefly_bush": 0.3,
+        "leaf_litter": 0.3
+      },
+      "max": 7
+    },
+    "furnaceMul": 2,
+    "beaconEvery": 80,
+    "beaconTicks": 220,
+    "beaconEffects": [
+      "speed",
+      "haste",
+      "resistance",
+      "jump",
+      "strength",
+      "regen"
+    ],
+    "brushTaps": 4,
+    "noteMax": 25,
+    "anchorMax": 4,
+    "anchorPower": 5,
+    "totemRegen": 900,
+    "totemFireRes": 800,
+    "totemAbsorb": 100,
+    "spyglassFov": 12,
+    "bundleSize": 9
+  },
+  "mobs2": {
+    "_note": "89 章：生き物と敵",
+    "golemKeep": 1,
+    "golemVillageDist": 48,
+    "cureTicks": 100,
+    "vexCount": 3,
+    "laserDelay": 40,
+    "windPush": 9,
+    "fatigueEvery": 1200,
+    "fatigueTicks": 6000,
+    "fatigueRange": 50,
+    "witherHp": 300,
+    "huskHunger": 3,
+    "strayArrowSlow": 600
+  },
+  "raid": {
+    "_note": "90 章：襲撃。凶兆は見張りの塔の隊長を倒すとつく",
+    "omenTicks": 120000,
+    "radius": 30,
+    "waves": [
+      [
+        "bowgan",
+        "bowgan",
+        "masakari"
+      ],
+      [
+        "bowgan",
+        "masakari",
+        "masakari",
+        "kusurimajo"
+      ],
+      [
+        "bowgan",
+        "masakari",
+        "yobidashi",
+        "abare_gyu"
+      ]
+    ],
+    "easyWaves": 2,
+    "gap": 100
+  },
+  "trial": {
+    "_note": "90 章：試練のスポナー",
+    "near": 10,
+    "cooldown": 36000,
+    "wave": [
+      [
+        "zombie",
+        "honeyumi"
+      ],
+      [
+        "kazemaru",
+        "zombie"
+      ]
+    ],
+    "count": 4
+  },
+  "mace": {
+    "_note": "90 章：メイス。落ちた高さで強くなる（本家：はじめの3マスは1マスにつき+4、次の5マスは+2、そのあとは+1）",
+    "minFall": 1.5
+  },
+  "windCharge": {
+    "speed": 18,
+    "radius": 2.5,
+    "launch": 13,
+    "knock": 8
   }
 }

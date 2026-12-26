@@ -57,6 +57,8 @@ export function slimeChunk(cx: number, cz: number): boolean {
 }
 // 敵と動物の種類。動物は data/animals.json で足せる（29 の 2章）
 export type MobKind = string;
+/** 離れた攻撃の種類。summon＝仲間を呼ぶ、laser＝光線、wind＝風、skull＝頭がい骨（89 章） */
+export type ShotKind = 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet' | 'summon' | 'laser' | 'wind' | 'skull';
 export interface AnimalPart { r: 'body' | 'leg' | 'head' | 'tail' | 'deco' | 'wing'; s: [number, number, number]; o: [number, number, number]; c: string }
 export interface AnimalDef {
   key: string; name: string; replaces: string; hp: number; speed: number; width: number; height: number;
@@ -73,11 +75,11 @@ export interface AnimalDef {
   /** 話す・交換ができる住人（31 の 5章）。叩いても体力が減らない */
   npc?: boolean;
   /** 遺跡の生き物：その遺跡だけに出る */
-  site?: 'ruin' | 'city' | 'mine' | 'sea' | 'sky' | 'spawn' | 'village';
+  site?: 'ruin' | 'city' | 'mine' | 'sea' | 'sky' | 'spawn' | 'village' | 'mansion' | 'monument' | 'trial' | 'bastion';
   /** 本家の敵（69 章）：暗い所に出る重み。slime＝沼か深い所だけ、water＝夜の海の底 */
-  dark?: { weight: number; slime?: boolean; water?: boolean };
+  dark?: { weight: number; slime?: boolean; water?: boolean; biome?: string };
   /** 離れて撃つ：矢・薬・トライデント。every＝何ティックごと、keep＝この距離までは近づく、chance＝この道具を持って出る確率 */
-  ranged?: { kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet'; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
+  ranged?: { kind: ShotKind; range: number; every: number; everyHard?: number; keep: number; damage: number; speed: number; chance?: number };
   /** 昼の空の下で燃える */
   sunBurn?: boolean;
   /** 壁をのぼる（ヤツアシ） */
@@ -91,7 +93,7 @@ export interface AnimalDef {
   /** どの世界の生き物か（75 章） */
   dim?: 'nether' | 'end' | 'space';
   /** ネザーの暗い所に出る重み */
-  netherDark?: { weight: number };
+  netherDark?: { weight: number; lava?: boolean };
   /** ネザーの砦に出る */
   fortress?: boolean;
   /** 火と溶岩が平気 */
@@ -102,6 +104,9 @@ export interface AnimalDef {
   barter?: boolean;
   /** 当てると しおれ（ティック） */
   wither?: number;
+  /** 89 章：守る（近くの敵をおそう）・溶岩の上を歩く・消えるまでのティック・おなかが減る攻撃・矢に のろさ・金のリンゴで治る先・ボス・採掘が遅くなる・葉を壊す・乗れる */
+  guard?: { range: number; attack: number; ranged?: boolean };
+  lavaWalk?: boolean; life?: number; hungerHit?: number; arrowFx?: string; cure?: string; boss?: boolean; fatigue?: boolean; breaksLeaves?: boolean; rideable?: boolean;
 }
 export const ANIMAL_DEFS: Record<string, AnimalDef> = Object.fromEntries((ANIMALS as AnimalDef[]).map((a) => [a.key, a]));
 export const MOB_NAMES: Record<MobKind, string> = {
@@ -181,6 +186,8 @@ export interface Mob {
   nameSprite?: THREE.Sprite;
   /** リードでつないでいる（71 章）：プレイヤーについてくる */
   leash?: boolean;
+  /** 89 章：残りの命（チビオニ）・襲撃の隊長・襲撃の仲間・治っている途中 */
+  life?: number; captain?: boolean; raider?: boolean; curing?: number;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];
@@ -188,7 +195,7 @@ export interface Mob {
 
 export interface MobEvents {
   /** 離れて撃つ敵（69 章）：矢・薬・トライデントを投げた */
-  shoot?(m: Mob, kind: 'arrow' | 'potion' | 'trident' | 'fireball' | 'fireball_small' | 'bullet', damage: number, speed: number): void;
+  shoot?(m: Mob, kind: ShotKind, damage: number, speed: number): void;
   /** プレイヤーを殴った */
   hitPlayer(m: Mob, damage: number): void;
   /** ボムキノコが爆発した */
@@ -212,6 +219,9 @@ export interface MobEvents {
   leviLeft(m: Mob): void;
   /** 怪獣どうしの攻撃（29 の 6章） */
   bossHit(from: Mob, to: Mob, dmg: number): void;
+  /** 89 章：ゾンビ村人が治った・ユキボウズが雪玉を投げた */
+  cured?(m: Mob): void;
+  throwSnow?(from: Mob, to: Mob): void;
 }
 
 function box(w: number, h: number, d: number, color: number, mats: THREE.MeshLambertMaterial[]): THREE.Mesh {
@@ -497,9 +507,10 @@ export class Mobs {
   collides(world: World, kind: MobKind, x: number, y: number, z: number): boolean {
     const { w, h } = this.size(kind);
     const hw = w / 2;
+    const lavaWalker = !!ANIMAL_DEFS[kind]?.lavaWalk; // ヨウガンアルキは溶岩の上を歩く（89 章）
     for (let by = Math.floor(y); by <= Math.floor(y + h - 1e-6); by++)
       for (let bz = Math.floor(z - hw); bz <= Math.floor(z + hw - 1e-6); bz++)
-        for (let bx = Math.floor(x - hw); bx <= Math.floor(x + hw - 1e-6); bx++) if (isSolid(world.get(bx, by, bz))) return true;
+        for (let bx = Math.floor(x - hw); bx <= Math.floor(x + hw - 1e-6); bx++) { const id = world.get(bx, by, bz); if (isSolid(id) || (lavaWalker && by < y + 0.5 && isLava(id) && !isLava(world.get(bx, by + 1, bz)))) return true; }
     // フェンス・塀・閉じた門は 1.5マスの高さ（59 章）。下のマスから はみ出した分も調べる。動物を囲いに入れておける
     const by = Math.floor(y) - 1;
     for (let bz = Math.floor(z - hw); bz <= Math.floor(z + hw - 1e-6); bz++)
@@ -529,6 +540,7 @@ export class Mobs {
       m.shadow.renderOrder = 1;
       this.scene.add(m.shadow);
     }
+    if (ANIMAL_DEFS[kind]?.life) m.life = ANIMAL_DEFS[kind].life;
     this.list.push(m);
     return m;
   }
@@ -592,6 +604,7 @@ export class Mobs {
       // 半分は地下（洞窟）の暗い空き地を探す（22 の 3章）。巨人とカゲノコは地上だけ
       if (kind === 'masakari' && world.gen.biomeAt(x, z, y) !== M.masakari.biome) continue;
       const dk = ANIMAL_DEFS[kind]?.dark;
+      if (dk?.biome && world.gen.biomeAt(x, z, y) !== dk.biome) continue; // ヒカラビは砂漠、コオリホネは雪原（89 章）
       // シズミゾンビ：夜の海の底（水が2マス以上ある所）
       if (dk?.water) {
         if (!night) return false;
@@ -807,6 +820,8 @@ export class Mobs {
       if (m.kind === 'shadow' && !night) { ev.vanish(m); this.remove(m); continue; }
       if (m.invuln > 0) m.invuln--;
       if (m.cooldown > 0) m.cooldown--;
+      if (m.life !== undefined && --m.life <= 0) { ev.vanish(m); this.remove(m); continue; } // チビオニは しばらくで消える（89 章）
+      if (m.curing !== undefined && --m.curing <= 0) { m.curing = undefined; ev.cured?.(m); continue; }
       if (m.attackAnim > 0) m.attackAnim--;
       if (this.statusTick(m, world)) { ev.killed(m); continue; }
       // コケドリは 5〜10分ごとに卵を産む（本家のニワトリと同じ。65 章）
@@ -849,7 +864,29 @@ export class Mobs {
           }
         }
       }
-      if (petTarget) {
+      // 守る生き物（テツノマモリ・ユキボウズ。89 章）：近くの敵へ向かう
+      const gd = vd?.guard;
+      if (gd && !petTarget) {
+        let best = gd.range;
+        for (const o of this.list) {
+          if (o === m || ANIMAL_DEFS[o.kind]?.npc || ANIMAL_DEFS[o.kind]?.guard || o.tamed) continue;
+          const hostile = !isAnimal(o.kind) ? o.kind !== 'pig' && o.kind !== 'chicken' && o.kind !== 'tomaragon' && o.kind !== 'leviathan' : !!ANIMAL_DEFS[o.kind]?.hostile;
+          if (!hostile) continue;
+          const d = Math.hypot(o.x - m.x, o.z - m.z);
+          if (d < best && Math.abs(o.y - m.y) < 6) { best = d; petTarget = o; }
+        }
+        if (petTarget && gd.ranged) {
+          const td = Math.hypot(petTarget.x - m.x, petTarget.z - m.z);
+          m.yaw = Math.atan2(-(petTarget.x - m.x), -(petTarget.z - m.z));
+          if (m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.bossHit(m, petTarget, gd.attack); ev.throwSnow?.(m, petTarget); }
+          if (td < 5) petTarget = null;
+        }
+      }
+      if (petTarget && gd && !gd.ranged) {
+        const tx = petTarget.x - m.x, tz = petTarget.z - m.z, td = Math.hypot(tx, tz) || 1;
+        mx = tx / td; mz = tz / td; m.yaw = Math.atan2(-mx, -mz);
+        if (td < 2.2 && m.cooldown === 0) { m.cooldown = 25; m.attackAnim = 8; ev.bossHit(m, petTarget, this.easy ? gd.attack : gd.attack); }
+      } else if (petTarget && gd) { /* 雪玉を投げている */ } else if (petTarget) {
         const tx = petTarget.x - m.x, tz = petTarget.z - m.z, td = Math.hypot(tx, tz) || 1;
         mx = tx / td; mz = tz / td; m.yaw = Math.atan2(-mx, -mz);
         if (td < 1.6 && m.cooldown === 0) { m.cooldown = 20; m.attackAnim = 6; ev.bossHit(m, petTarget, PE.wolfAttack); }

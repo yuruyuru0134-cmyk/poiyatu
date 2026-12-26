@@ -92,7 +92,9 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
         const isWater = isLiquid(id);
         // 光るブロック（マグマなど）は別にして、夜でも暗くしない（17 の 1章）
         const buf = isWater ? out.water : def.light > 0 ? out.glow : out.opaque;
-        if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); continue; }
+        // 植木鉢の花（88 章）：鉢の箱＋花の板
+        if (def.potted) { shapedOne(buf, [5, 0, 5, 11, 6, 11].map((v) => v / 16), id, x, y, z, cx, cz, L.at(x, y, z), faceTiles[POT]); crossPlant(buf, id, x, y + 0.3, z, cx, cz, L.at(x, y, z), 0.3); continue; }
+        if (def.shape) { shapedBox(buf, def, id, x, y, z, cx, cz, L.at(x, y, z)); if (def.shape === 'cauldron_full') shapedOne(buf, [2, 4, 2, 14, 13, 14].map((v) => v / 16), id, x, y, z, cx, cz, L.at(x, y, z), faceTiles[WATER_ID]); continue; }
         // となりとつながる形（59 章）
         // 草花・作物（78 章）：本家と同じく ななめに交わる2まいの板。上のはしが 風でゆれる
         if (def.plant || def.crop !== undefined || def.key === 'sugar_cane' || def.key.startsWith('nether_wart')) { crossPlant(buf, id, x, y, z, cx, cz, L.at(x, y, z), def.key === 'sugar_cane' ? 0.25 : 1); continue; }
@@ -172,6 +174,8 @@ export function buildChunkMesh(world: World, cx: number, cz: number): { opaque: 
   return { opaque: finish(out.opaque), water: finish(out.water), glow: finish(out.glow) };
 }
 
+const WATER_ID = (() => { try { return allBlocks().find((b) => b.key === 'water')?.id ?? 0; } catch { return 0; } })();
+const POT = (() => { try { return allBlocks().find((b) => b.key === 'flower_pot')?.id ?? 0; } catch { return 0; } })();
 const FALLING_ID = (() => { try { return allBlocks().find((b) => b.key === 'falling_water')?.id ?? -1; } catch { return -1; } })();
 
 /** 水の見た目の流れ（42 の 3章）。流れる水：となりの低い水の方へ。落ちる水：下向き。川の水源：川の帯にそった向きを弱めに */
@@ -208,6 +212,12 @@ const SHAPES = { torch: [7, 0, 7, 9, 10, 9], bed: [0, 0, 0, 16, 9, 16], door_x: 
   lily: [0, 0, 0, 16, 0.5, 16],
   // 87 章：竹は細い柱、落ち葉は地面にうすく
   bamboo: [6, 0, 6, 10, 16, 10], leaf_litter: [0, 0, 0, 16, 0.25, 16],
+  // 88 章：大釜・石切台・旗・書見台・鐘・防具立て・植木鉢
+  cauldron: [[0, 0, 0, 16, 4, 16], [0, 4, 0, 2, 16, 16], [14, 4, 0, 16, 16, 16], [2, 4, 0, 14, 16, 2], [2, 4, 14, 14, 16, 16]],
+  cauldron_full: [[0, 0, 0, 16, 4, 16], [0, 4, 0, 2, 16, 16], [14, 4, 0, 16, 16, 16], [2, 4, 0, 14, 16, 2], [2, 4, 14, 14, 16, 16]],
+  stonecutter: [0, 0, 0, 16, 9, 16], banner: [0, 0, 7.5, 16, 16, 8.5],
+  lectern: [[0, 0, 0, 16, 2, 16], [4, 2, 4, 12, 13, 12], [0, 13, 0, 16, 15, 16]], bell: [[7, 12, 7, 9, 16, 9], [4, 2, 4, 12, 12, 12], [3, 0, 3, 13, 2, 13]],
+  armor_stand: [[7, 0, 7, 9, 15, 9], [2, 12, 7, 14, 13.5, 9], [4, 7, 7, 12, 8, 9], [4, 0, 4, 12, 1, 12]], pot: [5, 0, 5, 11, 6, 11],
   // ケーキ（65 章）：食べるほど 西から欠ける
   cake_0: [1, 0, 1, 15, 8, 15], cake_1: [3, 0, 1, 15, 8, 15], cake_2: [5, 0, 1, 15, 8, 15], cake_3: [7, 0, 1, 15, 8, 15], cake_4: [9, 0, 1, 15, 8, 15], cake_5: [11, 0, 1, 15, 8, 15], cake_6: [13, 0, 1, 15, 8, 15],
   // 70 章：金床・砥石・ランタン
@@ -229,10 +239,10 @@ function shapedBox(buf: ReturnType<typeof newBuf>, def: { shape?: keyof typeof S
   const list = (typeof sh[0] === 'number' ? [sh] : sh) as readonly (readonly number[])[];
   for (const bx of list) shapedOne(buf, bx.map((v) => v / 16), id, x, y, z, cx, cz, light);
 }
-function shapedOne(buf: ReturnType<typeof newBuf>, b: number[], id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number]) {
+function shapedOne(buf: ReturnType<typeof newBuf>, b: number[], id: number, x: number, y: number, z: number, cx: number, cz: number, light: [number, number], tiles?: number[]) {
   for (let fi = 0; fi < 6; fi++) {
     const f = FACES[fi];
-    const [u0, v0, u1, v1] = tileUV(faceTiles[id][fi]);
+    const [u0, v0, u1, v1] = tileUV((tiles ?? faceTiles[id])[fi]);
     const base = buf.pos.length / 3;
     for (let k = 0; k < 4; k++) {
       const c = f.c[k];
