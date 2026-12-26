@@ -1031,7 +1031,7 @@ export class Game {
     if (this.tryAttack(sx, sy)) return; // 敵をタップしたらブロックは置かない
     // 防具を持ってタップ → 身に着ける（23 の 3章）
     const held = this.heldKey();
-    if (held && item(held)?.armor && !this.creative) { this.equipArmor(this.slots, this.selected); return; }
+    if (held && item(held)?.armor) { this.equipArmor(this.slots, this.selected); return; } // クリエイティブでも着られる（本家と同じ）
     // バケツ（51 の 6章）：水源・溶岩源をくむ／水・溶岩を流す
     // 大釜にバケツ・びん（88 章）：水を入れる・くむ
     if (held === 'bucket' || held === 'water_bucket' || held === 'glass_bottle') { const ph = this.pick(sx, sy); if (ph && block(ph.id)?.station === 'cauldron') { this.tapStation(ph, item(held), block(ph.id), this.pk(ph.x, ph.y, ph.z)); return; } }
