@@ -556,3 +556,6 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 /* 78 章：横の画面で 低いときは ステータスを さらに細く */
 @media (max-height: 420px) { #vital { padding: 3px 8px 4px 9px; } .vtop { font-size: 11px; } .vlv { font-size: 11px; } .vbar { height: 7px; margin: 2px 4px 1px 2px; } .vbar.hp { height: 9px; } .vnum { font-size: 10px; } }
 .vnum { flex-shrink: 0; } .vrow .vbar { min-width: 0; }
+
+/* 86 章：画面の すみを 少しだけ 暗くして、まん中に 目が いくように */
+#vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.22) 100%); }

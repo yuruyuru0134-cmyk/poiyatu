@@ -2,7 +2,7 @@
 import B from '../data/balance.json';
 
 export type QualityName = 'low' | 'mid' | 'high';
-export interface Quality { texScale: number; smooth: boolean; renderDistance: number; maxPixelRatio: number }
+export interface Quality { texScale: number; smooth: boolean; renderDistance: number; maxPixelRatio: number; /** 太陽の影（86 章） */ shadows?: boolean }
 const KEY = 'poi.quality';
 
 function read(): QualityName {

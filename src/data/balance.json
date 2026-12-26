@@ -1375,19 +1375,22 @@
       "texScale": 1,
       "smooth": false,
       "renderDistance": 3,
-      "maxPixelRatio": 1.0
+      "maxPixelRatio": 1.0,
+      "shadows": false
     },
     "mid": {
       "texScale": 4,
       "smooth": true,
       "renderDistance": 4,
-      "maxPixelRatio": 1.5
+      "maxPixelRatio": 1.5,
+      "shadows": false
     },
     "high": {
       "texScale": 4,
       "smooth": true,
       "renderDistance": 6,
-      "maxPixelRatio": 2.0
+      "maxPixelRatio": 2.0,
+      "shadows": true
     },
     "aoLevels": [
       0.42,
@@ -1406,6 +1409,22 @@
       "highMem": 6,
       "slowFps": 28,
       "slowSeconds": 8
+    },
+    "shadow": {
+      "_note": "86 章。太陽の影（画質「高」だけ）。range＝影を つける はんい（マス）、size＝影の絵の 細かさ、every＝何フレームごとに 作りなおすか、dark＝影の こさ",
+      "range": 44,
+      "size": 1024,
+      "every": 2,
+      "dark": 0.55,
+      "bias": 0.0006,
+      "lift": 0.12
+    },
+    "ambient": {
+      "_note": "86 章。ホタル（夜の草むら）と 落ち葉。radius＝プレイヤーの まわり何マス、leafRate＝1秒に 落ちる 数",
+      "fireflies": 36,
+      "leaves": 24,
+      "radius": 14,
+      "leafRate": 3
     }
   },
   "warn": {

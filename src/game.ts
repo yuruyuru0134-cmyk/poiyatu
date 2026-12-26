@@ -76,6 +76,7 @@ import { Hud, type Slot } from './ui/hud';
 import type { TipCard } from './ui/hud';
 import { loadSettings, saveSettings, type CharacterDef, type Settings } from './entity/character';
 import { iconMainColor } from './ui/icons';
+import { Ambient } from './render/ambient';
 import { animateCharacter, buildCharacter, buildHeldItem, dressArmor, type CharacterParts } from './render/characterModel';
 import { ViewModel } from './render/viewmodel';
 
@@ -174,6 +175,9 @@ export class Game {
   private fpsTime = 0;
   fps = 0;
   private farSlow = 0;
+  private ambient!: Ambient;
+  private lastAmb = performance.now();
+  private shadowSlow = 0;
   private lowFpsTime = 0;
   settings: Settings = loadSettings();
   avatar: CharacterParts;
@@ -266,6 +270,7 @@ export class Game {
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
+    this.ambient = new Ambient(this.renderer.scene);
     this.mobs = new Mobs(this.renderer.scene);
     this.signTexts = new SignTexts(this.renderer.scene);
     for (const [k, v] of this.signs) { const [x, y, z] = k.split(',').map(Number); this.signTexts.set(x, y, z, this.world.get(x, y, z), v); }
@@ -3647,8 +3652,10 @@ export class Game {
       this.fpsTime = 0;
       this.hud.setFps(this.fps);
       if (this.fps < 26) this.lowFpsTime++; else this.lowFpsTime = 0;
+      // 重いときは まず 太陽の影を 切る（86 章）
+      if (this.fps < B.graphics.auto.slowFps && this.renderer.shadowsOn) { if (++this.shadowSlow >= B.graphics.auto.slowSeconds) { this.renderer.shadowsOn = false; this.hud.toast(t('gfx.noShadow'), 2600); this.shadowSlow = 0; } } else this.shadowSlow = 0;
       // 遠くまで見えて重いときは、まず 見える距離を 4 にもどす（78 章）
-      if (this.fps < B.graphics.auto.slowFps && QUALITY.renderDistance > 4) { if (++this.farSlow >= B.graphics.auto.slowSeconds) { QUALITY.renderDistance = 4; this.renderer.refreshFog(); this.hud.toast(t('gfx.nearer'), 2600); this.farSlow = 0; } } else this.farSlow = 0;
+      if (this.fps < B.graphics.auto.slowFps && QUALITY.renderDistance > 4 && !this.renderer.shadowsOn) { if (++this.farSlow >= B.graphics.auto.slowSeconds) { QUALITY.renderDistance = 4; this.renderer.refreshFog(); this.hud.toast(t('gfx.nearer'), 2600); this.farSlow = 0; } } else this.farSlow = 0;
       if (this.lowFpsTime >= 2 && this.renderer.pixelRatio > 0.6) {
         this.renderer.setPixelRatio(Math.max(0.6, this.renderer.pixelRatio - 0.2));
         this.effects.quality = Math.max(0.3, this.effects.quality - 0.2);
@@ -3695,6 +3702,8 @@ export class Game {
     // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）
     const wl = this.weather.level;
     if (this.dim === 'over') this.renderer.setTime(daylight(tt) * (1 - B.weather.darken * wl), sunAngle(tt), twilight(tt) * (1 - wl), wl);
+    // ホタルと 落ち葉（86 章）
+    { const dl = daylight(tt); const p = this.player; this.ambient.update(this.world, p.x, p.y, p.z, Math.min(0.1, (now - this.lastAmb) / 1000), Math.max(0, Math.min(1, (0.45 - dl) * 3)), this.dim === 'over' && wl < 0.3 && !p.inWater, dl); this.lastAmb = now; }
     // カメラが水の中なら、青い霧（深いほど暗い）
     const cp = this.renderer.camera.position;
     this.renderer.setUnderwater(isLiquid(this.world.get(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z))) ? Math.max(0, SEA - cp.y) : null);

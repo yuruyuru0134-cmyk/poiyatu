@@ -355,5 +355,6 @@
   "subject.english": "英語",
   "subject.science": "理科・生活",
   "subject.social": "社会・生活",
-  "subject.game": "ぼうけんの話"
+  "subject.game": "ぼうけんの話",
+  "gfx.noShadow": "重かったので、太陽の影を 切った"
 }

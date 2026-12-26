@@ -62,6 +62,17 @@ export class Renderer {
     const flat = (c: number) => new THREE.MeshBasicMaterial({ color: c, fog: false, depthWrite: false });
     this.sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), flat(0xfff1a0));
     this.moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), flat(0xe8ecf5));
+    // 太陽と月の まわりの 光の わ（86 章）：ふちが ぼけた 円を 重ねる
+    const halo = (c: string, a: number) => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      const g = cv.getContext('2d')!; const gr = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+      gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.35, `rgba(${c},${a * 0.35})`); gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+    };
+    const sunHalo = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), halo('255,236,170', 0.55)); sunHalo.position.z = -0.5; this.sunMesh.add(sunHalo);
+    const moonHalo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), halo('200,215,255', 0.3)); moonHalo.position.z = -0.5; this.moonMesh.add(moonHalo);
     const sp: number[] = [];
     const sr = makeRng('stars');
     for (let i = 0; i < 400; i++) {
@@ -139,24 +150,70 @@ export class Renderer {
   private readonly minUniform = { value: B.light.minBrightness };
   /** 空の光の色（78 章） */
   private readonly envUniform = { value: new THREE.Color(1, 1, 1) };
+  // ---- 太陽の影（86 章）：太陽から見た 深さの絵を作り、地形の色を 影の所だけ 暗くする ----
+  private readonly flickU = { value: 1 };
+  private shadowRT: THREE.WebGLRenderTarget | null = null;
+  private readonly shadowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 300);
+  private readonly shadowDepth = new THREE.MeshDepthMaterial();
+  private shadowFrame = 0;
+  private readonly sunDir = new THREE.Vector3(0.5, 1, 0.3).normalize();
+  private readonly shadowU = { uShadowMap: { value: null as THREE.Texture | null }, uShadowMatrix: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 }, uShadowTexel: { value: 1 / 1024 }, uSunDir: { value: this.sunDir } };
+  private sunVis = 0;
+  /** 影を 使うか（画質「高」、または 重い時に 切る） */
+  shadowsOn = !!QUALITY.shadows;
+  private updateShadow() {
+    const S = B.graphics.shadow;
+    const want = this.shadowsOn && !this.noSky && this.sunVis > 0.02;
+    this.shadowU.uShadowOn.value = want ? this.sunVis : 0;
+    if (!want) return;
+    if (!this.shadowRT) {
+      this.shadowRT = new THREE.WebGLRenderTarget(S.size, S.size, { depthTexture: new THREE.DepthTexture(S.size, S.size), depthBuffer: true });
+      this.shadowRT.texture.generateMipmaps = false;
+      this.shadowU.uShadowMap.value = this.shadowRT.depthTexture;
+      this.shadowU.uShadowTexel.value = 1 / S.size;
+      this.shadowCam.layers.set(1);
+    }
+    if (this.shadowFrame++ % S.every !== 0) return;
+    const r = S.range, cam = this.shadowCam, c = this.camera.position;
+    cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r; cam.near = 1; cam.far = 300; cam.updateProjectionMatrix();
+    // ぶれないように、影の絵の 1ドットに そろえて 動かす
+    const step = (2 * r) / S.size;
+    const tx = Math.round(c.x / step) * step, ty = Math.round(c.y / step) * step, tz = Math.round(c.z / step) * step;
+    cam.position.set(tx + this.sunDir.x * 150, ty + this.sunDir.y * 150, tz + this.sunDir.z * 150);
+    cam.up.set(0, 0, 1);
+    cam.lookAt(tx, ty, tz);
+    cam.updateMatrixWorld();
+    this.shadowU.uShadowMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    const bg = this.scene.background, fog = this.scene.fog, ov = this.scene.overrideMaterial;
+    this.scene.background = null; this.scene.fog = null; this.scene.overrideMaterial = this.shadowDepth;
+    this.renderer.setRenderTarget(this.shadowRT);
+    this.renderer.clear();
+    this.renderer.render(this.scene, cam);
+    this.renderer.setRenderTarget(null);
+    this.scene.background = bg; this.scene.fog = fog; this.scene.overrideMaterial = ov;
+  }
+
   private addLighting(m: THREE.MeshBasicMaterial) {
     m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.shadowU);
+      sh.uniforms.uFlick = this.flickU;
       sh.uniforms.uDay = this.dayUniform;
       sh.uniforms.uMinB = this.minUniform;
       sh.uniforms.uTime = this.timeUniform;
       sh.uniforms.uEnv = this.envUniform;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nattribute float sway;\nuniform float uTime;\nvarying vec2 vLightLv;')
+        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nattribute float sway;\nuniform float uTime;\nvarying vec2 vLightLv;\nuniform mat4 uShadowMatrix;\nuniform vec3 uSunDir;\nvarying vec4 vShadowCoord;')
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvShadowCoord = uShadowMatrix * vec4((modelMatrix * vec4(transformed, 1.0)).xyz + uSunDir * ${B.graphics.shadow.lift.toFixed(3)}, 1.0);`)
         // 風（78 章）：場所ごとに少しずれた ゆれ。同じ頂点は同じだけ動くので すき間はできない
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightLv = light;\nif (sway > 0.0) { float ph = uTime * 1.7 + position.x * 0.6 + position.z * 0.45; transformed.x += sin(ph) * 0.07 * sway; transformed.z += cos(ph * 0.8) * 0.05 * sway; }');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uDay;\nuniform float uMinB;\nuniform vec3 uEnv;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
+        .replace('#include <common>', '#include <common>\nuniform float uFlick;\nuniform sampler2D uShadowMap;\nuniform float uShadowOn;\nuniform float uShadowTexel;\nvarying vec4 vShadowCoord;\nuniform float uDay;\nuniform float uMinB;\nuniform vec3 uEnv;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
           // 見た目の明るさで比べてから、色の計算用（リニア）に直す（^2.2）
           float sk = lvCurve(vLightLv.x) * pow(uDay, 1.0 / 2.2);
-          float bk = lvCurve(vLightLv.y);
+          float bk = lvCurve(vLightLv.y) * uFlick; // たいまつの光が 少し ゆらぐ（86 章）
           vec3 tint = bk > sk ? mix(vec3(1.0), vec3(1.0, 0.8, 0.55), clamp((bk - sk) * 1.2, 0.0, 1.0)) : vec3(1.0);
           diffuseColor.rgb *= pow(max(max(sk, bk), uMinB), 2.2) * tint;
           // 色の味つけ（44 の 2章）：日なたは少しあたたかく、日かげは少し青く
@@ -164,7 +221,21 @@ export class Renderer {
           diffuseColor.rgb *= mix(vec3(${B.look.shadeTint}), vec3(${B.look.sunTint}), sunny);
           // 空の光の色（78 章）：朝夕は だいだい、夜は青、雨は 灰色。空が見える所だけ
           float openSky = clamp(vLightLv.x * 1.4 - 0.2, 0.0, 1.0) * step(bk, sk + 0.05);
-          diffuseColor.rgb *= mix(vec3(1.0), uEnv, openSky);`,
+          diffuseColor.rgb *= mix(vec3(1.0), uEnv, openSky);
+          // 太陽の影（86 章）：4か所を 見て ふちを やわらげる。はんいの はしでは うすく
+          if (uShadowOn > 0.01) {
+            vec3 sc = vShadowCoord.xyz / vShadowCoord.w;
+            if (sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0 && sc.z < 1.0) {
+              float lit = 0.0;
+              lit += step(sc.z - ${B.graphics.shadow.bias}, texture2D(uShadowMap, sc.xy + vec2(-0.5, -0.5) * uShadowTexel).r);
+              lit += step(sc.z - ${B.graphics.shadow.bias}, texture2D(uShadowMap, sc.xy + vec2(0.5, -0.5) * uShadowTexel).r);
+              lit += step(sc.z - ${B.graphics.shadow.bias}, texture2D(uShadowMap, sc.xy + vec2(-0.5, 0.5) * uShadowTexel).r);
+              lit += step(sc.z - ${B.graphics.shadow.bias}, texture2D(uShadowMap, sc.xy + vec2(0.5, 0.5) * uShadowTexel).r);
+              vec2 e = min(sc.xy, 1.0 - sc.xy);
+              float fade = clamp(min(e.x, e.y) * 12.0, 0.0, 1.0);
+              diffuseColor.rgb *= 1.0 - (1.0 - lit * 0.25) * fade * uShadowOn * sunny * ${B.graphics.shadow.dark};
+            }
+          }`,
         );
     };
   }
@@ -406,6 +477,9 @@ export class Renderer {
     this.sky.position.copy(c);
     const sx = Math.cos(sunAngle), sy = Math.sin(sunAngle);
     this.sunMesh.position.set(sx * 200, sy * 200, 30);
+    // 影の向き（86 章）：太陽が 高いほど 影は 短い。地平線に 近いと 影は うすく
+    this.sunDir.set(sx, Math.max(0.15, sy), 0.15).normalize();
+    this.sunVis = Math.max(0, Math.min(1, (sy - 0.05) * 4)) * light * (1 - rain);
     this.moonMesh.position.set(-sx * 200, -sy * 200, -30);
     this.sunMesh.lookAt(c);
     this.moonMesh.lookAt(c);
@@ -509,6 +583,7 @@ export class Renderer {
     g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, mat);
     mesh.matrixAutoUpdate = false;
+    if (mat === this.opaqueMat) mesh.layers.enable(1); // 影を 落とす（86 章）
     this.scene.add(mesh);
     return mesh;
   }
@@ -551,6 +626,9 @@ export class Renderer {
     this.lastT = now;
     this.timeUniform.value = (this.timeUniform.value + dt) % 3600;
     this.moveClouds(dt);
+    this.updateShadow();
+    const tt = this.timeUniform.value;
+    this.flickU.value = 1 + Math.sin(tt * 11.3) * 0.025 + Math.sin(tt * 6.7 + 1.3) * 0.02;
     if (this.spaceOn) { this.sky.position.copy(this.camera.position); this.earth!.rotation.y += dt * 0.02; }
     this.renderer.render(this.scene, this.camera);
   }

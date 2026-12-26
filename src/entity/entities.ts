@@ -1,3 +1,5 @@
+import { toolIconPixels } from '../ui/icons';
+import { voxelIconGeometry } from '../render/characterModel';
 // 落とし物・着火した爆弾（13 の 2.3、4.2、4.5）
 import * as THREE from 'three';
 import { B } from '../core/balance';
@@ -52,6 +54,8 @@ export class Entities {
   private geoCache = new Map<string, THREE.BufferGeometry>();
   private plainMats = new Map<string, THREE.MeshBasicMaterial>();
 
+  private voxCache = new Map<string, THREE.BufferGeometry | null>();
+  private voxMat: THREE.MeshBasicMaterial | null = null;
   constructor(private r: Renderer) {}
 
   private itemMesh(key: string): THREE.Mesh {
@@ -64,6 +68,10 @@ export class Entities {
       }
       return new THREE.Mesh(g, this.r.itemMat);
     }
+    // 道具・食べ物などは ドット絵の 立体（86 章）
+    let vg = this.voxCache.get(key);
+    if (vg === undefined) { const px = toolIconPixels(key); vg = px ? voxelIconGeometry(px, 0.42, 0.05) : null; this.voxCache.set(key, vg); }
+    if (vg) { if (!this.voxMat) { this.voxMat = new THREE.MeshBasicMaterial({ vertexColors: true }); this.voxMat.color = this.r.itemMat.color; } return new THREE.Mesh(vg, this.voxMat); }
     let m = this.plainMats.get(key);
     if (!m) {
       m = new THREE.MeshBasicMaterial({ color: NON_BLOCK_COLORS[key] ?? 0xffffff });
