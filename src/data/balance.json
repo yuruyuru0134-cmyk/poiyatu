@@ -2391,7 +2391,7 @@
     "coralNoise": 0.55,
     "coralFanChance": 0.35,
     "spongeChance": 0.004,
-    "spongeRadius": 6,
+    "spongeRadius": 7,
     "spongeMax": 65,
     "randomTicks": 60,
     "randomEvery": 10,

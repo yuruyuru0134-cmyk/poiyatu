@@ -2155,7 +2155,7 @@ export class Game {
     this.ambient.bushes = list;
   }
 
-  /** スポンジ：まわり（6マス以内・65こまで）の水を吸って、ぬれたスポンジになる（本家と同じ数） */
+  /** スポンジ：まわり（7マス以内・65こまで）の水を吸って、ぬれたスポンジになる（本家と同じ数） */
   private absorb(x: number, y: number, z: number) {
     const N = B.nature;
     const q: [number, number, number, number][] = [[x, y, z, 0]], seen = new Set<string>([`${x},${y},${z}`]);
