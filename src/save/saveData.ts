@@ -95,6 +95,8 @@ export interface PlayerSave {
   stats?: Record<string, number>;
   /** 身に着けている防具（23 の 3章） */
   armor?: SavedSlot[];
+  /** 盾の欄 */
+  offhand?: SavedSlot;
   food?: number;
   saturation?: number;
 }

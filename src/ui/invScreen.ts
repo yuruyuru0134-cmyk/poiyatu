@@ -137,6 +137,8 @@ export class InvScreen {
       ar.className = 'irow armor';
       ar.insertAdjacentHTML('beforeend', `<span class="ilabel">${t('inv.armor')}</span>`);
       g.armor.forEach((s, k) => ar.appendChild(this.slotButton(s, () => g.unequipArmor(k), 'arm')));
+      ar.insertAdjacentHTML('beforeend', `<span class="ilabel">${t('inv.shield')}</span>`);
+      ar.appendChild(this.slotButton(g.offhand, () => g.unequipShield(), 'arm'));
       this.grid.appendChild(ar);
     }
     const onTap = (i: number) => {
@@ -144,6 +146,7 @@ export class InvScreen {
       if (acting && this.act === 'undo') return g.disassembleSlot(i);
       if (acting && this.act === 'drop') return g.throwSlot(i);
       if (this.mode === 'inv' && item(s.key)?.armor) return i < 9 ? g.equipArmor(g.slots, i) : g.equipArmor(g.storage, i - 9);
+      if (this.mode === 'inv' && item(s.key)?.shield) return i < 9 ? g.equipShield(g.slots, i) : g.equipShield(g.storage, i - 9);
       if (this.mode === 'chest') return g.moveToChest(i < 9 ? g.slots : g.storage, i < 9 ? i : i - 9, this.key);
       if (this.mode === 'furnace') return g.furnaceInsert(this.key, i);
       if (this.mode === 'brew') { g.brewInsert(this.key, i); return this.refresh(); }

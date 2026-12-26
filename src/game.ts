@@ -232,6 +232,8 @@ export class Game {
   guardTicks = 0;
   /** 盾が使えない残りティック（斧で はじかれた。55 章） */
   shieldOff = 0;
+  /** 盾の欄（本家の左手）。盾を持ってタップすると ここに入る */
+  offhand: Slot = empty();
   health = new Health();
   mobs: Mobs;
   arrows: Arrows;
@@ -442,6 +444,29 @@ export class Game {
     this.sfx.place();
     this.hud.renderHotbar();
     this.hud.renderStatus();
+  }
+
+  /** 持ち物の i 番の盾を 盾の欄へ（入っていた物と入れかえ） */
+  equipShield(slots: Slot[], i: number) {
+    if (!item(slots[i].key)?.shield) return;
+    const cur = this.offhand;
+    this.offhand = slots[i];
+    slots[i] = cur;
+    this.sfx.place();
+    this.hud.toast(t('shield.equip', { name: item(this.offhand.key)?.name ?? '' }), 1400);
+    this.hud.renderHotbar();
+    this.hud.renderStatus();
+  }
+
+  /** 盾を外して持ち物へ */
+  unequipShield() {
+    const s = this.offhand;
+    if (isEmpty(s)) return;
+    for (const arr of [this.slots, this.storage]) {
+      const j = arr.findIndex(isEmpty);
+      if (j >= 0) { arr[j] = s; this.offhand = empty(); this.hud.renderHotbar(); this.hud.renderStatus(); return; }
+    }
+    this.hud.toast(t('armor.full'), 1600);
   }
 
   /** 防具を外して持ち物へ（空きがなければ外さない） */
@@ -880,6 +905,7 @@ export class Game {
     if (slots.length === this.slots.length) this.slots = slots;
     if (sp.storage && !this.creative) this.storage = decodeSlots(sp.storage);
     if (sp.armor) this.armor = decodeSlots(sp.armor);
+    if (sp.offhand) this.offhand = decodeSlots([sp.offhand])[0] ?? empty();
     this.xp = sp.xp ?? 0;
     this.bestLevel = Math.max(sp.bestLevel ?? 0, levelOf(this.xp).level);
     this.restTicks = sp.rest ?? 0;
@@ -897,7 +923,7 @@ export class Game {
     return {
       x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
       hp: this.health.hp, air: this.health.air,
-      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, dim: this.dim, ach: [...this.ach.done], stats: { ...this.ach.stats }, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor),
+      selected: this.selected, slots: encodeSlots(this.slots), picked: [], xp: this.xp, skills: { ...this.skillXp }, bestLevel: this.bestLevel, rest: this.restTicks, dim: this.dim, ach: [...this.ach.done], stats: { ...this.ach.stats }, food: this.health.food, saturation: this.health.saturation, storage: this.creative ? [] : encodeSlots(this.storage), armor: encodeSlots(this.armor), offhand: encodeSlots([this.offhand])[0],
       spawn: { ...this.spawnPoint },
     };
   }
@@ -1032,6 +1058,7 @@ export class Game {
     // 防具を持ってタップ → 身に着ける（23 の 3章）
     const held = this.heldKey();
     if (held && item(held)?.armor) { this.equipArmor(this.slots, this.selected); return; } // クリエイティブでも着られる（本家と同じ）
+    if (held && item(held)?.shield) { this.equipShield(this.slots, this.selected); return; } // 盾は 盾の欄へ
     // バケツ（51 の 6章）：水源・溶岩源をくむ／水・溶岩を流す
     // 大釜にバケツ・びん（88 章）：水を入れる・くむ
     if (held === 'bucket' || held === 'water_bucket' || held === 'glass_bottle') { const ph = this.pick(sx, sy); if (ph && block(ph.id)?.station === 'cauldron') { this.tapStation(ph, item(held), block(ph.id), this.pk(ph.x, ph.y, ph.z)); return; } }
@@ -2597,6 +2624,7 @@ export class Game {
 
   /** 盾（54・55 章）：ホットバーにある最初の盾の枠。壊れていれば null */
   private shieldSlot(): Slot | null {
+    if (this.offhand.count > 0 && !this.offhand.broken && item(this.offhand.key)?.shield) return this.offhand; // 盾の欄が先
     for (let i = 0; i < this.slots.length; i++) { const s = this.slots[i]; if (s.count > 0 && !s.broken && item(s.key)?.shield) return s; }
     return null;
   }
@@ -3980,7 +4008,7 @@ export class Game {
     this.hud.setGuardOff(this.shieldOff > 0);
     this.guardTicks = guarding ? this.guardTicks + 1 : 0;
     this.player.guarding = guarding;
-    if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.slots.some((s) => s.count > 0 && !!item(s.key)?.shield));
+    if (this.tickCount % 10 === 0) this.hud.setGuardButton(this.offhand.count > 0 || this.slots.some((s) => s.count > 0 && !!item(s.key)?.shield));
     this.arrows.tick(this.world, this.mobs, (m, a) => {
       // 投げたトライデントは、当たった敵の足もとに落ちる（拾えばもどる。54 章）
       if (a.kind === 'trident' && !a.loyal) this.entities.dropItem('trident', 1, m.x, m.y + 0.8, m.z, 0.3, { extra: a.extra });

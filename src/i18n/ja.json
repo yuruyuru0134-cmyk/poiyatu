@@ -407,5 +407,7 @@
   "wither.need3": "黒い頭がい骨が 3つ いるよ",
   "wither.peaceful": "平和モードでは よびだせない",
   "wither.shape": "ソウルサンドを T の字に4つ ならべてね",
-  "wither.skull": "ミツクビの頭がい骨"
+  "wither.skull": "ミツクビの頭がい骨",
+  "inv.shield": "盾",
+  "shield.equip": "{name}を 盾の欄に つけた"
 }
