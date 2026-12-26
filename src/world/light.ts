@@ -11,7 +11,7 @@ export const LW = CHUNK + MARGIN * 2; // 計算する範囲の幅
 const OPAQUE = new Uint8Array(4096);
 const EMIT = new Uint8Array(4096);
 for (const b of allBlocks()) {
-  OPAQUE[b.id] = b.solid && !b.transparent ? 1 : 0;
+  OPAQUE[b.id] = (b.solid && !b.transparent) || b.opaqueLight ? 1 : 0; // 遮光ガラスは光を通さない（87 章）
   EMIT[b.id] = b.light;
 }
 

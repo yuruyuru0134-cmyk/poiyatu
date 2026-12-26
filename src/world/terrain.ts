@@ -293,6 +293,9 @@ export class TerrainGenerator {
         }
       }
 
+    // 6.7：自然の地下（87 章）。今までの物の場所が変わらないように、別の乱数を使う
+    this.underground(c, cx, cz);
+
     // 6.8：古代の坑道（33 章）
     stampMines(this, c);
 
@@ -320,6 +323,9 @@ export class TerrainGenerator {
         }
       }
     }
+
+    // 7.2：87 章の木と植物（サクラ・マングローブ・竹・カボチャ・スイカ・ホタルの茂み・落ち葉・粉雪・海の中）
+    this.nature(c, cx, cz, heights, biomes);
 
     // 7.5：草（21 の 3章）。壊すとたまに小麦の種が出る
     const gr = rngFor(this.seed, 'grass', cx, cz);
@@ -409,6 +415,120 @@ export class TerrainGenerator {
   }
 
   /** トウヒ（62 章）：細長い とんがり形 */
+  /** 87 章：地下。深層岩の層・晶洞（アメジスト）・鍾乳洞 */
+  private underground(c: Chunk, cx: number, cz: number) {
+    const N = B.nature;
+    const stone = ID.stone, deep = blockId('deepslate');
+    // 深層岩：決まった高さより下の石を置きかえる（さかいめは少しなみうつ）
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const wx = cx * CHUNK + lx, wz = cz * CHUNK + lz;
+        const top = N.deepslateY + Math.round(q(this.cave(wx / 23 + 900, 1, wz / 23)) * N.deepslateBlend * 2);
+        for (let y = 1; y <= top; y++) if (c.get(lx, y, lz) === stone) c.set(lx, y, lz, deep);
+      }
+    // 晶洞：外から なめらかな玄武岩 → 方解石 → アメジスト、中は空っぽ。ところどころ芽生えたアメジストと結晶
+    const gr = rngFor(this.seed, 'geode', cx, cz);
+    if (gr() < N.geodeChance) {
+      const ox = randInt(gr, 6, 9), oz = randInt(gr, 6, 9), oy = randInt(gr, N.geodeMinY, N.geodeMaxY), R = randInt(gr, 4, 5);
+      const ids = { basalt: blockId('smooth_basalt'), calcite: blockId('calcite'), am: blockId('amethyst_block'), bud: blockId('budding_amethyst'), cl: blockId('amethyst_cluster') };
+      for (let dy = -R - 1; dy <= R + 1; dy++) for (let dz = -R - 1; dz <= R + 1; dz++) for (let dx = -R - 1; dx <= R + 1; dx++) {
+        const x = ox + dx, y = oy + dy, z = oz + dz;
+        if (x < 0 || x >= CHUNK || z < 0 || z >= CHUNK || y < 2) continue;
+        const d = Math.hypot(dx, dy * 1.1, dz);
+        if (d > R + 1 || c.get(x, y, z) === ID.magma || c.get(x, y - 1, z) === ID.magma) continue; // マグマの上はあけておく
+        c.set(x, y, z, d > R ? ids.basalt : d > R - 1 ? ids.calcite : d > R - 2 ? (gr() < 0.12 ? ids.bud : ids.am) : AIR);
+      }
+      // 結晶：中の床と かべに
+      for (let i = 0; i < 14; i++) {
+        const x = ox + randInt(gr, -R + 2, R - 2), z = oz + randInt(gr, -R + 2, R - 2);
+        for (let y = oy; y > oy - R; y--) if (c.get(x, y, z) === AIR && (c.get(x, y - 1, z) === ids.am || c.get(x, y - 1, z) === ids.bud)) { c.set(x, y, z, ids.cl); break; }
+      }
+    }
+    // 鍾乳洞：決まった場所の洞窟の床と天井に 鍾乳石
+    const dr = rngFor(this.seed, 'drip', cx, cz);
+    const db = blockId('dripstone_block'), dp = blockId('pointed_dripstone');
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const wx = cx * CHUNK + lx, wz = cz * CHUNK + lz;
+        if (q(this.cave2(wx / 30 + 1300, 2, wz / 30)) < N.dripNoise) continue;
+        for (let y = N.dripMinY; y <= N.dripMaxY; y++) {
+          const id = c.get(lx, y, lz);
+          if (id !== stone && id !== deep) continue;
+          if (c.get(lx, y + 1, lz) === AIR) { c.set(lx, y, lz, db); if (dr() < 0.15) c.set(lx, y + 1, lz, dp); }
+          else if (c.get(lx, y - 1, lz) === AIR) { c.set(lx, y, lz, db); if (dr() < 0.15 && c.get(lx, y - 2, lz) === AIR) c.set(lx, y - 1, lz, dp); }
+        }
+      }
+  }
+
+  /** 87 章：地上と海の新しい自然 */
+  private nature(c: Chunk, cx: number, cz: number, heights: Int16Array, biomes: Biome[]) {
+    const N = B.nature;
+    const r = rngFor(this.seed, 'nature', cx, cz);
+    const at = (lx: number, lz: number) => lz * CHUNK + lx;
+    const ids = {
+      cherryLog: blockId('cherry_log'), cherryLeaves: blockId('cherry_leaves'), mLog: blockId('mangrove_log'), mLeaves: blockId('mangrove_leaves'), roots: blockId('mangrove_roots'),
+      bamboo: blockId('bamboo'), pumpkin: blockId('pumpkin'), melon: blockId('melon'), bush: blockId('firefly_bush'), litter: blockId('leaf_litter'),
+      powder: blockId('powder_snow'), packed: blockId('packed_ice'), kelp: blockId('kelp'), sponge: blockId('wet_sponge'), water: blockId('water'),
+    };
+    const coral = ['red', 'yellow', 'blue'].map((k) => [blockId('coral_' + k), blockId('coral_fan_' + k)]);
+    const wx0 = cx * CHUNK, wz0 = cz * CHUNK;
+    // 木：サクラの林（草原・森の一部）、マングローブ（沼）
+    for (let i = 0; i < 6; i++) {
+      const lx = randInt(r, 2, CHUNK - 3), lz = randInt(r, 2, CHUNK - 3), roll = r();
+      const bio = biomes[at(lx, lz)], h = heights[at(lx, lz)];
+      const g = c.get(lx, h, lz);
+      if (g !== ID.grass || c.get(lx, h + 1, lz) !== AIR) continue;
+      const sakura = (bio === 'plains' || bio === 'forest') && q(this.cave(( wx0 + lx) / 90 + 1700, 4, (wz0 + lz) / 90)) > N.cherryNoise;
+      if (sakura && roll < 0.5) this.tree(c, lx, h + 1, lz, r, ids.cherryLog, ids.cherryLeaves, 5);
+    }
+    for (let i = 0; i < 4; i++) {
+      const lx = randInt(r, 2, CHUNK - 3), lz = randInt(r, 2, CHUNK - 3);
+      if (biomes[at(lx, lz)] !== 'swamp' || r() > 0.4) continue;
+      // 水の中でも立つ：根っこを水の底から水面の上まで、その上に幹
+      let y = SEA + 1; while (y > 1 && (c.get(lx, y - 1, lz) === AIR || c.get(lx, y - 1, lz) === ids.water)) y--;
+      if (y < SEA - 3) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let yy = y; yy <= SEA + 1; yy++) if (c.get(lx + dx, yy, lz + dz) === AIR || c.get(lx + dx, yy, lz + dz) === ids.water) c.set(lx + dx, yy, lz + dz, ids.roots);
+      for (let yy = y; yy <= SEA + 1; yy++) c.set(lx, yy, lz, ids.roots);
+      this.tree(c, lx, SEA + 2, lz, r, ids.mLog, ids.mLeaves, 4);
+    }
+    for (let lz = 0; lz < CHUNK; lz++)
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const i = at(lx, lz), bio = biomes[i], h = heights[i], wx = wx0 + lx, wz = wz0 + lz;
+        const g = c.get(lx, h, lz), up = c.get(lx, h + 1, lz);
+        // 竹やぶ（森の一部）
+        if (bio === 'forest' && g === ID.grass && up === AIR && q(this.cave2(wx / 50 + 2100, 3, wz / 50)) > N.bambooNoise && r() < N.bambooChance) {
+          const n = randInt(r, 4, N.bambooMax);
+          for (let k = 1; k <= n && c.get(lx, h + k, lz) === AIR; k++) c.set(lx, h + k, lz, ids.bamboo);
+          continue;
+        }
+        if (g === ID.grass && up === AIR) {
+          const k = r();
+          if (bio === 'plains' && k < N.pumpkinChance) { c.set(lx, h + 1, lz, ids.pumpkin); continue; }
+          if (bio === 'forest' && k < N.melonChance) { c.set(lx, h + 1, lz, ids.melon); continue; }
+          if ((bio === 'swamp' || bio === 'forest') && r() < N.fireflyBushChance * (bio === 'swamp' ? 1 : 0.3)) { c.set(lx, h + 1, lz, ids.bush); continue; }
+          if ((bio === 'forest' || bio === 'birch_forest') && r() < N.leafLitterChance) { c.set(lx, h + 1, lz, ids.litter); continue; }
+        }
+        // 雪原：粉雪のわな と 氷塊
+        if (bio === 'snowy' && g === ID.snowyGrass) {
+          const n2 = q(this.cave(wx / 12 + 2500, 5, wz / 12));
+          if (n2 > N.powderNoise) { c.set(lx, h, lz, ids.powder); if (n2 > N.powderNoise + 0.1) c.set(lx, h - 1, lz, ids.powder); }
+          else if (n2 < -N.packedIceNoise) c.set(lx, h, lz, ids.packed);
+        }
+        // 海の中：コンブ、あたたかい所にサンゴ、深い所にまれにぬれたスポンジ
+        if (bio === 'ocean' && h < SEA - 2) {
+          const top = h + 1;
+          if (q(this.cave2(wx / 40 + 2900, 6, wz / 40)) > N.coralNoise && h > SEA - 9) {
+            const [blk, fan] = coral[Math.abs(wx * 3 + wz * 7) % 3];
+            c.set(lx, h, lz, blk);
+            if (r() < N.coralFanChance && c.get(lx, top, lz) === ids.water) c.set(lx, top, lz, fan);
+          } else if (r() < N.kelpChance) {
+            const n = Math.min(randInt(r, 2, N.kelpMaxH), SEA - 1 - top);
+            for (let k = 0; k < n; k++) if (c.get(lx, top + k, lz) === ids.water) c.set(lx, top + k, lz, ids.kelp);
+          } else if (h < SEA - 10 && r() < N.spongeChance) c.set(lx, h, lz, ids.sponge);
+        }
+      }
+  }
+
   private spruce(c: Chunk, x: number, y: number, z: number, r: Rand) {
     const trunk = randInt(r, 6, 8);
     for (let i = 0; i < trunk; i++) c.set(x, y + i, z, ID.spruceLog);

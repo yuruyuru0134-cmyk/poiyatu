@@ -3052,5 +3052,49 @@
       "durability": 400,
       "space": true
     }
+  },
+  {
+    "key": "pumpkin_seeds",
+    "name": "カボチャの種",
+    "maxStack": 64,
+    "plant": "pumpkin_stem_0"
+  },
+  {
+    "key": "melon_seeds",
+    "name": "スイカの種",
+    "maxStack": 64,
+    "plant": "melon_stem_0"
+  },
+  {
+    "key": "melon_slice",
+    "name": "スイカの切れはし",
+    "maxStack": 64,
+    "food": {
+      "hunger": 2,
+      "saturation": 1.2
+    }
+  },
+  {
+    "key": "pumpkin_pie",
+    "name": "パンプキンパイ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 8,
+      "saturation": 4.8
+    }
+  },
+  {
+    "key": "amethyst_shard",
+    "name": "アメジストのかけら",
+    "maxStack": 64
+  },
+  {
+    "key": "dried_kelp",
+    "name": "干しコンブ",
+    "maxStack": 64,
+    "food": {
+      "hunger": 1,
+      "saturation": 0.6
+    }
   }
 ]

@@ -36,9 +36,11 @@ export interface BlockDef {
   /** 草などの小さな植物（下のブロックが無くなると一緒に消える） */
   plant?: boolean;
   /** 箱でない形（22 章）。torch＝細い棒、bed＝低い台 */
-  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w' | 'cactus' | 'lily' | 'cake_0' | 'cake_1' | 'cake_2' | 'cake_3' | 'cake_4' | 'cake_5' | 'cake_6';
+  shape?: 'torch' | 'bed' | 'door_x' | 'door_z' | 'ladder_n' | 'ladder_s' | 'ladder_e' | 'ladder_w' | 'slab_bottom' | 'slab_top' | 'stairs_n' | 'stairs_s' | 'stairs_e' | 'stairs_w' | 'sign_n' | 'sign_s' | 'sign_e' | 'sign_w' | 'cactus' | 'lily' | 'bamboo' | 'leaf_litter' | 'cake_0' | 'cake_1' | 'cake_2' | 'cake_3' | 'cake_4' | 'cake_5' | 'cake_6';
   /** サトウキビ（65 章） */
   cane?: boolean;
+  /** 87 章：火・竹・実のなるくき・芽生えたアメジスト・鍾乳石・粉雪・コンブ・水の中の物・スポンジ・ホタル・光を通さないガラス */
+  fire?: boolean; bamboo?: boolean; fruit?: string; budding?: boolean; spike?: boolean; powderSnow?: boolean; kelp?: boolean; waterlogged?: boolean; sponge?: boolean; fireflies?: boolean; opaqueLight?: boolean;
   /** ケーキの食べた切れ数（65 章） */
   cakeBites?: number;
   /** 氷（62 章）：こわすと水になる */

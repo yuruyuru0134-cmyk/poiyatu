@@ -26,15 +26,24 @@ export class Ambient {
     const mk = (n: number, mat: THREE.PointsMaterial) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const p = new THREE.Points(g, mat); p.frustumCulled = false; scene.add(p); return p; };
     this.flyMat = new THREE.PointsMaterial({ map: dot('#f4ff9a', true), size: 0.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this.leafMat = new THREE.PointsMaterial({ map: dot('#4a9a36', false), size: 0.3, transparent: true, alphaTest: 0.5 });
-    this.flyPts = mk(A.fireflies, this.flyMat);
+    this.flyPts = mk(A.fireflies + 40, this.flyMat);
     this.leafPts = mk(A.leaves, this.leafMat);
   }
 
   /** 毎フレーム。night＝夜の強さ（0〜1）、on＝地上で 雨でない */
+  /** 近くのホタルの茂み（ゲームが 5秒ごとに さがす） */
+  bushes: [number, number, number][] = [];
+
   update(world: World, px: number, py: number, pz: number, dt: number, night: number, on: boolean, light: number) {
     const r = Math.random;
     // ホタル：夜、草や 花の 上に ふわふわ
-    const wantFly = on ? Math.round(A.fireflies * night) : 0;
+    // ホタルの茂み（87 章）：夜はその まわりに必ず飛ぶ（雨でも少し）
+    const bushFly = night > 0.3 ? Math.min(40, this.bushes.length * 4) : 0;
+    const wantFly = (on ? Math.round(A.fireflies * night) : 0) + bushFly;
+    for (let tries = 0; bushFly && this.flies.length < wantFly && tries < 3; tries++) {
+      const b = this.bushes[Math.floor(r() * this.bushes.length)];
+      this.flies.push({ x: b[0] + 0.5 + (r() - 0.5) * 3, y: b[1] + 0.5 + r() * 1.5, z: b[2] + 0.5 + (r() - 0.5) * 3, vx: 0, vy: 0, vz: 0, life: 4 + r() * 6, ph: r() * 10 });
+    }
     for (let tries = 0; this.flies.length < wantFly && tries < 4; tries++) {
       const x = px + (r() - 0.5) * 2 * A.radius, z = pz + (r() - 0.5) * 2 * A.radius;
       const y = world.surfaceY(Math.floor(x), Math.floor(z));

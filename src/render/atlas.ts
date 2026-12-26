@@ -6,7 +6,7 @@ import { QUALITY } from './quality';
 
 export const TILE = 16;
 export const COLS = 16;
-export const ROWS = 14;
+export const ROWS = 17;
 
 export const TILE_NAMES = [
   'grass_top', 'grass_side', 'dirt', 'stone', 'cobblestone', 'log_side', 'log_top', 'planks',
@@ -38,6 +38,12 @@ export const TILE_NAMES = [
   'piston_side', 'piston_face', 'sticky_face', 'piston_back', 'piston_inner', 'observer_side', 'observer_face', 'observer_back', 'hopper', 'dispenser_face', 'dropper_face',
   'netherrack', 'soul_sand', 'nether_quartz_ore', 'nether_gold_ore', 'debris_top', 'debris_side', 'nether_bricks', 'portal', 'moon_rock', 'star_ore', 'hull_plate', 'rift', 'meteorite', 'present_top', 'present_side', 'wart_0', 'wart_1', 'wart_2', 'wart_3', 'brewing', 'smithing_top', 'smithing_side',
   'end_stone', 'end_stone_bricks', 'purpur', 'end_rod', 'frame_top', 'frame_top_eye', 'frame_side', 'end_portal', 'crystal_glow', 'dragon_egg', 'chorus', 'shulker_top', 'shulker_side', 'mossy_stone_bricks',
+  // 87 章：自然と天気
+  'fire', 'cherry_log_top', 'cherry_log_side', 'cherry_planks', 'cherry_leaves', 'mangrove_log_top', 'mangrove_log_side', 'mangrove_planks', 'mangrove_leaves', 'mangrove_roots',
+  'bamboo', 'bamboo_planks', 'pumpkin_top', 'pumpkin_side', 'jack_face', 'melon_top', 'melon_side', 'stem', 'stem_ripe',
+  'amethyst_block', 'budding_amethyst', 'amethyst_cluster', 'calcite', 'smooth_basalt', 'tinted_glass', 'deepslate_top', 'deepslate', 'cobbled_deepslate', 'deepslate_bricks',
+  'dripstone_block', 'pointed_dripstone', 'powder_snow', 'packed_ice', 'kelp', 'coral_red', 'coral_yellow', 'coral_blue', 'coral_fan_red', 'coral_fan_yellow', 'coral_fan_blue',
+  'sponge', 'wet_sponge', 'firefly_bush', 'leaf_litter',
 ] as const;
 
 export function tileIndex(name: string): number {
@@ -544,6 +550,47 @@ function paint(name: string, p: Painter, r: Rand) {
       for (let i = 5; i < 12; i++) p.px(8, i, hex('#7a5633'));
       for (let x = 5; x <= 11; x++) { p.px(x, 6, hex('#d6d6dc')); p.px(x, 7, hex('#8f8f99')); }
       break;
+    // ---- 87 章：自然と天気 ----
+    case 'fire': p.fill((x, y) => { const h = 6 + ((x * 7 + 3) % 5) + (x % 3 === 0 ? 3 : 0); const t = 15 - y; if (t > h) return null; const k = t / h; return hex(k > 0.75 ? '#ffe680' : k > 0.45 ? '#ffaa22' : k > 0.2 ? '#f06a12' : '#c83a0a', 235); }); break;
+    case 'cherry_log_side': paint('log_side', p, r); p.map((c) => tint(c, [70, 34, 44], 0.6)); break;
+    case 'cherry_log_top': paint('log_top', p, r); p.map((c) => tint(c, [200, 140, 140], 0.45)); break;
+    case 'cherry_planks': paint('planks', p, r); p.map((c) => tint(c, [232, 190, 186], 0.6)); break;
+    case 'cherry_leaves': paint('leaves', p, r); p.map((c) => (c[3] ? tint(c, [246, 178, 206], 0.75) : c)); break;
+    case 'mangrove_log_side': paint('log_side', p, r); p.map((c) => tint(c, [84, 62, 46], 0.5)); break;
+    case 'mangrove_log_top': paint('log_top', p, r); p.map((c) => tint(c, [150, 64, 56], 0.55)); break;
+    case 'mangrove_planks': paint('planks', p, r); p.map((c) => tint(c, [140, 54, 50], 0.6)); break;
+    case 'mangrove_leaves': paint('leaves', p, r); p.map((c) => (c[3] ? tint(c, [90, 140, 40], 0.4) : c)); break;
+    case 'mangrove_roots': p.fill((x, y) => ((x + y * 3) % 7 < 2 || (x * 2 - y + 16) % 9 < 2 ? vary(hex('#5c4434'), r, 0.06) : null)); break;
+    case 'bamboo': p.fill((x, y) => (x >= 6 && x <= 9 ? (y % 6 === 0 ? hex('#7a9a30') : vary(hex(x === 6 ? '#9cc84a' : x === 9 ? '#6a9a28' : '#86b83c'), r, 0.03)) : (y % 6 === 0 && (x === 10 || x === 11) ? hex('#5e9a2e') : null))); break;
+    case 'bamboo_planks': p.fill((x, y) => vary(hex(y % 4 === 3 ? '#a88e3a' : x % 8 === 0 ? '#b8a04a' : '#d8c26a'), r, 0.04)); break;
+    case 'pumpkin_top': p.fill((x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return d < 2 ? hex('#6a5a22') : vary(hex(d < 3 ? '#c86a10' : '#e0861a'), r, 0.04); }); break;
+    case 'pumpkin_side': p.fill((x) => vary(hex(x % 4 === 0 ? '#b8600e' : x % 4 === 2 ? '#f0a030' : '#e0861a'), r, 0.04)); break;
+    case 'jack_face': paint('pumpkin_side', p, r); p.fill((x, y) => { const eye = (y >= 4 && y <= 6) && ((x >= 3 && x <= 5) || (x >= 10 && x <= 12)) && Math.abs(y - 5) <= (x < 8 ? x - 3 : 12 - x); const mouth = (y === 10 && x >= 3 && x <= 12) || (y === 11 && x >= 4 && x <= 11 && x % 3 !== 0) || (y === 9 && (x === 5 || x === 10)); return eye || mouth ? hex('#ffe066') : null; }); break;
+    case 'melon_top': p.fill((x, y) => vary(hex(Math.hypot(x - 7.5, y - 7.5) < 2 ? '#a8b83a' : (x + y) % 5 === 0 ? '#5a8a20' : '#7aa830'), r, 0.04)); break;
+    case 'melon_side': p.fill((x, y) => vary(hex((x + Math.floor(Math.sin(y * 0.7) * 1.5)) % 5 < 2 ? '#2e5a14' : '#6a9a28'), r, 0.04)); break;
+    case 'stem': p.fill((x, y) => (Math.abs(x - 7.5 - Math.sin(y * 0.6) * 1.2) < 1 && y >= 6 ? hex('#8ab840') : (y === 9 && x >= 9 && x <= 11 ? hex('#7aa834') : null))); break;
+    case 'stem_ripe': p.fill((x, y) => (Math.abs(x - 7.5 - Math.sin(y * 0.6) * 1.2) < 1 && y >= 3 ? hex(y < 8 ? '#a8823a' : '#8a9a3a') : ((y === 6 || y === 11) && x >= 9 && x <= 12 ? hex('#7a8a30') : null))); break;
+    case 'amethyst_block': p.fill((x, y) => { const t = tileNoise(r, 4)(x, y); return vary(pal(['#5a3a8a', '#7a52b0', '#9a6ad0', '#b88ae8', '#d8b4ff'], t), r, 0.03); }); break;
+    case 'budding_amethyst': paint('amethyst_block', p, r); for (const [x, y] of [[3, 4], [11, 3], [7, 9], [2, 12], [12, 12]]) { p.px(x, y, hex('#2a1a44')); p.px(x + 1, y, hex('#f0dcff')); } break;
+    case 'amethyst_cluster': p.fill((x, y) => { for (const [cx2, w, top] of [[7.5, 2.2, 1], [4, 1.4, 6], [11.5, 1.5, 5]] as const) { if (y >= top && Math.abs(x - cx2) <= w * (y - top + 2) / (16 - top)) return hex(x < cx2 ? '#e4c4ff' : '#a070e0'); } return null; }); break;
+    case 'calcite': p.fill(() => vary(hex(r() < 0.1 ? '#d4d6d2' : '#eceeea'), r, 0.02)); break;
+    case 'smooth_basalt': p.fill(() => vary(hex('#4a4a50'), r, 0.05)); break;
+    case 'tinted_glass': p.fill((x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? hex('#3a2e44') : hex('#2a2230', 200))); break;
+    case 'deepslate': p.fill((x, y) => vary(hex(y % 4 === 0 ? '#3c3c42' : (x + y * 3) % 9 === 0 ? '#5a5a62' : '#4a4a52'), r, 0.05)); break;
+    case 'deepslate_top': p.fill((x, y) => vary(hex(((x >> 2) + (y >> 2)) % 2 ? '#46464e' : '#505058'), r, 0.06)); break;
+    case 'cobbled_deepslate': { const st = stones(r, 9); p.fill((x, y) => { const s2 = st(x, y); return s2.d2 - s2.d1 < 1 ? hex('#26262c') : shade(hex('#4a4a52'), 0.9 + (s2.id % 3) * 0.08 - s2.dy * 0.02); }); break; }
+    case 'deepslate_bricks': p.fill((x, y) => { const off = (y >> 2) % 2 ? 4 : 0; return y % 4 === 3 || (x + off) % 8 === 7 ? hex('#26262c') : vary(hex('#4e4e56'), r, 0.05); }); break;
+    case 'dripstone_block': p.fill((x, y) => vary(hex((y + (x % 3)) % 4 === 0 ? '#7a5e48' : '#9a7a5e'), r, 0.05)); break;
+    case 'pointed_dripstone': p.fill((x, y) => (Math.abs(x - 7.5) <= (16 - y) * 0.22 + 0.3 && y >= 1 ? hex(x < 8 ? '#b8987a' : '#8a6c52') : null)); break;
+    case 'powder_snow': p.fill(() => vary(hex(r() < 0.2 ? '#eef4fc' : '#fbfdff'), r, 0.015)); break;
+    case 'packed_ice': p.fill((x, y) => vary(hex((x * 3 + y * 5) % 17 === 0 ? '#d8ecff' : '#86b2e2'), r, 0.03)); break;
+    case 'kelp': p.fill((x, y) => { const c2 = 7.5 + Math.sin(y * 0.5) * 2; return Math.abs(x - c2) < 1.4 ? hex('#4a7a28') : Math.abs(x - c2 - 2.5) < 1 && y % 5 < 3 ? hex('#5e9a30') : null; }); break;
+    case 'coral_red': case 'coral_yellow': case 'coral_blue': { const col = name === 'coral_red' ? '#d8405a' : name === 'coral_yellow' ? '#e8d03a' : '#3a6ae0'; p.fill((x, y) => vary(shade(hex(col), (x * 7 + y * 3) % 5 === 0 ? 0.7 : 1), r, 0.05)); break; }
+    case 'coral_fan_red': case 'coral_fan_yellow': case 'coral_fan_blue': { const col = name.endsWith('red') ? '#e0506a' : name.endsWith('yellow') ? '#f0d848' : '#4a7af0'; p.fill((x, y) => { const dx = x - 7.5, dy = 15 - y; return dy > 0 && dy < 13 && Math.abs(dx) < dy * 0.6 && (Math.abs(dx) < 1 || (x + y) % 3 === 0 || dy > 9) ? hex(col) : null; }); break; }
+    case 'sponge': p.fill((x, y) => vary(hex((x * 5 + y * 3) % 7 === 0 ? '#a89a2a' : '#d4c844'), r, 0.05)); break;
+    case 'wet_sponge': p.fill((x, y) => vary(hex((x * 5 + y * 3) % 7 === 0 ? '#5a6a1a' : '#9aa034'), r, 0.05)); break;
+    case 'firefly_bush': p.fill((x, y) => { if ((x * 5 + y * 3) % 23 === 0 && y < 9) return hex('#fff27a'); return y >= 5 && Math.abs(x - 7.5) < (y - 4) * 0.9 && (x + y * 2) % 3 !== 0 ? hex(y > 11 ? '#3e6a22' : '#4e8030') : null; }); break;
+    case 'leaf_litter': p.fill((x, y) => { const k = (x * 7 + y * 13) % 11; return k < 4 ? hex(k === 0 ? '#c8862a' : k === 1 ? '#a86a22' : k === 2 ? '#d8a040' : '#8a5a20') : null; }); break;
     default:
       if (name.startsWith('crack')) {
         const stage = Number(name.slice(5));
@@ -585,7 +632,7 @@ export function buildAtlasCanvas(scale = TEX_SCALE): HTMLCanvasElement {
 // 細かい絵（28 の 2章、42 の 1章）：16×16 の絵を「Scale2x」で 2倍ずつ広げる（k＝2 なら 32、4 なら 64）。
 // Scale2x はドットの形を見て、ななめのふちをなめらかにする広げ方（ぼかさないのでドットの感じは残る）。
 // そのあと ①細かい「ざらつき」を2段の大きさでつける ②面の上と左のふちを明るく、下と右を暗くして角を立てる
-const NO_BEVEL = new Set<string>(['sugar_cane', 'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d', 'ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side']);
+const NO_BEVEL = new Set<string>(['sugar_cane', 'carrot_a', 'carrot_b', 'carrot_c', 'carrot_d', 'potato_a', 'potato_b', 'potato_c', 'potato_d', 'beetroot_a', 'beetroot_b', 'beetroot_c', 'beetroot_d', 'ladder', 'water', 'glass', 'leaves', 'birch_leaves', 'spruce_leaves', 'cactus_side', 'cactus_top', 'lily_pad', 'torch', 'torch_top', 'tall_grass', 'wheat_a', 'wheat_b', 'wheat_c', 'wheat_d', 'door', 'bed_side', 'fire', 'cherry_leaves', 'mangrove_leaves', 'mangrove_roots', 'bamboo', 'stem', 'stem_ripe', 'amethyst_cluster', 'pointed_dripstone', 'kelp', 'coral_fan_red', 'coral_fan_yellow', 'coral_fan_blue', 'firefly_bush', 'leaf_litter', 'tinted_glass']);
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
 const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name.endsWith('leaves');
 

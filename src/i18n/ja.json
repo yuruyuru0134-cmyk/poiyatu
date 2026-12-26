@@ -356,5 +356,8 @@
   "subject.science": "理科・生活",
   "subject.social": "社会・生活",
   "subject.game": "ぼうけんの話",
-  "gfx.noShadow": "重かったので、太陽の影を 切った"
+  "gfx.noShadow": "重かったので、太陽の影を 切った",
+  "fire.burn": "火でやけどした",
+  "thunder.hit": "雷に打たれた！",
+  "sponge.absorb": "スポンジが水を{n}マス吸った"
 }

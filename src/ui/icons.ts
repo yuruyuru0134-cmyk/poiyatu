@@ -663,3 +663,11 @@ ICONS.flying_carpet = (px) => { for (let y = 5; y <= 11; y++) for (let x = 1; x 
 // 83 章：宇宙服。白い服に だいだいの すじ、ヘルメットは 青い ガラスの まど
 ICONS.space_helmet = (px) => { recolor('iron_helmet', '#f4f6fa', '#b8c0cc')(px); for (let y = 6; y <= 9; y++) for (let x = 5; x <= 10; x++) px(x, y, y === 6 ? '#bfe8ff' : (x + y) % 5 === 0 ? '#ffffff' : '#3a8ad8'); px(5, 6, '#ffffff'); };
 ICONS.space_suit = (px) => { recolor('iron_chestplate', '#f4f6fa', '#b8c0cc')(px); for (let x = 3; x <= 12; x++) px(x, 7, '#f08a2a'); for (const [x, y] of [[6, 9], [7, 9], [8, 9], [9, 9]]) px(x, y, '#3a8ad8'); px(7, 10, '#d8303a'); px(8, 10, '#f2d040'); };
+
+// 87 章：自然の物
+ICONS.pumpkin_seeds = (px) => { for (const [x, y] of [[5, 6], [9, 5], [7, 9], [11, 9], [5, 12], [10, 12]]) { px(x, y, '#f2e6b0'); px(x + 1, y, '#d8c890'); px(x, y + 1, '#c8b478'); } };
+ICONS.melon_seeds = (px) => { for (const [x, y] of [[5, 6], [9, 5], [7, 9], [11, 9], [5, 12], [10, 12]]) { px(x, y, '#3a2a1a'); px(x + 1, y, '#5a4028'); } };
+ICONS.melon_slice = (px) => { for (let y = 3; y <= 13; y++) for (let x = 2; x <= 13; x++) { const d = Math.hypot(x - 2, y - 13); if (d > 11.5 || x < 2 || y > 13) continue; px(x, y, d > 10.5 ? '#3a7a20' : d > 9.6 ? '#c8e890' : (x * 3 + y) % 7 === 0 && d < 8 ? '#2a1a10' : '#e84a4a'); } };
+ICONS.pumpkin_pie = (px) => { for (let y = 6; y <= 12; y++) for (let x = 2; x <= 13; x++) { const top = y < 8; px(x, y, x === 2 || x === 13 || y === 12 ? '#b8782a' : top ? ((x + y) % 3 ? '#e0902a' : '#f0b060') : '#d88a30'); } for (let x = 3; x <= 12; x++) px(x, 5, '#c88430'); };
+ICONS.amethyst_shard = (px) => { for (let y = 2; y <= 13; y++) { const w = Math.max(0, (y - 2) * 0.35); for (let x = Math.round(8 - w - (13 - y) * 0.15); x <= Math.round(8 + w - (13 - y) * 0.15); x++) px(x, y, x < 8 ? '#e4c4ff' : '#9a62e0'); } };
+ICONS.dried_kelp = (px) => { for (let y = 3; y <= 12; y++) for (let x = 5; x <= 10; x++) { const wv = Math.round(Math.sin(y * 0.8) * 0.8); if (x + wv < 5 || x + wv > 10) continue; px(x, y, x === 5 || x === 10 ? '#1e3014' : (x + y) % 3 ? '#2e4a1c' : '#3e5e26'); } };

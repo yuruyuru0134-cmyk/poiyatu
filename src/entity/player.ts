@@ -7,6 +7,7 @@ import type { World } from '../world/world';
 
 const P = B.player;
 /** ソウルサンドの上（75 章）：本家と同じく おそくなる */
+const FULL_BOX = [[0, 0, 0, 1, 1, 1]];
 const onSoulSand = (world: World, p: { x: number; y: number; z: number; onGround: boolean }) => p.onGround && !!block(world.get(Math.floor(p.x), Math.floor(p.y + 0.05), Math.floor(p.z)))?.soulSand;
 
 export interface MoveInput {
@@ -28,6 +29,9 @@ export class Player {
   pitch = 0; // 上下の向き
   onGround = false;
   inWater = false;
+  /** 粉雪の中か（87 章）。革のブーツ（powderWalk）なら上を歩ける */
+  inPowder = false;
+  powderWalk = false;
   /** 溶岩の中（51 の 4章）。動きが遅くなる */
   inLava = false;
   /** 盾を構えている（54 章）。しゃがみと同じ速さになる */
@@ -87,7 +91,9 @@ export class Player {
     for (let by = y0 - 1; by <= y1; by++)
       for (let bz = z0; bz <= z1; bz++)
         for (let bx = x0; bx <= x1; bx++) {
-          const boxes = collisionBoxesAt((a, b2, c) => world.get(a, b2, c), bx, by, bz, world.get(bx, by, bz));
+          const bid = world.get(bx, by, bz);
+          let boxes = collisionBoxesAt((a, b2, c) => world.get(a, b2, c), bx, by, bz, bid);
+          if (!boxes && this.powderWalk && by + 1 <= y + 0.01 && block(bid)?.powderSnow) boxes = FULL_BOX; // 革のブーツは粉雪の上を歩ける
           if (!boxes) continue;
           for (const b of boxes) {
             if (x + hw > bx + b[0] + 1e-6 && x - hw < bx + b[3] - 1e-6 && y + P.height > by + b[1] + 1e-6 && y < by + b[4] - 1e-6 && z + hw > bz + b[2] + 1e-6 && z - hw < bz + b[5] - 1e-6) return true;
@@ -102,7 +108,8 @@ export class Player {
 
   update(world: World, input: MoveInput, dt: number) {
     this.sneaking = input.sneak;
-    this.inWater = isLiquid(world.get(Math.floor(this.x), Math.floor(this.y + 0.4), Math.floor(this.z)));
+    { const wid = world.get(Math.floor(this.x), Math.floor(this.y + 0.4), Math.floor(this.z)); this.inWater = isLiquid(wid) || !!block(wid)?.waterlogged; } // コンブ・サンゴの中も水（87 章）
+    this.inPowder = !!block(world.get(Math.floor(this.x), Math.floor(this.y + 0.2), Math.floor(this.z)))?.powderSnow || !!block(world.get(Math.floor(this.x), Math.floor(this.y + 1.2), Math.floor(this.z)))?.powderSnow;
     {
       const bx = Math.floor(this.x), bz = Math.floor(this.z);
       this.onLadder = !this.inWater && (isClimbable(world.get(bx, Math.floor(this.y + 0.1), bz)) || isClimbable(world.get(bx, Math.floor(this.y + 1.2), bz)));
@@ -117,7 +124,7 @@ export class Player {
     let mz = -cos * input.forward - sin * input.strafe;
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    const s = (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul * this.effectMul * (onSoulSand(world, this) ? B.nether.soulSandSpeed : 1);
+    const s = (this.inPowder ? B.nature.powderSlow : 1) * (this.inLava ? speed * B.lava.moveMul : this.inWater ? speed * 0.5 : speed) * this.speedMul * this.effectMul * (onSoulSand(world, this) ? B.nether.soulSandSpeed : 1);
     // 地上はすぐ止まる、空中は少し流れる
     // 氷の上は すべる（本家と同じ。63 章）：止まるのも曲がるのも ゆっくり
     const onIce = this.onGround && !!block(world.get(Math.floor(this.x), Math.floor(this.y - 0.05), Math.floor(this.z)))?.ice;
@@ -142,6 +149,9 @@ export class Player {
         this.vy = Math.max(this.vy, -B.gear.floatFall);
       }
     }
+
+    // 粉雪（87 章）：ゆっくりしずむ。ジャンプで少しずつ上がれる
+    if (this.inPowder && !this.inWater) { this.vy = input.jump ? B.nature.powderClimb : Math.max(this.vy, -B.nature.powderSink); this.fallDistance = 0; }
 
     // 浮遊（77 章）：本家と同じく 1段で 毎秒0.9マス 上がる
     if (this.levitate > 0) { this.vy += (0.9 * this.levitate - this.vy) * Math.min(1, dt * 10); this.fallDistance = 0; }

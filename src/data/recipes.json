@@ -4162,5 +4162,194 @@
       "count": 1
     },
     "level": 3
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "cherry_log"
+    ],
+    "result": {
+      "item": "cherry_planks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "mangrove_log"
+    ],
+    "result": {
+      "item": "mangrove_planks",
+      "count": 4
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "BB",
+      "BB"
+    ],
+    "keys": {
+      "B": "bamboo"
+    },
+    "result": {
+      "item": "bamboo_planks",
+      "count": 2
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "bamboo",
+      "bamboo"
+    ],
+    "result": {
+      "item": "stick",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "pumpkin"
+    ],
+    "result": {
+      "item": "pumpkin_seeds",
+      "count": 4
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "melon_slice"
+    ],
+    "result": {
+      "item": "melon_seeds",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "MMM",
+      "MMM",
+      "MMM"
+    ],
+    "keys": {
+      "M": "melon_slice"
+    },
+    "result": {
+      "item": "melon",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "pumpkin",
+      "torch"
+    ],
+    "result": {
+      "item": "jack_o_lantern",
+      "count": 1
+    }
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "pumpkin",
+      "sugar",
+      "egg"
+    ],
+    "result": {
+      "item": "pumpkin_pie",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "AA",
+      "AA"
+    ],
+    "keys": {
+      "A": "amethyst_shard"
+    },
+    "result": {
+      "item": "amethyst_block",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      " A ",
+      "AGA",
+      " A "
+    ],
+    "keys": {
+      "A": "amethyst_shard",
+      "G": "glass"
+    },
+    "result": {
+      "item": "tinted_glass",
+      "count": 2
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "III",
+      "III",
+      "III"
+    ],
+    "keys": {
+      "I": "ice"
+    },
+    "result": {
+      "item": "packed_ice",
+      "count": 1
+    }
+  },
+  {
+    "type": "shaped",
+    "pattern": [
+      "CC",
+      "CC"
+    ],
+    "keys": {
+      "C": "cobbled_deepslate"
+    },
+    "result": {
+      "item": "deepslate_bricks",
+      "count": 4
+    }
+  },
+  {
+    "type": "smelt",
+    "input": "kelp",
+    "result": {
+      "item": "dried_kelp",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "wet_sponge",
+    "result": {
+      "item": "sponge",
+      "count": 1
+    },
+    "time": 200
+  },
+  {
+    "type": "smelt",
+    "input": "cobbled_deepslate",
+    "result": {
+      "item": "deepslate",
+      "count": 1
+    },
+    "time": 200
   }
 ]

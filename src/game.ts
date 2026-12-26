@@ -64,6 +64,7 @@ import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
+import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { rollLoot, type LootEntry } from './gameplay/loot';
 import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, isAquatic, type Mob } from './entity/mobs';
 import { Arrows } from './entity/arrows';
@@ -156,6 +157,10 @@ export class Game {
   private walkAcc = 0;
   /** 植えた作物（"x,y,z" → 植えた時間）。21 の 3章 */
   crops = new Map<string, number>();
+  /** 燃えている火（87 章）：場所 → 年れい */
+  fires = new Map<string, number>();
+  /** 雷の光の残り（87 章） */
+  private boltLeft = 0;
   /** 天気（23 の 4章） */
   weather = new Weather(Math.random);
   /** 通算の時間（ティック）。17 の 1章 */
@@ -266,7 +271,7 @@ export class Game {
     for (const k of info.quizSolved ?? []) this.quizSolved.add(k);
     this.pendingPets = [...(info.pets ?? [])];
     this.time = info.time ?? B.time.startTime;
-    if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left);
+    if (info.weather) this.weather = new Weather(Math.random, info.weather.raining, info.weather.left, info.weather.thunder);
     this.renderer = new Renderer(canvas);
     this.effects = new Effects(this.renderer.scene, document.getElementById('flash')!);
     this.entities = new Entities(this.renderer);
@@ -672,6 +677,14 @@ export class Game {
       const jitter = ((x * 73856093) ^ (z * 19349663)) & 0xff;
       const stage = Math.min(7, Math.floor((this.time - planted + jitter) / G));
       if (stage > cur && this.world.get(x, y - 1, z) === FARMLAND) this.world.set(x, y, z, blockId(`${block(id)!.cropOf ?? 'wheat'}_${stage}`));
+      // カボチャ・スイカのくき（87 章）：育ちきると、となりの土の上に実がなる
+      const fr = block(this.world.get(x, y, z))?.fruit;
+      if (fr && Math.random() < B.nature.fruitChance) {
+        const [dx, dz] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
+        const g = block(this.world.get(x + dx, y - 1, z + dz))?.key;
+        const hasFruit = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ax, az]) => block(this.world.get(x + ax, y, z + az))?.key === fr);
+        if (!hasFruit && this.world.get(x + dx, y, z + dz) === AIR && (g === 'dirt' || g === 'grass' || g === 'farmland')) this.world.set(x + dx, y, z + dz, blockId(fr));
+      }
     }
   }
 
@@ -897,7 +910,7 @@ export class Game {
     this.info.quizSolved = [...this.quizSolved];
     this.info.pets = this.mobs.list.filter((m) => m.tamed || m.saddled).map((m) => ({ kind: m.kind, saddled: m.saddled, tamed: m.tamed }));
     this.info.time = this.time;
-    this.info.weather = { raining: this.weather.raining, left: this.weather.left };
+    this.info.weather = { raining: this.weather.raining, left: this.weather.left, thunder: this.weather.thunder };
     this.info.chests = Object.fromEntries([...this.chests].map(([k, v]) => [k, encodeSlots(v)]));
     this.info.signs = Object.fromEntries(this.signs);
     this.info.frames = Object.fromEntries(this.frames);
@@ -1105,6 +1118,11 @@ export class Game {
     // 着火具を持って爆弾をタップ → 着火（13 の 4.2）
     // ネザーの門（75 章）：黒曜石の わくの中に 火を付ける
     if (def?.igniter && hit.id === blockId('obsidian') && this.lightPortal(hit)) { this.wearTool(1); return; }
+    // 着火具で火をつける（87 章）：タップした面の前の空気に火
+    if (def?.igniter && !block(hit.id)?.explosive) {
+      const fx = hit.x + hit.nx, fy = hit.y + hit.ny, fz = hit.z + hit.nz;
+      if (canHoldFire((a, b, c) => this.world.get(a, b, c), fx, fy, fz)) { this.setFire(fx, fy, fz); if (def.tool) this.wearTool(1); else this.useOne(); this.sfx.place(); return; }
+    }
     // エンドポータルのわくに エンダーアイを はめる（77 章）。12こ そろうと 門が開く
     if (def?.key === 'ender_eye' && hit.id === blockId('end_portal_frame')) {
       this.world.set(hit.x, hit.y, hit.z, blockId('end_portal_frame_eye'));
@@ -1172,6 +1190,7 @@ export class Game {
       // たいまつは、固いブロックの上にだけ置ける（22 の 2章）
       if (def.placeBlock === 'torch' && !isSolid(this.world.get(px, py - 1, pz))) { this.hud.toast(t('torch.floor'), 1800); return; }
       this.world.set(px, py, pz, blockId(def.placeBlock));
+      if (block(blockId(def.placeBlock))?.sponge) this.absorb(px, py, pz); // スポンジは まわりの水を吸う（87 章）
       const box = this.slots[this.selected]?.box;
       if (def.placeBlock === 'shulker_box' && box) this.chests.set(this.pk(px, py, pz), decodeSlots(JSON.parse(box))); // 中身ごと置く（77 章）
       this.sfx.place();
@@ -1401,7 +1420,7 @@ export class Game {
       // ピストン（74 章）：頭をこわすと台もこわれる。のびた台をこわすと頭も消える
       if (d.rs === 'head' || (d.rs === 'piston' && d.extended)) { const [fx, fy, fz] = FV[d.facing as Face]; const s = d.rs === 'head' ? -1 : 1; const ox = bx + fx * s, oy = by + fy * s, oz = bz + fz * s; if (block(this.world.get(ox, oy, oz))?.rs === (d.rs === 'head' ? 'piston' : 'head')) this.world.set(ox, oy, oz, AIR); }
       // 氷は こわすと水になる（下が空でなければ。本家と同じ。62 章）
-      this.world.set(bx, by, bz, d.ice && !this.creative && this.world.get(bx, by - 1, bz) !== AIR ? blockId('water') : AIR);
+      this.world.set(bx, by, bz, (d.ice && !this.creative && this.world.get(bx, by - 1, bz) !== AIR) || d.waterlogged ? blockId('water') : AIR); // コンブ・サンゴは水が残る（87 章）
       if (partner !== null) this.world.set(bx, partner, bz, AIR); // ドアは上下いっしょに壊れる（落ちるのは1つ）
       this.effects.blockBreak(id, bx, by, bz);
       // サバイバル：合った道具でないと落ちない物がある（素手で石を壊しても何も出ない。本家と同じ）
@@ -1429,7 +1448,8 @@ export class Game {
     const above = this.world.get(x, y + 1, z);
     if (isPlant(above)) {
       const pd = block(above)!;
-      this.world.set(x, y + 1, z, AIR);
+      this.world.set(x, y + 1, z, pd.waterlogged ? blockId('water') : AIR);
+      if (pd.kelp) this.afterRemoved(x, y + 1, z); // コンブは上まで まとめて取れる
       this.crops.delete(`${x},${y + 1},${z}`);
       if (!this.creative) for (const drop of pd.drops) if (drop.chance === undefined || Math.random() < drop.chance) this.entities.dropItem(drop.item, drop.count, x + 0.5, y + 1.3, z + 0.5);
     }
@@ -1489,6 +1509,11 @@ export class Game {
     const L = B.lava;
     const inLava = [0.1, 1.0].some((dy) => isLava(this.world.get(Math.floor(p.x), Math.floor(p.y + dy), Math.floor(p.z))));
     p.inLava = inLava;
+    // 火のマスに入ると燃える（87 章）
+    if (!inLava && [0.1, 1.0].some((dy) => block(this.world.get(Math.floor(p.x), Math.floor(p.y + dy), Math.floor(p.z)))?.fire)) {
+      this.fireTicks = Math.max(this.fireTicks, B.fire.burnTicks);
+      if (this.tickCount % 10 === 0 && !this.fireRes()) this.hurtPlayer(B.fire.damage, t('fire.burn'));
+    }
     if (inLava) {
       this.fireTicks = L.fireTicks;
       if (this.tickCount % L.damageEveryTicks === 0 && !this.fireRes()) this.hurtPlayer(L.damage, t('lava.burn'));
@@ -2041,17 +2066,127 @@ export class Game {
     pos.needsUpdate = true;
   }
 
+  /** 87 章：雷雨の雷・火・自然の育ち（毎ティック） */
+  private natureTick() {
+    if (this.dim !== 'over') return;
+    if (this.boltLeft > 0 && --this.boltLeft === 0) this.effects.clearBolt();
+    if (this.weather.strike(Math.random)) this.thunderStrike();
+    if (this.tickCount % B.fire.every === 0 && this.fires.size) this.fireTick();
+    if (this.tickCount % B.nature.randomEvery === 0) this.randomTicks();
+    if (this.tickCount % 100 === 0) this.scanBushes();
+  }
+
+  /** 雷が落ちる：プレイヤーの近くの地面。近くの敵とプレイヤーにダメージ、燃える物があれば火（やさしいモードは火がつかない） */
+  thunderStrike(x?: number, z?: number) {
+    const T = B.thunder, p = this.player;
+    if (x === undefined || z === undefined) { const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * T.radius; x = Math.floor(p.x + Math.cos(a) * d); z = Math.floor(p.z + Math.sin(a) * d); }
+    if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) return;
+    const y = this.world.surfaceY(x, z);
+    const dist = Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z);
+    this.effects.bolt(x + 0.5, y + 1, z + 0.5);
+    this.boltLeft = T.boltTicks;
+    const fl = document.getElementById('flash');
+    if (fl) { fl.style.transition = 'none'; fl.style.opacity = String(Math.max(0.25, 0.8 - dist / 80)); requestAnimationFrame(() => { fl.style.transition = 'opacity .5s'; fl.style.opacity = '0'; }); }
+    this.sfx.explosion(0.9, dist);
+    for (const m of [...this.mobs.list]) if (Math.hypot(m.x - x - 0.5, m.z - z - 0.5) < 3 && Math.abs(m.y - y) < 4) this.lightning(m, false);
+    if (dist < 2.5 && Math.abs(p.y - y - 1) < 3 && !this.easy) { this.hurtPlayer(T.damage, t('thunder.hit')); this.fireTicks = Math.max(this.fireTicks, B.fire.burnTicks); }
+    if (T.fireOnStrike && !this.easy && canHoldFire((a, b, c) => this.world.get(a, b, c), x, y + 1, z) && block(this.world.get(x, y, z))?.solid) this.setFire(x, y + 1, z);
+  }
+
+  /** 火を置く（場所を覚えて、年れいを数える） */
+  setFire(x: number, y: number, z: number) {
+    this.world.set(x, y, z, blockId('fire'));
+    this.fires.set(`${x},${y},${z}`, 0);
+  }
+
+  private fireTick() {
+    const get = (a: number, b: number, c: number) => this.world.get(a, b, c);
+    for (const [k, age] of [...this.fires]) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (!block(get(x, y, z))?.fire) { this.fires.delete(k); continue; }
+      const wet = this.weather.raining && this.world.surfaceY(x, z) < y;
+      const st = fireStep(get, x, y, z, age, wet, !this.easy, Math.random);
+      if (st.out) { this.world.set(x, y, z, AIR); this.fires.delete(k); continue; }
+      this.fires.set(k, age + 1);
+      for (const [bx, by, bz] of st.burn) { const id = get(bx, by, bz); this.decor.remove(this.pk(bx, by, bz)); this.world.set(bx, by, bz, AIR); if (Math.random() < 0.5 && canHoldFire(get, bx, by, bz)) this.setFire(bx, by, bz); this.effects.blockBreak(id, bx, by, bz); }
+      for (const [fx, fy, fz] of st.spread) if (this.fires.size < 400) this.setFire(fx, fy, fz);
+    }
+  }
+
+  /** ランダムな場所を調べて、ゆっくり変わる物を動かす（本家の「ランダムティック」と同じ考え） */
+  private randomTicks() {
+    const N = B.nature, p = this.player, R = N.randomRadius, r = Math.random;
+    const get = (a: number, b: number, c: number) => this.world.get(a, b, c);
+    for (let i = 0; i < N.randomTicks; i++) {
+      const x = Math.floor(p.x + (r() * 2 - 1) * R), z = Math.floor(p.z + (r() * 2 - 1) * R), y = Math.max(1, Math.min(126, Math.floor(p.y + (r() * 2 - 1) * 32)));
+      const id = get(x, y, z);
+      if (id === AIR) continue;
+      const d = block(id);
+      if (!d) continue;
+      if (d.fire) { if (!this.fires.has(`${x},${y},${z}`)) this.fires.set(`${x},${y},${z}`, 0); continue; }
+      if (d.budding && r() < N.buddingChance) {
+        const [dx, dy, dz] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][Math.floor(r() * 6)];
+        if (get(x + dx, y + dy, z + dz) === AIR) this.world.set(x + dx, y + dy, z + dz, blockId('amethyst_cluster'));
+        continue;
+      }
+      if ((d.bamboo || d.kelp) && r() < (d.bamboo ? N.bambooGrow : N.kelpGrow)) {
+        let top = y; while (get(x, top + 1, z) === id) top++;
+        let bot = y; while (get(x, bot - 1, z) === id) bot--;
+        const above = get(x, top + 1, z);
+        const ok = d.bamboo ? above === AIR && top - bot + 1 < N.bambooMax : isLiquid(above) && isLiquid(get(x, top + 2, z)) && top - bot + 1 < N.kelpMaxH;
+        if (ok) this.world.set(x, top + 1, z, id);
+        continue;
+      }
+      if (d.lava && !this.easy && r() < B.fire.lavaIgnite) {
+        const tx = x + Math.floor(r() * 3) - 1, ty = y + 1 + Math.floor(r() * 2), tz = z + Math.floor(r() * 3) - 1;
+        if (get(tx, ty, tz) === AIR && nearFuel(get, tx, ty, tz)) this.setFire(tx, ty, tz);
+      }
+    }
+  }
+
+  /** ホタルの茂みをさがして、夜にホタルを飛ばす */
+  private scanBushes() {
+    const p = this.player, list: [number, number, number][] = [];
+    const bush = blockId('firefly_bush');
+    for (let dz = -16; dz <= 16; dz++) for (let dx = -16; dx <= 16; dx++) {
+      const x = Math.floor(p.x) + dx, z = Math.floor(p.z) + dz, y = this.world.surfaceY(x, z);
+      for (let yy = y; yy <= y + 2; yy++) if (this.world.get(x, yy, z) === bush) { list.push([x, yy, z]); break; }
+    }
+    this.ambient.bushes = list;
+  }
+
+  /** スポンジ：まわり（6マス以内・65こまで）の水を吸って、ぬれたスポンジになる（本家と同じ数） */
+  private absorb(x: number, y: number, z: number) {
+    const N = B.nature;
+    const q: [number, number, number, number][] = [[x, y, z, 0]], seen = new Set<string>([`${x},${y},${z}`]);
+    let n = 0;
+    while (q.length && n < N.spongeMax) {
+      const [cx, cy, cz, dd] = q.shift()!;
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, nz = cz + dz, k = `${nx},${ny},${nz}`;
+        if (seen.has(k) || dd + 1 > N.spongeRadius) continue;
+        seen.add(k);
+        const id = this.world.get(nx, ny, nz);
+        if (!isLiquid(id) && !block(id)?.waterlogged) continue;
+        this.world.set(nx, ny, nz, AIR);
+        n++;
+        q.push([nx, ny, nz, dd + 1]);
+        if (n >= N.spongeMax) break;
+      }
+    }
+    if (n) { this.world.set(x, y, z, blockId('wet_sponge')); this.hud.toast(t('sponge.absorb', { n }), 1400); }
+  }
+
   /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
-  private lightning(m: Mob) {
+  private lightning(m: Mob, show = true) {
     const T = B.trident;
     m.invuln = 0; // 雷はすぐあとに落ちる（本家も別のダメージとして入る）
     const dead = this.mobs.hurt(m, T.lightningDamage, m.x, m.z, 0);
     if (!dead) this.mobs.addStatus(m, 'burn', T.lightningFireTicks);
-    this.effects.explosion(m.x, m.y + 1, m.z, 0.6, Math.hypot(m.x - this.player.x, m.z - this.player.z));
-    const fl = document.getElementById('flash');
+    if (show) this.effects.explosion(m.x, m.y + 1, m.z, 0.6, Math.hypot(m.x - this.player.x, m.z - this.player.z));
+    const fl = show ? document.getElementById('flash') : null;
     if (fl) { fl.style.transition = 'none'; fl.style.opacity = '0.8'; requestAnimationFrame(() => { fl.style.transition = 'opacity .4s'; fl.style.opacity = '0'; }); }
-    this.sfx.explosion(0.8, Math.hypot(m.x - this.player.x, m.z - this.player.z));
-    this.hud.toast(t('trident.lightning'), 900);
+    if (show) { this.sfx.explosion(0.8, Math.hypot(m.x - this.player.x, m.z - this.player.z)); this.hud.toast(t('trident.lightning'), 900); }
     if (dead) this.killMob(m);
   }
 
@@ -3281,6 +3416,7 @@ export class Game {
     this.weather.tick(Math.random);
     if (this.tickCount % 40 === 0 && this.dim === 'over') { this.growCrops(); this.growCanes(); }
     if (this.tickCount % 40 === 0 && this.dim === 'nether') this.growWart();
+    this.natureTick(); // 87 章：雷・火・自然の育ち
     this.portalTick(); // ネザーの門（75 章）
     this.tickEye();
     if (this.dim === 'over') { this.tickRift(); this.tickMeteor(); if (this.tickCount % 20 === 0) { this.tickPresent(); this.tickTreasure(); } }
@@ -3294,6 +3430,7 @@ export class Game {
     // 潜水ヘルメットをかぶっていれば、水の中でも息が続く（34 の 3章）
     const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z))) && this.armor[0]?.key !== 'sensui_helmet';
     p.floatBoots = this.armor[3]?.key === 'fuyu_boots';
+    p.powderWalk = this.armor[3]?.key === 'leather_boots'; // 革のブーツは粉雪の上を歩ける（87 章）
     const before = this.health.hp;
     const drown = this.spectator ? 0 : this.health.tick(headIn);
     if (drown) { this.sfx.hurt(); this.hud.hurt(); if (this.health.dead) this.die(); }
@@ -3701,7 +3838,7 @@ export class Game {
     const tt = this.time + Math.min(1, this.acc * TPS);
     // 雨の日は暗く、空が灰色になる。雨つぶは、空が見える所でだけ見える（23 の 4章）
     const wl = this.weather.level;
-    if (this.dim === 'over') this.renderer.setTime(daylight(tt) * (1 - B.weather.darken * wl), sunAngle(tt), twilight(tt) * (1 - wl), wl);
+    if (this.dim === 'over') this.renderer.setTime(daylight(tt) * (1 - (this.weather.thunder ? B.thunder.darken : B.weather.darken) * wl) + (this.boltLeft > 0 ? 0.5 : 0), sunAngle(tt), twilight(tt) * (1 - wl), wl);
     // ホタルと 落ち葉（86 章）
     { const dl = daylight(tt); const p = this.player; this.ambient.update(this.world, p.x, p.y, p.z, Math.min(0.1, (now - this.lastAmb) / 1000), Math.max(0, Math.min(1, (0.45 - dl) * 3)), this.dim === 'over' && wl < 0.3 && !p.inWater, dl); this.lastAmb = now; }
     // カメラが水の中なら、青い霧（深いほど暗い）

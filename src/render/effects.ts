@@ -85,6 +85,30 @@ export class Effects {
     if (this.debris.instanceColor) this.debris.instanceColor.needsUpdate = true;
   }
 
+  private boltObj: THREE.Group | null = null;
+  /** 雷（87 章）：空から地面まで、ぎざぎざの光の線 */
+  bolt(x: number, y: number, z: number) {
+    this.clearBolt();
+    const g = new THREE.Group();
+    const mk = (pts: THREE.Vector3[], color: number, op: number) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true, opacity: op, fog: false })));
+    const main: THREE.Vector3[] = [];
+    let cx = x + (Math.random() - 0.5) * 6, cz = z + (Math.random() - 0.5) * 6;
+    for (let h = 60; h >= 0; h -= 3) { main.push(new THREE.Vector3(cx, y + h, cz)); cx += (x - cx) * 0.15 + (Math.random() - 0.5) * 1.6; cz += (z - cz) * 0.15 + (Math.random() - 0.5) * 1.6; }
+    main.push(new THREE.Vector3(x, y, z));
+    for (const [ox, oz, c, op] of [[0, 0, 0xffffff, 1], [0.08, 0, 0xd8e8ff, 0.9], [0, 0.08, 0xd8e8ff, 0.9], [0.2, 0.2, 0x9ab8ff, 0.5]] as const) mk(main.map((v) => new THREE.Vector3(v.x + ox, v.y, v.z + oz)), c, op);
+    // 枝分かれ
+    for (let b = 0; b < 3; b++) { const st = main[3 + Math.floor(Math.random() * (main.length - 6))]; const pts = [st.clone()]; let p = st.clone(); for (let k = 0; k < 4; k++) { p = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, -2.5, (Math.random() - 0.5) * 3)); pts.push(p); } mk(pts, 0xc8d8ff, 0.7); }
+    g.renderOrder = 10;
+    this.scene.add(g);
+    this.boltObj = g;
+  }
+  clearBolt() {
+    if (!this.boltObj) return;
+    this.scene.remove(this.boltObj);
+    this.boltObj.traverse((o) => { const l = o as THREE.Line; if (l.geometry) { l.geometry.dispose(); (l.material as THREE.Material).dispose(); } });
+    this.boltObj = null;
+  }
+
   explosion(x: number, y: number, z: number, power: number, distance: number) {
     // 閃光
     const strength = Math.max(0, 1 - distance / (power * 8));

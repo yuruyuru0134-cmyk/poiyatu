@@ -56,7 +56,7 @@ export interface WorldInfo {
   /** 植えた作物（21 の 3章） */
   crops?: Record<string, number>;
   /** 天気（23 の 4章） */
-  weather?: { raining: boolean; left: number };
+  weather?: { raining: boolean; left: number; thunder?: boolean };
   /** この世界のキャラ（14 の 4章 v0.8.3）。ほかの世界では使わない */
   character?: CharacterDef;
 }

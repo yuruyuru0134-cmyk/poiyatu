@@ -1,6 +1,7 @@
 import './style.css';
 import { t } from './core/i18n';
 import { Game } from './game';
+import { blockId } from './core/registry';
 import { characterForWorld, confirmDialog, confirmDialogInfo } from './ui/charScreens';
 import { Sfx } from './audio/sfx';
 import { Bgm } from './audio/bgm';
@@ -52,6 +53,7 @@ async function play(info: WorldInfo, saved: { player: PlayerSave | null; chunks:
   game.bgm = bgm;
   sfx.resume();
   (window as unknown as { __poi: Game }).__poi = game;
+  (window as unknown as { __poiId: typeof blockId }).__poiId = blockId; // 確認用
   await game.load((p) => { bar.style.width = `${Math.round(p * 100)}%`; });
   loading.hidden = true;
   document.getElementById('hud')!.hidden = false;
