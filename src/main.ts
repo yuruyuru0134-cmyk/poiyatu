@@ -1,6 +1,7 @@
 import './style.css';
 import { t } from './core/i18n';
 import { Game } from './game';
+import { applyLayout } from './ui/layout';
 import { blockId } from './core/registry';
 import { characterForWorld, confirmDialog, confirmDialogInfo } from './ui/charScreens';
 import { Sfx } from './audio/sfx';
@@ -8,6 +9,8 @@ import { Bgm } from './audio/bgm';
 import { FORMAT_VERSION, decodeFile, newWorldId, versionCheck, type PlayerSave, type WorldInfo } from './save/saveData';
 import { askPersist, deleteWorld, listWorlds, loadWorld, saveWorld, store } from './save/store';
 import { initFullscreen } from './ui/fullscreen';
+applyLayout(); // 91 章：最初の画面から 画面に合わせる
+window.addEventListener('resize', () => applyLayout());
 
 // 全画面表示：最初のタップから（26 章）
 initFullscreen();

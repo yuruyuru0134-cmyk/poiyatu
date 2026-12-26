@@ -15,7 +15,10 @@
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
-  --u: clamp(44px, 7.5vh, 64px); /* 押す部分の最小 44pt（N-08） */
+  --u: clamp(44px, 7.5vh, 64px); /* 押す部分の最小 44pt（N-08）。91 章：画面に合わせて ui/layout.ts が上書きする */
+  --slot: calc(var(--u) * 0.92);
+  --ctrl-b: 0px;
+  --vital-w: min(230px, 29vw);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -559,3 +562,40 @@ body.crosshair .pad.turn { bottom: calc(40px + var(--safe-b) + var(--u) * 3.0); 
 
 /* 86 章：画面の すみを 少しだけ 暗くして、まん中に 目が いくように */
 #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.22) 100%); }
+
+/* ===== 91 章：画面の大きさに合わせた配置（数は ui/layout.ts が決める） ===== */
+#controls { inset: 0 0 var(--ctrl-b) 0; }
+#hotbar .slot, #btn-inv { width: var(--slot); height: var(--slot); }
+#hotbar .slot .cnt { font-size: calc(var(--slot) * 0.3); }
+#vital { width: var(--vital-w); }
+#toast { bottom: calc(var(--u) * 1.5 + 24px + var(--safe-b) + var(--ctrl-b)); }
+body.hotbar-up #bottom { left: calc(14px + var(--safe-l)); transform: none; bottom: calc(var(--u) * 3 + 24px + var(--safe-b)); }
+/* たて向き：ホットバーは いちばん下、体力の表示は ボタンの下の行 */
+@media (orientation: portrait) { #rotate { display: none !important; } }
+body.portrait #vital { left: calc(10px + var(--safe-l)); top: calc(18px + var(--u) + env(safe-area-inset-top)); }
+body.portrait #bossbar { top: calc(var(--u) + 84px + env(safe-area-inset-top)) !important; width: min(360px, 80vw); }
+body.portrait #warn { top: calc(var(--u) + 120px + env(safe-area-inset-top)); }
+body.portrait #guide { top: calc(var(--u) + 24px + env(safe-area-inset-top)); }
+body.portrait #toast { white-space: normal; max-width: 90vw; text-align: center; }
+/* 十字線方式：盾は［壊す］の左 */
+body.crosshair .pad.guard { right: calc(24px + var(--safe-r) + var(--u) * 3.0); bottom: calc(18px + var(--safe-b) + var(--u) * 0.25); }
+/* 高さがせまい画面：地図ボタンを 時計の左に */
+body.short .hbtn.mapb { top: calc(4px + env(safe-area-inset-top)); right: calc(20px + var(--safe-r) + var(--clock-w)); }
+body.short #guide { top: calc(var(--u) + 10px + env(safe-area-inset-top)); }
+/* たて向きの 持ち物・作業台：左右2列を 上下に、マスは 画面のはばで 9こ並ぶ大きさ */
+body.portrait .invbody { flex-direction: column-reverse; }
+body.portrait .invright { width: 100%; }
+body.portrait .invleft { max-height: 34vh; width: 100%; }
+body.portrait #inventory .panel.inv { max-height: 94vh; padding: 8px; }
+body.portrait .islot { width: calc((min(820px, 96vw) - 16px - 40px) / 9); height: calc((min(820px, 96vw) - 16px - 40px) / 9); }
+body.portrait .irow { flex-wrap: wrap; }
+body.portrait .irow.armor .ilabel { width: 100%; }
+body.portrait #inventory .iacts { flex-wrap: wrap; }
+body.portrait #inventory .iacts .btn { min-width: 0; flex: 1 1 28%; padding-left: 4px; padding-right: 4px; }
+body.portrait .catalog, body.portrait .chestgrid { grid-template-columns: repeat(auto-fill, calc((min(820px, 96vw) - 16px - 40px) / 9)); }
+/* たて向きの キャラ作り：見本は上、えらぶ所は下 */
+body.portrait .editwrap { flex-direction: column; max-height: 96vh; overflow-y: auto; }
+body.portrait #preview { width: min(60vw, 260px); height: min(34vh, 300px); }
+body.portrait .form { max-height: none; }
+body.portrait .irow .islot { width: auto; height: auto; flex: 1 1 0; min-width: 0; max-width: 52px; aspect-ratio: 1; }
+body.portrait .irow.armor .islot { flex: 0 0 calc((100% - 16px) / 9); }

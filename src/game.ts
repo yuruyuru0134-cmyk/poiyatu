@@ -64,6 +64,7 @@ import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
 import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
+import { applyLayout } from './ui/layout';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
 import { rollLoot, type LootEntry } from './gameplay/loot';
@@ -333,6 +334,7 @@ export class Game {
   }
 
   resize() {
+    applyLayout(); // 画面の大きさに合わせて ボタンを並べなおす（91 章）
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.resize(w, h);
     this.viewModel.resize(w / h);
@@ -363,6 +365,7 @@ export class Game {
     this.breakBtn = false;
     this.breaking = null;
     document.body.classList.toggle('crosshair', mode === 'crosshair');
+    applyLayout();
   }
 
   /** 最初の読み込み：スポーン周りのチャンクを作る */

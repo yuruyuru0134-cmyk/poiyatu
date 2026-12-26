@@ -2835,5 +2835,14 @@
     "radius": 2.5,
     "launch": 13,
     "knock": 8
+  },
+  "layout": {
+    "_note": "91 章：画面の大きさに合わせた配置。u＝ボタンの大きさ（44px より小さくしない＝指で押せる大きさ）",
+    "uMin": 44,
+    "uMax": 72,
+    "uLandscape": 0.11,
+    "uPortrait": 0.115,
+    "slotMin": 32,
+    "slotMax": 64
   }
 }
