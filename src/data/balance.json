@@ -2844,5 +2844,11 @@
     "uPortrait": 0.115,
     "slotMin": 32,
     "slotMax": 64
+  },
+  "notice": {
+    "_note": "92 章：お知らせ。5分ごとに 新しい版と お知らせを 見にいく",
+    "everyMs": 300000,
+    "firstMs": 8000,
+    "awayMs": 3000
   }
 }

@@ -599,3 +599,12 @@ body.portrait #preview { width: min(60vw, 260px); height: min(34vh, 300px); }
 body.portrait .form { max-height: none; }
 body.portrait .irow .islot { width: auto; height: auto; flex: 1 1 0; min-width: 0; max-width: 52px; aspect-ratio: 1; }
 body.portrait .irow.armor .islot { flex: 0 0 calc((100% - 16px) / 9); }
+
+/* ===== 92 章：お知らせ（いちばん上・画面のまん中） ===== */
+#notice { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); pointer-events: auto; }
+#notice[hidden] { display: none; }
+#notice .nbox { width: min(440px, 88vw); padding: 18px 20px; background: rgba(10, 22, 36, 0.96); border: 2px solid var(--accent, #4ff0e0); color: #fff; text-align: center; font-family: var(--ui-font); box-shadow: 0 0 24px rgba(79, 240, 224, 0.35); }
+#notice.lv3 .nbox { border-color: #ffd84a; box-shadow: 0 0 24px rgba(255, 216, 74, 0.45); }
+#notice h3 { margin: 0 0 10px; font-size: 20px; }
+#notice p { margin: 0 0 16px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+#notice .btn { min-width: 140px; min-height: 44px; font-size: 17px; }

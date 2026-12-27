@@ -409,5 +409,15 @@
   "wither.shape": "ソウルサンドを T の字に4つ ならべてね",
   "wither.skull": "ミツクビの頭がい骨",
   "inv.shield": "盾",
-  "shield.equip": "{name}を 盾の欄に つけた"
+  "shield.equip": "{name}を 盾の欄に つけた",
+  "notice.ok": "わかった",
+  "notice.reload": "読み直す",
+  "notice.offTitle": "📡 インターネットが 切れたよ",
+  "notice.offBody": "ゲームは このまま 遊べるよ。世界は この機械に 保存されているから だいじょうぶ。",
+  "notice.onTitle": "📡 インターネットに つながったよ",
+  "notice.onBody": "もとどおり つながったよ。",
+  "notice.awayTitle": "⏸ ゲームを 止めていたよ",
+  "notice.awayBody": "ほかのアプリや 電話・通知の あいだ、ゲームを 止めて 保存しておいたよ。",
+  "notice.updTitle": "✨ 新しい版が 出たよ",
+  "notice.updBody": "「読み直す」を押すと 新しい版になるよ（世界は そのまま）。"
 }

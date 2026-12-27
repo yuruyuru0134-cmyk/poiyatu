@@ -65,6 +65,7 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { applyLayout } from './ui/layout';
+import { noticeOpen } from './ui/notice';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
 import { rollLoot, type LootEntry } from './gameplay/loot';
@@ -4266,7 +4267,7 @@ export class Game {
         this.lowFpsTime = 0;
       }
     }
-    if (!this.paused && !this.dead) {
+    if (!this.paused && !this.dead && !noticeOpen()) { // お知らせの間は 止める（92 章）
       this.acc += dt;
       while (this.acc >= 1 / TPS) {
         this.acc -= 1 / TPS;

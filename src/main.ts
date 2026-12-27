@@ -2,6 +2,7 @@ import './style.css';
 import { t } from './core/i18n';
 import { Game } from './game';
 import { applyLayout } from './ui/layout';
+import { watchNotices } from './ui/notice';
 import { blockId } from './core/registry';
 import { characterForWorld, confirmDialog, confirmDialogInfo } from './ui/charScreens';
 import { Sfx } from './audio/sfx';
@@ -11,6 +12,7 @@ import { askPersist, deleteWorld, listWorlds, loadWorld, saveWorld, store } from
 import { initFullscreen } from './ui/fullscreen';
 applyLayout(); // 91 章：最初の画面から 画面に合わせる
 window.addEventListener('resize', () => applyLayout());
+watchNotices(typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : ''); // 92 章：通信のお知らせ
 
 // 全画面表示：最初のタップから（26 章）
 initFullscreen();
