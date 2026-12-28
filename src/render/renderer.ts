@@ -152,6 +152,9 @@ export class Renderer {
   private readonly envUniform = { value: new THREE.Color(1, 1, 1) };
   // ---- 太陽の影（86 章）：太陽から見た 深さの絵を作り、地形の色を 影の所だけ 暗くする ----
   private readonly flickU = { value: 1 };
+  /** 93 章：雨のぬれ（0〜1）・水の中にいるか（0〜1） */
+  private readonly rainU = { value: 0 };
+  private readonly underU = { value: 0 };
   private shadowRT: THREE.WebGLRenderTarget | null = null;
   private readonly shadowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 300);
   private readonly shadowDepth = new THREE.MeshDepthMaterial();
@@ -201,13 +204,15 @@ export class Renderer {
       sh.uniforms.uMinB = this.minUniform;
       sh.uniforms.uTime = this.timeUniform;
       sh.uniforms.uEnv = this.envUniform;
+      sh.uniforms.uRain = this.rainU;
+      sh.uniforms.uUnder = this.underU;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nattribute float sway;\nuniform float uTime;\nvarying vec2 vLightLv;\nuniform mat4 uShadowMatrix;\nuniform vec3 uSunDir;\nvarying vec4 vShadowCoord;')
-        .replace('#include <project_vertex>', `#include <project_vertex>\nvShadowCoord = uShadowMatrix * vec4((modelMatrix * vec4(transformed, 1.0)).xyz + uSunDir * ${B.graphics.shadow.lift.toFixed(3)}, 1.0);`)
+        .replace('#include <common>', '#include <common>\nattribute vec2 light;\nattribute float sway;\nuniform float uTime;\nvarying vec2 vLightLv;\nvarying vec3 vWorld;\nuniform mat4 uShadowMatrix;\nuniform vec3 uSunDir;\nvarying vec4 vShadowCoord;')
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvShadowCoord = uShadowMatrix * vec4((modelMatrix * vec4(transformed, 1.0)).xyz + uSunDir * ${B.graphics.shadow.lift.toFixed(3)}, 1.0);`)
         // 風（78 章）：場所ごとに少しずれた ゆれ。同じ頂点は同じだけ動くので すき間はできない
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLightLv = light;\nif (sway > 0.0) { float ph = uTime * 1.7 + position.x * 0.6 + position.z * 0.45; transformed.x += sin(ph) * 0.07 * sway; transformed.z += cos(ph * 0.8) * 0.05 * sway; }');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uFlick;\nuniform sampler2D uShadowMap;\nuniform float uShadowOn;\nuniform float uShadowTexel;\nvarying vec4 vShadowCoord;\nuniform float uDay;\nuniform float uMinB;\nuniform vec3 uEnv;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
+        .replace('#include <common>', '#include <common>\nuniform float uFlick;\nuniform sampler2D uShadowMap;\nuniform float uShadowOn;\nuniform float uShadowTexel;\nvarying vec4 vShadowCoord;\nuniform float uDay;\nuniform float uMinB;\nuniform vec3 uEnv;\nuniform float uRain;\nuniform float uUnder;\nuniform float uTime;\nuniform vec3 uSunDir;\nvarying vec3 vWorld;\nvarying vec2 vLightLv;\nfloat lvCurve(float x) { return x / (3.0 - 2.0 * x); }')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -235,7 +240,25 @@ export class Renderer {
               float fade = clamp(min(e.x, e.y) * 12.0, 0.0, 1.0);
               diffuseColor.rgb *= 1.0 - (1.0 - lit * 0.25) * fade * uShadowOn * sunny * ${B.graphics.shadow.dark};
             }
-          }`,
+          }
+          // 93 章：面の向き。太陽の方を向いた面は明るく、うしろの面は 少し暗く（日なただけ）
+          vec3 fn = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+          float facing = dot(fn, normalize(uSunDir));
+          diffuseColor.rgb *= 1.0 + facing * ${B.graphics.look2.sunFace} * sunny * clamp(uDay * 1.5 - 0.3, 0.0, 1.0);
+          // 雨のぬれ：空の下は 少し暗く、上の面は うっすら光る
+          diffuseColor.rgb *= 1.0 - uRain * openSky * ${B.graphics.look2.wetDark};
+          diffuseColor.rgb += uRain * openSky * max(fn.y, 0.0) * ${B.graphics.look2.wetShine} * uDay;
+          // 水の中：光のゆらぎ（コースティクス）が ゆれる
+          if (uUnder > 0.01) {
+            vec2 cp = vWorld.xz * 0.9 + vec2(vWorld.y * 0.3);
+            float cs = sin(cp.x * 2.1 + uTime * 1.3) * sin(cp.y * 1.7 - uTime * 1.1) + sin((cp.x - cp.y) * 1.3 + uTime * 0.9) * 0.6;
+            diffuseColor.rgb *= 1.0 + smoothstep(0.6, 1.4, cs) * ${B.graphics.look2.caustic} * uUnder * clamp(sk * 2.0, 0.0, 1.0);
+          }
+          // 色の味つけ：あざやかさ と メリハリ を 少し上げる
+          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, ${B.graphics.look2.saturation});
+          diffuseColor.rgb = (diffuseColor.rgb - 0.18) * ${B.graphics.look2.contrast} + 0.18;
+          diffuseColor.rgb = max(diffuseColor.rgb, 0.0);`,
         );
     };
   }
@@ -254,7 +277,7 @@ export class Renderer {
         .replace('#include <common>', '#include <common>\nattribute vec3 flow;\nvarying vec3 vFlow;\nvarying vec3 vWPos;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = flow;\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uSky;\nvarying vec3 vFlow;\nvarying vec3 vWPos;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 uSky;\nvarying vec3 vFlow;\nvarying vec3 vWPos;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec2 p = vWPos.xz;
           float t = uTime;
@@ -277,7 +300,13 @@ export class Renderer {
           float fres = pow(1.0 - clamp(abs(v.y), 0.0, 1.0), 3.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, uSky * 0.9, fres * ${W.fresnel.toFixed(3)});
           diffuseColor.a = mix(diffuseColor.a, 1.0, fres * 0.5);
-          diffuseColor.rgb += vec3(shine);`);
+          diffuseColor.rgb += vec3(shine);
+          // 93 章：水面に うつる太陽の光（さざ波で 少し ゆれる）
+          vec3 wn = normalize(vec3(sin(p.x * 1.3 + t * 1.1) * 0.06, 1.0, cos(p.y * 1.1 - t * 0.9) * 0.06));
+          vec3 rv = reflect(-v, wn);
+          float gl = pow(max(dot(rv, normalize(uSunDir)), 0.0), ${B.graphics.look2.glintPow.toFixed(1)}) * ${B.graphics.look2.glint} * clamp(uDay * 2.0 - 0.6, 0.0, 1.0) * (1.0 - uRain);
+          diffuseColor.rgb += vec3(1.0, 0.95, 0.8) * gl;
+          diffuseColor.a = max(diffuseColor.a, gl);`);
     };
   }
 
@@ -369,6 +398,7 @@ export class Renderer {
   setUnderwater(depth: number | null) {
     const fog = this.scene.fog as THREE.Fog;
     this.skyDome.visible = this.clouds.visible = depth === null && !this.noSky;
+    this.underU.value = depth === null ? 0 : 1;
     if (depth === null) { fog.near = CHUNK * (QUALITY.renderDistance - 1.5); fog.far = CHUNK * (QUALITY.renderDistance + 0.2); return; }
     const W = B.underwater;
     const k = Math.min(1, depth / W.darkDepth);
@@ -446,6 +476,7 @@ export class Renderer {
   }
 
   setTime(light: number, sunAngle: number, dusk: number, rain = 0) {
+    this.rainU.value = rain;
     const day = new THREE.Color('#8cc4ff'), night = new THREE.Color('#0b1430'), glow = new THREE.Color('#f08a4b');
     const k = (light - B.time.nightBrightness) / (1 - B.time.nightBrightness);
     const sky = night.clone().lerp(day, Math.max(0, Math.min(1, k))).lerp(glow, dusk * 0.45);

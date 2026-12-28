@@ -3,8 +3,11 @@ import * as THREE from 'three';
 import { B } from '../core/balance';
 import { block } from '../core/registry';
 import type { World } from '../world/world';
+import { QUALITY_NAME } from './quality';
 
 const A = B.graphics.ambient;
+/** 高画質・中画質だけ にじみを出す */
+const QUALITY_GLOW = () => QUALITY_NAME !== 'low';
 interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; ph: number }
 
 function dot(color: string, soft: boolean): THREE.Texture {
@@ -22,12 +25,39 @@ export class Ambient {
   private leafPts: THREE.Points;
   private flyMat: THREE.PointsMaterial;
   private leafMat: THREE.PointsMaterial;
+  /** 93 章：光る物（たいまつ・ランタン・光る石など）の まわりの にじみ */
+  private glowPts: THREE.Points;
+  private glowMat: THREE.PointsMaterial;
+  private glowN = 0;
+  private glowFrame = 0;
   constructor(scene: THREE.Scene) {
     const mk = (n: number, mat: THREE.PointsMaterial) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const p = new THREE.Points(g, mat); p.frustumCulled = false; scene.add(p); return p; };
     this.flyMat = new THREE.PointsMaterial({ map: dot('#f4ff9a', true), size: 0.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this.leafMat = new THREE.PointsMaterial({ map: dot('#4a9a36', false), size: 0.3, transparent: true, alphaTest: 0.5 });
     this.flyPts = mk(A.fireflies + 40, this.flyMat);
     this.leafPts = mk(A.leaves, this.leafMat);
+    const G = B.graphics.look2.glow;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d')!; const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,220,150,0.9)'); gr.addColorStop(0.3, 'rgba(255,170,80,0.35)'); gr.addColorStop(1, 'rgba(255,140,60,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    this.glowMat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: G.size, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    this.glowPts = mk(G.max, this.glowMat);
+    this.glowPts.renderOrder = 3;
+  }
+
+  /** 光る物を さがして にじみを置く（ときどき） */
+  private scanGlow(world: World, px: number, py: number, pz: number) {
+    const G = B.graphics.look2.glow, pos = this.glowPts.geometry.getAttribute('position') as THREE.BufferAttribute;
+    let n = 0;
+    const x0 = Math.floor(px), y0 = Math.floor(py), z0 = Math.floor(pz);
+    for (let dy = -G.height; dy <= G.height && n < G.max; dy++) for (let dz = -G.radius; dz <= G.radius && n < G.max; dz++) for (let dx = -G.radius; dx <= G.radius && n < G.max; dx++) {
+      const d = block(world.get(x0 + dx, y0 + dy, z0 + dz));
+      if (d && d.light >= G.minLight && !d.liquid && !d.lava) { pos.setXYZ(n++, x0 + dx + 0.5, y0 + dy + 0.55, z0 + dz + 0.5); }
+    }
+    this.glowN = n;
+    pos.needsUpdate = true;
+    this.glowPts.geometry.setDrawRange(0, n);
   }
 
   /** 毎フレーム。night＝夜の強さ（0〜1）、on＝地上で 雨でない */
@@ -36,6 +66,13 @@ export class Ambient {
 
   update(world: World, px: number, py: number, pz: number, dt: number, night: number, on: boolean, light: number) {
     const r = Math.random;
+    // 光る物の にじみ：夜と 地下で 見える（明るい昼は 見えない）
+    if (QUALITY_GLOW()) {
+      if (this.glowFrame++ % B.graphics.look2.glow.every === 0) this.scanGlow(world, px, py, pz);
+      const dark = Math.max(night, py < 52 ? 0.8 : 0, 1 - light * 1.2);
+      this.glowMat.opacity = B.graphics.look2.glow.opacity * Math.min(1, dark) * (0.92 + Math.sin(performance.now() * 0.007) * 0.08);
+      this.glowPts.visible = this.glowN > 0 && this.glowMat.opacity > 0.02;
+    } else this.glowPts.visible = false;
     // ホタル：夜、草や 花の 上に ふわふわ
     // ホタルの茂み（87 章）：夜はその まわりに必ず飛ぶ（雨でも少し）
     const bushFly = night > 0.3 ? Math.min(40, this.bushes.length * 4) : 0;

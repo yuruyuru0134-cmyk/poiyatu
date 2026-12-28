@@ -1659,6 +1659,26 @@
       "leaves": 24,
       "radius": 14,
       "leafRate": 3
+    },
+    "look2": {
+      "_note": "93 章：グラフィック改善3。面の向き・色の味つけ・雨のぬれ・水中の光のゆらぎ・水面の光・光る物のにじみ",
+      "sunFace": 0.22,
+      "saturation": 1.04,
+      "contrast": 1.05,
+      "wetDark": 0.14,
+      "wetShine": 0.05,
+      "caustic": 0.22,
+      "glint": 0.9,
+      "glintPow": 220.0,
+      "glow": {
+        "radius": 20,
+        "height": 8,
+        "every": 60,
+        "max": 160,
+        "size": 2.6,
+        "opacity": 0.55,
+        "minLight": 12
+      }
     }
   },
   "warn": {
