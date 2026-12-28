@@ -688,3 +688,9 @@ ICONS.prismarine_shard = (px) => { for (let y = 3; y <= 12; y++) for (let x = 5;
 ICONS.prismarine_crystals = (px) => { for (const [cx, cy] of [[5, 5], [10, 6], [7, 10]]) for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (Math.abs(x - cx) + Math.abs(y - cy) <= 2) px(x, y, (x + y) % 2 ? '#e8fff8' : '#a8e8d8'); };
 ICONS.pottery_sherd = (px) => { for (let y = 4; y <= 12; y++) for (let x = 3; x <= 12; x++) if (x + y > 8 && x - y < 7) px(x, y, (x * 3 + y) % 7 === 0 ? '#5a2a1a' : '#b8603a'); };
 ICONS.gold_nugget = (px) => { for (const [x, y] of [[6, 7], [7, 7], [8, 7], [7, 6], [7, 8], [9, 9], [10, 9], [9, 10]]) px(x, y, (x + y) % 2 ? '#f8e070' : '#d8b030'); };
+
+// 96 章：三種の神器と 八塩折の酒
+ICONS.kusanagi_sword = (px) => { for (let i = 0; i < 10; i++) { px(4 + i, 11 - i, i < 9 ? '#e8f4ff' : '#ffffff'); px(5 + i, 11 - i, '#a8c0d8'); } for (const [x, y] of [[2, 11], [3, 10], [4, 12], [5, 13], [3, 12]]) px(x, y, '#c8a040'); px(2, 13, '#7a4a2a'); px(1, 14, '#7a4a2a'); };
+ICONS.yata_mirror = (px) => { for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 6.6) continue; px(x, y, d > 5.6 ? ((x + y) % 2 ? '#c89a2a' : '#a87a1a') : d < 2 ? '#ffffff' : x + y < 13 ? '#e8f4ff' : '#a8c8e0'); } };
+ICONS.yasakani_magatama = (px) => { for (let y = 2; y <= 13; y++) for (let x = 3; x <= 12; x++) { const head = Math.hypot(x - 9, y - 5.5) < 3.6, tail = Math.hypot(x - 6.5, y - 9) < 3.8 && x < 9 && y > 6; if (!head && !tail) continue; if (Math.hypot(x - 9, y - 5) < 1.1) continue; px(x, y, x + y < 12 ? '#7af0a0' : '#2ab86a'); } };
+ICONS.yashiori_sake = (px) => { for (let y = 5; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 || x === 11 ? '#8a5a32' : y === 5 || y === 14 ? '#6a4224' : y === 9 ? '#c83a2a' : '#b8804a'); for (let x = 6; x <= 9; x++) px(x, 4, '#e8e0c8'); };

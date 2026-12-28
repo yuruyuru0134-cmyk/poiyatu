@@ -100,6 +100,8 @@ export interface BlockDef {
 
 export interface ItemDef {
   /** 88〜90 章：レコード番号・不死のお守り・望遠鏡・まとめ袋・はけ・風の玉・メイス */
+  /** 96 章：三種の神器 */
+  sacred?: boolean;
   disc?: number; totem?: boolean; spyglass?: boolean; bundle?: boolean; brush?: boolean; throwWind?: boolean; mace?: boolean;
   key: string;
   name: string;

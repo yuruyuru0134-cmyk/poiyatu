@@ -2895,5 +2895,33 @@
     "everyMs": 300000,
     "firstMs": 8000,
     "awayMs": 3000
+  },
+  "japan": {
+    "_note": "96 章：海の上の日本列島。1度＝scale マス。(lon, lat) が (x, z) になる。九州の西が x≈1000（スポーンから 東へ 約1000マス）",
+    "x": 1624,
+    "z": 0,
+    "lon": 135,
+    "lat": 35,
+    "scale": 120,
+    "fade": 220,
+    "pad": 80,
+    "coastNoise": 0.12,
+    "seaDepth": 16,
+    "landHeight": 10,
+    "mountain": 34,
+    "alps": 22,
+    "cityBlend": 14,
+    "cityAbove": 3,
+    "maxResidents": 10,
+    "residentDist": 80,
+    "enterToast": true
+  },
+  "orochi": {
+    "_note": "96 章：ヤマタノオロチ（出雲）。八塩折の酒で よわる（神話と同じ）",
+    "near": 26,
+    "drunkTicks": 300,
+    "magatamaEvery": 100,
+    "sweep": 3.2,
+    "sweepMul": 0.5
   }
 }

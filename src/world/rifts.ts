@@ -1,4 +1,5 @@
 // 地面の 時空の裂け目（84 章）。いつも 開いている。世界の 決まった場所に できる（毎回同じ）
+import { cityNear } from './japan';
 import { B, CHUNK, SEA } from '../core/balance';
 import { AIR, blockId } from '../core/registry';
 import { rngFor } from '../core/rng';
@@ -32,7 +33,7 @@ export function riftIn(t: SiteTerrain, rx: number, rz: number): RiftSite | null 
   let site: RiftSite | null = null;
   for (let k = 0; k < 8 && !site; k++) {
     const xx = x + k * 7, h = t.heightAt(xx, z);
-    if (h > SEA + 1) site = { x: xx, y: h, z };
+    if (h > SEA + 1 && !cityNear(xx, z, 16)) site = { x: xx, y: h, z }; // 日本列島の都市には 置かない（96 章）
   }
   cache.set(key, site);
   return site;

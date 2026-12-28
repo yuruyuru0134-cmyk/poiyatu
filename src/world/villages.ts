@@ -5,6 +5,7 @@ import { AIR, blockId } from '../core/registry';
 import { rngFor } from '../core/rng';
 import type { Chunk } from './chunk';
 import type { SiteTerrain } from './sites';
+import { CITIES, buildCity, cityNear, type City } from './japan';
 
 export type StructKind = 'village' | 'pyramid' | 'outpost' | 'hut' | 'mansion' | 'monument' | 'trial';
 export interface Struct { kind: StructKind; x: number; y: number; z: number; style: string }
@@ -31,6 +32,7 @@ export function structIn(t: SiteTerrain, kind: StructKind, rx: number, rz: numbe
     const b = t.biomeAt(x, z, h);
     const [sx, sz] = t.spawnChunk();
     const nearSpawn = Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) < 40;
+    if (cityNear(x, z, 60)) { m.set(key, null); return null; } // 日本列島の都市とは 重ならない（96 章）
     if (p.biomes.includes(b) && (kind === 'hut' || kind === 'trial' || (kind === 'monument' ? h < SEA - 12 : h > SEA)) && !nearSpawn) s = { kind, x, y: kind === 'trial' ? V.trial.y : h, z, style: b };
   }
   m.set(key, s);
@@ -46,7 +48,7 @@ export function structsNear(t: SiteTerrain, kind: StructKind, x: number, z: numb
 }
 
 /** 建物の形（ブロックの一覧）。一度作ったら覚えておく */
-export interface Plan { cells: Map<string, number>; houses: House[]; chests: string[]; /** 試練の間のスポナーと宝物庫（90 章） */ spawners?: string[]; vaults?: string[]; minX: number; maxX: number; minZ: number; maxZ: number }
+export interface Plan { cells: Map<string, number>; houses: House[]; chests: string[]; /** 試練の間のスポナーと宝物庫（90 章） */ spawners?: string[]; vaults?: string[]; /** 96 章：都市の名物の場所 */ landmark?: [number, number, number]; minX: number; maxX: number; minZ: number; maxZ: number }
 const plans = new WeakMap<SiteTerrain, Map<string, Plan>>();
 
 function hashN(a: number, b: number, c: number): number {
@@ -271,7 +273,7 @@ function buildMonument(s: Struct, put: Put, plan: Plan) {
   // まん中の宝：金ブロック8こ（本家と同じ数）を 暗いプリズマリンで かこむ
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let h = 1; h <= 3; h++) {
     const shell = Math.abs(dx) === 2 || Math.abs(dz) === 2 || h === 3;
-    put(s.x + dx, Yb + h, s.z + dz, shell ? dk : h === 1 || h === 2 ? (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !(dx === 0 && dz === 0) && (dx === 0 || dz === 0 || h === 1) ? id('gold_block') : wa) : wa);
+    put(s.x + dx, Yb + h, s.z + dz, shell ? dk : h === 1 || h === 2 ? (h === 1 && Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !(dx === 0 && dz === 0) ? id('gold_block') : wa) : wa);
   }
   put(s.x, Yb + 4, s.z, la);
   // スポンジの部屋（すみ）
@@ -341,8 +343,34 @@ function buildHut(t: SiteTerrain, s: Struct, put: Put) {
 }
 
 /** チャンクに重なる建物を書き込む（木のあと） */
+/** 日本列島の都市の形（96 章）。一度作ったら覚えておく */
+export function cityPlan(t: SiteTerrain, c: City): Plan {
+  let pm = plans.get(t);
+  if (!pm) { pm = new Map(); plans.set(t, pm); }
+  const k = 'city' + c.key;
+  let p = pm.get(k);
+  if (p) return p;
+  p = { cells: new Map(), houses: [], chests: [], minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  const plan = p;
+  buildCity(t, c, (x, y, z, b) => {
+    plan.cells.set(`${x},${y},${z}`, b);
+    if (x < plan.minX) plan.minX = x; if (x > plan.maxX) plan.maxX = x;
+    if (z < plan.minZ) plan.minZ = z; if (z > plan.maxZ) plan.maxZ = z;
+  }, plan);
+  pm.set(k, plan);
+  return plan;
+}
+
 export function stampStructures(t: SiteTerrain, c: Chunk) {
   const x0 = c.cx * CHUNK, z0 = c.cz * CHUNK;
+  for (const city of CITIES) {
+    if (Math.abs(city.x - (x0 + 8)) > city.size + 24 || Math.abs(city.z - (z0 + 8)) > city.size + 24) continue;
+    for (const [k, b] of cityPlan(t, city).cells) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (x < x0 || x >= x0 + CHUNK || z < z0 || z >= z0 + CHUNK || y < 1 || y > 126) continue;
+      c.set(x - x0, y, z - z0, b);
+    }
+  }
   for (const kind of ['village', 'pyramid', 'outpost', 'hut', 'mansion', 'monument', 'trial'] as const) {
     for (const s of structsNear(t, kind, x0 + 8, z0 + 8, 1)) {
       if (Math.abs(s.x - (x0 + 8)) > 64 || Math.abs(s.z - (z0 + 8)) > 64) continue;
@@ -359,6 +387,8 @@ export function stampStructures(t: SiteTerrain, c: Chunk) {
 
 /** その場所のチェストの中身の表（無ければ null） */
 export function structChestTable(t: SiteTerrain, x: number, y: number, z: number): 'village_chest' | 'pyramid_chest' | 'outpost_chest' | 'mansion_chest' | 'trial_chest' | null {
+  const ct = cityNear(x, z, 4);
+  if (ct && cityPlan(t, ct).chests.includes(`${x},${y},${z}`)) return 'village_chest';
   for (const kind of ['village', 'pyramid', 'outpost', 'mansion', 'trial'] as const) {
     for (const s of structsNear(t, kind, x, z, 1)) {
       if (Math.hypot(s.x - x, s.z - z) > 40) continue;

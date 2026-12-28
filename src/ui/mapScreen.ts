@@ -1,5 +1,6 @@
 import { riftsNear } from '../world/rifts';
 import { structsNear } from '../world/villages';
+import { CITIES } from '../world/japan';
 // 地図の画面（38 の 1章）。歩いた所だけ色が付く。指でなぞって動かす
 import { B } from '../core/balance';
 import { t } from '../core/i18n';
@@ -123,6 +124,14 @@ export class MapScreen {
         ctx.fillStyle = MARK[kind][1]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
         ctx.fillRect(sx2 - 9, sz2 - 9, 18, 18); ctx.strokeRect(sx2 - 9, sz2 - 9, 18, 18);
         ctx.fillStyle = '#fff'; ctx.fillText(MARK[kind][0], sx2, sz2 + 1);
+      }
+      // 日本列島の都市（96 章）：名前つき
+      for (const c of CITIES) {
+        const sx2 = (c.x - cx) * s + W / 2, sz2 = (c.z - cz) * s + H / 2;
+        if (sx2 < -40 || sz2 < -20 || sx2 > W + 40 || sz2 > H + 20) continue;
+        ctx.fillStyle = '#d83a3a'; ctx.beginPath(); ctx.arc(sx2, sz2, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = 'bold 13px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(c.name, sx2, sz2 - 14); ctx.fillStyle = '#fff'; ctx.fillText(c.name, sx2, sz2 - 14);
       }
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     }

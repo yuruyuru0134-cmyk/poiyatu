@@ -3186,7 +3186,9 @@
       "type": "sword",
       "tier": "diamond",
       "speed": 1,
-      "durability": 500,
+      "durability": 500
+    },
+    "weapon": {
       "damage": 6
     }
   },
@@ -3204,5 +3206,39 @@
     "key": "pottery_sherd",
     "name": "土器のかけら",
     "maxStack": 64
+  },
+  {
+    "key": "kusanagi_sword",
+    "name": "草薙の剣",
+    "maxStack": 1,
+    "sacred": true,
+    "weapon": {
+      "damage": 12,
+      "sweep": 6,
+      "sweepRadius": 3.2
+    },
+    "tool": {
+      "type": "sword",
+      "tier": "diamond",
+      "speed": 1.5,
+      "durability": 9999
+    }
+  },
+  {
+    "key": "yata_mirror",
+    "name": "八咫鏡",
+    "maxStack": 1,
+    "sacred": true
+  },
+  {
+    "key": "yasakani_magatama",
+    "name": "八尺瓊勾玉",
+    "maxStack": 1,
+    "sacred": true
+  },
+  {
+    "key": "yashiori_sake",
+    "name": "八塩折の酒",
+    "maxStack": 16
   }
 ]

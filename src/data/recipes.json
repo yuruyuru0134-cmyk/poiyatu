@@ -5368,5 +5368,19 @@
       "count": 1
     },
     "station": "stonecutter"
+  },
+  {
+    "type": "shapeless",
+    "ingredients": [
+      "wheat",
+      "wheat",
+      "wheat",
+      "sugar",
+      "glass_bottle"
+    ],
+    "result": {
+      "item": "yashiori_sake",
+      "count": 1
+    }
   }
 ]

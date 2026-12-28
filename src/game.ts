@@ -65,6 +65,8 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { applyLayout } from './ui/layout';
+import { ALTAR_OFFSET, CITIES, cityNear } from './world/japan';
+import { cityPlan } from './world/villages';
 import { noticeOpen } from './ui/notice';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
@@ -172,6 +174,10 @@ export class Game {
   private trials = new Map<string, { ready: number; mobs: Mob[]; wave: number }>();
   private raid: { x: number; z: number; wave: number; mobs: Mob[]; wait: number; total: number } | null = null;
   private zoom = false;
+  /** 96 章：いま いる都市・ワープの まち時間・神器が そろった */
+  private inCity = '';
+  private tpHold = 0;
+  private tpY = 0;
   /** 雷の光の残り（87 章） */
   private boltLeft = 0;
   /** 天気（23 の 4章） */
@@ -1705,6 +1711,8 @@ export class Game {
   /** 動物へのはたらきかけ（35 章）。何かしたら true（攻撃しない） */
   private interactAnimal(m: Mob): boolean {
     const PE = B.pets, key = this.heldKey();
+    // 八塩折の酒（96 章）：ヤマタノオロチが よっぱらって しばらく 動けない（神話と同じ）
+    if (key === 'yashiori_sake' && m.kind === 'yamata_orochi') { const D = B.orochi.drunkTicks; m.freeze = D; m.cooldown = D; m.drunk = this.time + D; this.useOne(); this.hud.toast(t('orochi.drunk'), 2400); this.effects.poof(m.x, m.y + 3, m.z, 0xf0e0a0); return true; }
     // ゾンビ村人（89 章）：金のリンゴで 治る
     if (ANIMAL_DEFS[m.kind]?.cure && key === 'golden_apple' && m.curing === undefined) { m.curing = B.mobs2.cureTicks; this.useOne(); this.hud.toast(t('mob.curing'), 1800); this.effects.poof(m.x, m.y + 1, m.z, 0xffd84a); return true; }
     // イノシシ兵：金の延べ棒をわたすと 何かと交換（本家と同じ。75 章）
@@ -1796,6 +1804,19 @@ export class Game {
     for (const v of structsNear(g, 'village', p.x, p.z, 1)) {
       if (Math.hypot(v.x - p.x, v.z - p.z) > VD) continue;
       for (const h of planOf(g, v).houses) {
+        const kind = JOB[h.job];
+        if (this.mobs.list.some((m) => m.kind === kind && m.home && Math.hypot(m.home.x - h.x, m.home.z - h.z) < 1)) continue;
+        if (Math.hypot(p.x - h.x, p.z - h.z) < 2) continue;
+        const y = this.world.surfaceY(Math.floor(h.x), Math.floor(h.z)) + 1;
+        if (y <= 1) continue;
+        const m = this.mobs.add(kind, h.x, y, h.z);
+        m.home = { x: h.x, z: h.z };
+      }
+    }
+    // 日本列島の都市の 住む人（96 章）
+    for (const c of CITIES) {
+      if (Math.hypot(c.x - p.x, c.z - p.z) > B.japan.residentDist) continue;
+      for (const h of cityPlan(g, c).houses) {
         const kind = JOB[h.job];
         if (this.mobs.list.some((m) => m.kind === kind && m.home && Math.hypot(m.home.x - h.x, m.home.z - h.z) < 1)) continue;
         if (Math.hypot(p.x - h.x, p.z - h.z) < 2) continue;
@@ -2263,6 +2284,7 @@ export class Game {
       if (this.info.omen && this.time > this.info.omen) this.info.omen = undefined;
       // 大釜：雨の空の下で たまに水がたまる・とがった鍾乳石の下でも（本家と同じ考え）
     }
+    this.japanTick();
     // 望遠鏡：持っている間だけ ズーム
     if (this.zoom && this.heldKey() !== 'spyglass') this.setZoom(false);
   }
@@ -2611,6 +2633,63 @@ export class Game {
     }
     r.total = r.mobs.length; r.wait = R.gap;
     this.hud.toast(t('raid.wave', { n: r.wave + 1, m: waves.length }), 2000);
+  }
+
+  // ================= 96 章：日本列島 =================
+
+  private hasItem(key: string): boolean { return (this.offhand.count > 0 && this.offhand.key === key) || countOf(this.allSlots(), key) > 0; }
+
+  /** ワープ：地面ができるまで 空中で まつ */
+  private cityWarp(x: number, z: number) {
+    const p = this.player;
+    p.x = x; p.z = z; p.vx = 0; p.vz = 0; p.vy = 0;
+    this.tpY = SEA + B.japan.cityAbove + 2;
+    p.y = this.tpY + 1;
+    this.tpHold = 200;
+  }
+
+  private japanTick() {
+    const p = this.player;
+    if (this.tpHold > 0) {
+      this.tpHold--;
+      const ready = !!this.world.getChunk(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK)) && this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) > 2;
+      if (ready) { this.tpHold = 0; p.y = this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) + 1.05; p.vy = 0; }
+      else { p.y = this.tpY + 1; p.vy = 0; p.fallDistance = 0; }
+    }
+    if (this.dim !== 'over' || this.tickCount % 20 !== 0) return;
+    // 都市に 入った
+    const c = cityNear(p.x, p.z);
+    if ((c?.key ?? '') !== this.inCity) {
+      this.inCity = c?.key ?? '';
+      if (c) { this.hud.toast(t('japan.enter', { name: c.name }), 2600); const seen = (this.info.cities ??= []); if (!seen.includes(c.key)) { seen.push(c.key); if (seen.length >= CITIES.length) this.hud.toast(t('japan.all'), 3000); } }
+    }
+    // 八尺瓊勾玉：5秒ごとに 体力 1
+    if (this.tickCount % B.orochi.magatamaEvery === 0 && this.hasItem('yasakani_magatama')) this.health.heal(1);
+    // 三種の神器が そろった
+    if (!this.info.sacred && this.hasItem('kusanagi_sword') && this.hasItem('yata_mirror') && this.hasItem('yasakani_magatama')) { this.info.sacred = true; this.hud.toast(t('sacred.all'), 4000); this.effects.poof(p.x, p.y + 1, p.z, 0xffe070); }
+    // ヤマタノオロチ：出雲の お社に 近づくと あらわれる
+    const iz = CITIES.find((k) => k.style === 'izumo');
+    if (iz && !this.info.orochiDone && !this.peaceful && Math.hypot(iz.x - p.x, iz.z - p.z) < B.orochi.near && !this.mobs.list.some((m) => m.kind === 'yamata_orochi')) {
+      const lm = cityPlan(this.world.gen, iz).landmark;
+      if (lm) { const o = this.mobs.add('yamata_orochi', lm[0] + 0.5, lm[1], lm[2] - 12); o.angry = 999999; o.home = { x: lm[0], z: lm[2] - 12 }; this.hud.toast(t('orochi.come'), 3500); this.sfx.explosion(1, 0); }
+    }
+  }
+
+  /** ヤマタノオロチを たおした：お社の 宝の台に 鏡と 勾玉の 宝箱（剣は 尾から＝落とし物） */
+  private orochiDefeated() {
+    if (this.info.orochiDone) return;
+    this.info.orochiDone = true;
+    const iz = CITIES.find((k) => k.style === 'izumo');
+    const lm = iz ? cityPlan(this.world.gen, iz).landmark : undefined;
+    if (lm) {
+      const [x, y, z] = [lm[0] + ALTAR_OFFSET[0], lm[1] + ALTAR_OFFSET[1], lm[2] + ALTAR_OFFSET[2]];
+      this.world.set(x, y, z, blockId('chest'));
+      const k = this.pk(x, y, z), c = this.chest(k);
+      addItem(c, 'yata_mirror', 1); addItem(c, 'yasakani_magatama', 1);
+      this.lootedChests.add(k);
+      this.effects.poof(x + 0.5, y + 0.5, z + 0.5, 0xffe070);
+    }
+    this.hud.toast(t('orochi.down'), 5000);
   }
 
   /** 召雷の雷（55 の 2章）：敵に 5、燃える。画面が光る */
@@ -3051,6 +3130,9 @@ export class Game {
   /** ひみつの言葉（82 章）：看板に 書くと ふしぎな ことが おきる */
   private secretWord(text: string, x: number, y: number, z: number) {
     const w = text.replace(/[\s　！!。、]/g, '');
+    // 日本列島の 都市の名前（ひらがな）で その都市へ（96 章）
+    const city = CITIES.find((c) => c.kana === w) ?? (w === 'にっぽん' ? CITIES.find((c) => c.key === 'tokyo') : undefined);
+    if (city && this.dim === 'over') { this.cityWarp(city.x + 0.5, city.z + city.size * 0.5 + 0.5); this.hud.toast(t('japan.warp', { name: city.name }), 2600); this.achieve(this.ach.event('secret')); return; }
     const kind = (B.secrets as Record<string, string>)[w];
     if (!kind) return;
     const used = (this.info.secrets ??= []);
@@ -3662,6 +3744,7 @@ export class Game {
   private enemyShoot(m: Mob, kind0: ShotKind, dmg: number, speed: number) {
     if (this.spectator) return;
     const p = this.player;
+    if (m.drunk && this.time < m.drunk) return; // よっぱらっている間は 撃たない
     if (kind0 === 'summon' || kind0 === 'laser' || kind0 === 'wind') { this.specialAttack(m, kind0, dmg); return; }
     const kind = kind0;
     const err = (B.potionFx.aimError as Record<string, number>)[this.diff] ?? 6;
@@ -3675,6 +3758,13 @@ export class Game {
   /** 敵の撃った物が当たった */
   private shotHit(s: Shot) {
     const p = this.player, name = MOB_NAMES[s.from.kind] ?? '';
+    // 八咫鏡（96 章）：持ち物にあれば 敵の たまを はね返す
+    if (this.hasItem('yata_mirror') && Math.hypot(s.x - p.x, s.y - p.y - 1, s.z - p.z) < 2.5 && this.mobs.list.includes(s.from)) {
+      this.effects.beam(p.x, p.y + 1, p.z, s.from.x, s.from.y + 1, s.from.z); setTimeout(() => this.effects.clearBeam(), 300);
+      if (this.mobs.hurt(s.from, Math.max(2, s.damage), p.x, p.z, 1)) this.killMob(s.from);
+      this.hud.toast(t('sacred.reflect'), 900);
+      return;
+    }
     if (s.kind === 'potion') {
       if (s.potion === 'slow') { this.pfx.add('slowness', 1, B.potionFx.witchSlowTicks); this.hud.toast(t('fx.slow'), 1600); }
       else if (s.potion === 'poison') { this.health.poisonLeft = Math.max(this.health.poisonLeft, B.potionFx.witchPoisonTicks); this.hud.toast(t('fx.poison'), 1600); }
@@ -3781,6 +3871,7 @@ export class Game {
   private killMob(m: Mob) {
     if (!this.mobs.list.includes(m)) return;
     if (m.kind === 'oo_togeuo' && m.home) (this.info.elders ??= []).push(`${m.home.x},${m.home.z}`);
+    if (m.kind === 'yamata_orochi') this.orochiDefeated();
     if (m.captain && !this.easy && !this.peaceful) { this.info.omen = this.time + B.raid.omenTicks; this.hud.toast(t('raid.omen'), 3000); } // 凶兆（90 章）
     const def = ANIMAL_DEFS[m.kind];
     const kxp = def ? def.xp : m.kind === 'kurotatsu' ? (this.info.dragonDead ? B.end.dragonXpAgain : B.end.dragonXp) : m.kind === 'tomaragon' ? B.dragon.xp : m.kind === 'leviathan' ? B.leviathan.xp : (B.xp.mob as Record<string, number>)[m.kind] ?? 0;

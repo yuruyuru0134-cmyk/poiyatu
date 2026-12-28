@@ -63,6 +63,10 @@ export interface WorldInfo {
   omen?: number;
   vaults?: string[];
   elders?: string[];
+  /** 96 章：行った都市・三種の神器がそろった・ヤマタノオロチを たおした */
+  cities?: string[];
+  sacred?: boolean;
+  orochiDone?: boolean;
   /** この世界のキャラ（14 の 4章 v0.8.3）。ほかの世界では使わない */
   character?: CharacterDef;
 }

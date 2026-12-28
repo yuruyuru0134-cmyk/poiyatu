@@ -188,6 +188,8 @@ export interface Mob {
   leash?: boolean;
   /** 89 章：残りの命（チビオニ）・襲撃の隊長・襲撃の仲間・治っている途中 */
   life?: number; captain?: boolean; raider?: boolean; curing?: number;
+  /** 96 章：よっぱらいが さめる時刻 */
+  drunk?: number;
   root: THREE.Group;
   parts: { body: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL?: THREE.Object3D; armR?: THREE.Object3D; cap?: THREE.Object3D; armRest?: number; legsA?: THREE.Object3D[]; legsB?: THREE.Object3D[]; tail?: THREE.Object3D; wings?: boolean; wingList?: THREE.Object3D[]; glow?: boolean; segs?: THREE.Object3D[] };
   mats: THREE.MeshLambertMaterial[];

@@ -1,4 +1,5 @@
 // 地形生成（09 地形生成仕様書）。同じシードなら必ず同じ地形になる
+import { japanBiome, japanHeight, japanInfluence } from './japan';
 import { createNoise2D, createNoise3D } from 'simplex-noise';
 import { makeRng, rngFor, randInt, type Rand } from '../core/rng';
 import { B, CHUNK, HEIGHT, SEA } from '../core/balance';
@@ -106,6 +107,9 @@ export class TerrainGenerator {
         : SEA + 1 + ((a - R.water) / (R.bank - R.water)) * (h - (SEA + 1)); // 岸はなだらかに
       if (h > target) h += (target - h) * cut;
     }
+    // 日本列島（96 章）：まわりの海と 島に なめらかに かえる
+    const jw = japanInfluence(x, z);
+    if (jw > 0) h += (japanHeight(x, z, n, m) - h) * jw;
     return Math.max(2, Math.min(HEIGHT - 20, Math.floor(h)));
   }
 
@@ -126,6 +130,7 @@ export class TerrainGenerator {
   }
 
   biomeAt(x: number, z: number, h: number): Biome {
+    if (japanInfluence(x, z) > 0.5) { const jb = japanBiome(x, z, h, q(this.wNoise(x / 350, z / 350))); if (jb) return jb as Biome; } // 日本列島（96 章）
     if (h < SEA - 1) return 'ocean';
     if (h <= SEA + 1) return 'beach';
     if (h > SEA + 26) return 'mountain';
