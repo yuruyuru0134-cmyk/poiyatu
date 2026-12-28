@@ -1637,12 +1637,13 @@
     "roundMin": 0.05,
     "texSmooth": false,
     "auto": {
-      "_note": "78 章。はじめて開いたとき、強いスマホは「高」。重いと見える距離を 4 にもどす",
+      "_note": "78 章。はじめて開いたとき、強いスマホは「高」。重いと見える距離を 4 にもどす。95 章：パソコン（マウスの機械）で コア8以上は「最高」。重いと 見える距離を 6、それでも重いと 4 にもどす",
       "highCores": 8,
       "highCoresWithMem": 6,
       "highMem": 6,
       "slowFps": 28,
-      "slowSeconds": 8
+      "slowSeconds": 8,
+      "ultraCores": 8
     },
     "shadow": {
       "_note": "86 章。太陽の影（画質「高」だけ）。range＝影を つける はんい（マス）、size＝影の絵の 細かさ、every＝何フレームごとに 作りなおすか、dark＝影の こさ",
@@ -1692,6 +1693,17 @@
       "cloth": 0.04,
       "sparkle": 0.35,
       "anisotropy": 8
+    },
+    "ultra": {
+      "texScale": 4,
+      "smooth": true,
+      "renderDistance": 10,
+      "maxPixelRatio": 2.0,
+      "shadows": true,
+      "antialias": true,
+      "shadowSize": 2048,
+      "shadowRange": 72,
+      "loadDistance": 5
     }
   },
   "warn": {

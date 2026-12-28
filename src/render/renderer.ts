@@ -44,7 +44,7 @@ export class Renderer {
   pixelRatio: number;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !!QUALITY.antialias, powerPreference: 'high-performance' }); // 最高画質は ふちを なめらかに（95 章）
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, QUALITY.maxPixelRatio);
     this.renderer.setPixelRatio(this.pixelRatio);
     const sky = new THREE.Color('#8cc4ff');
@@ -172,14 +172,15 @@ export class Renderer {
     this.shadowU.uShadowOn.value = want ? this.sunVis : 0;
     if (!want) return;
     if (!this.shadowRT) {
-      this.shadowRT = new THREE.WebGLRenderTarget(S.size, S.size, { depthTexture: new THREE.DepthTexture(S.size, S.size), depthBuffer: true });
+      const SZ = QUALITY.shadowSize ?? S.size;
+      this.shadowRT = new THREE.WebGLRenderTarget(SZ, SZ, { depthTexture: new THREE.DepthTexture(SZ, SZ), depthBuffer: true });
       this.shadowRT.texture.generateMipmaps = false;
       this.shadowU.uShadowMap.value = this.shadowRT.depthTexture;
-      this.shadowU.uShadowTexel.value = 1 / S.size;
+      this.shadowU.uShadowTexel.value = 1 / SZ;
       this.shadowCam.layers.set(1);
     }
     if (this.shadowFrame++ % S.every !== 0) return;
-    const r = S.range, cam = this.shadowCam, c = this.camera.position;
+    const r = QUALITY.shadowRange ?? S.range, cam = this.shadowCam, c = this.camera.position;
     cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r; cam.near = 1; cam.far = 300; cam.updateProjectionMatrix();
     // ぶれないように、影の絵の 1ドットに そろえて 動かす
     const step = (2 * r) / S.size;

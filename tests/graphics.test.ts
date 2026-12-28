@@ -10,6 +10,10 @@ describe('78 グラフィック', () => {
     expect(autoQuality(8, 4)).toBe('high');
     expect(autoQuality(6, 8)).toBe('high');
     expect(autoQuality(4, 4)).toBe(B.graphics.default);
+    // 95 章：パソコンで コア8以上は「最高」、スマホ・タブレットは「高」まで
+    expect(autoQuality(8, 8, true)).toBe('ultra');
+    expect(autoQuality(8, 8, false)).toBe('high');
+    expect(B.graphics.ultra.renderDistance).toBeGreaterThan(B.graphics.high.renderDistance);
     expect(B.graphics.high.renderDistance).toBeGreaterThan(B.graphics.mid.renderDistance);
   });
   it('T-78-2 草花は ななめの板（4まい・16頂点）で、上のはしだけ ゆれる', () => {

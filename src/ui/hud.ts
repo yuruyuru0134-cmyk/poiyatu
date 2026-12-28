@@ -116,8 +116,8 @@ export class Hud {
     const qLabel = () => { q.textContent = t('gfx.label', { q: t(`gfx.${nextQuality()}`) }); };
     q.addEventListener('click', (e) => {
       e.stopPropagation();
-      const order: QualityName[] = ['low', 'mid', 'high'];
-      setNextQuality(order[(order.indexOf(nextQuality()) + 1) % 3]);
+      const order: QualityName[] = ['low', 'mid', 'high', 'ultra'];
+      setNextQuality(order[(order.indexOf(nextQuality()) + 1) % order.length]);
       qLabel();
       this.toast(t('gfx.next'), 2200);
     });

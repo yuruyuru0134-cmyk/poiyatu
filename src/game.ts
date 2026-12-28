@@ -371,7 +371,7 @@ export class Game {
 
   /** 最初の読み込み：スポーン周りのチャンクを作る */
   async load(progress: (p: number) => void) {
-    const R = QUALITY.renderDistance;
+    const R = Math.min(QUALITY.renderDistance, QUALITY.loadDistance ?? 99); // 最高画質は 近くだけ先に読み、遠くは 遊びながら（95 章）
     const [scx, scz] = this.world.gen.spawnChunk();
     // 続きから遊ぶときは、前回いた場所のまわりを読み込む
     const sp = this.saved?.player;
@@ -4260,7 +4260,7 @@ export class Game {
       // 重いときは まず 太陽の影を 切る（86 章）
       if (this.fps < B.graphics.auto.slowFps && this.renderer.shadowsOn) { if (++this.shadowSlow >= B.graphics.auto.slowSeconds) { this.renderer.shadowsOn = false; this.hud.toast(t('gfx.noShadow'), 2600); this.shadowSlow = 0; } } else this.shadowSlow = 0;
       // 遠くまで見えて重いときは、まず 見える距離を 4 にもどす（78 章）
-      if (this.fps < B.graphics.auto.slowFps && QUALITY.renderDistance > 4 && !this.renderer.shadowsOn) { if (++this.farSlow >= B.graphics.auto.slowSeconds) { QUALITY.renderDistance = 4; this.renderer.refreshFog(); this.hud.toast(t('gfx.nearer'), 2600); this.farSlow = 0; } } else this.farSlow = 0;
+      if (this.fps < B.graphics.auto.slowFps && QUALITY.renderDistance > 4 && !this.renderer.shadowsOn) { if (++this.farSlow >= B.graphics.auto.slowSeconds) { QUALITY.renderDistance = QUALITY.renderDistance > 6 ? 6 : 4; this.renderer.refreshFog(); this.hud.toast(t('gfx.nearer'), 2600); this.farSlow = 0; } } else this.farSlow = 0;
       if (this.lowFpsTime >= 2 && this.renderer.pixelRatio > 0.6) {
         this.renderer.setPixelRatio(Math.max(0.6, this.renderer.pixelRatio - 0.2));
         this.effects.quality = Math.max(0.3, this.effects.quality - 0.2);
