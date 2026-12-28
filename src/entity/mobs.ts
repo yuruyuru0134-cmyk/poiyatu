@@ -1,4 +1,5 @@
 // 敵（16 体力・敵仕様書 3〜5章）。ゾンビ（殴る）とボムキノコ（膨らんで爆発）。見た目はすべてオリジナル
+import { fallDamage } from '../gameplay/health';
 import * as THREE from 'three';
 import { rbox, surfaceTexture } from '../render/surfaceTex';
 import { B } from '../core/balance';
@@ -126,6 +127,13 @@ export function isMonster(m: { kind: MobKind }): boolean {
 export function isAquatic(m: { kind: MobKind }): boolean {
   return m.kind === 'leviathan' || ANIMAL_DEFS[m.kind]?.move === 'swim';
 }
+/** 落ちたダメージ（97 章）：敵だけ。本家で落下に強いもの・ボスは 0 */
+export function mobFallHurt(kind: MobKind, dist: number): number {
+  const F = (B as unknown as { mobFall: { on: boolean; immune: string[] } }).mobFall;
+  if (!F.on || F.immune.includes(kind) || ANIMAL_DEFS[kind]?.boss) return 0;
+  if (!isMonster({ kind }) || ANIMAL_DEFS[kind]?.move === 'fly' || ANIMAL_DEFS[kind]?.move === 'swim') return 0;
+  return fallDamage(dist);
+}
 export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in ANIMAL_DEFS;
 const A = B.animals;
 const PE = B.pets;
@@ -142,6 +150,8 @@ export interface Mob {
   /** 足もとの影と、最後に地面にいた高さ（78 章） */
   shadow?: THREE.Mesh;
   groundY?: number;
+  /** 落ちている高さ（97 章） */
+  fallDist?: number;
   onGround: boolean;
   invuln: number;
   cooldown: number;
@@ -795,7 +805,7 @@ export class Mobs {
       for (let k = 0; k < 24 && y > 1 && !isSolid(world.get(x, y, z)); k++) y--;
       if (!isSolid(world.get(x, y, z))) continue;
       if ([1, 2, 3].some((d) => world.get(x, y + d, z) !== 0)) continue;
-      m.x = m.px = x + 0.5; m.y = m.py = y + 1; m.z = m.pz = z + 0.5; m.vx = m.vy = m.vz = 0;
+      m.x = m.px = x + 0.5; m.y = m.py = y + 1; m.z = m.pz = z + 0.5; m.vx = m.vy = m.vz = 0; m.fallDist = 0;
       return true;
     }
     return false;
@@ -988,8 +998,15 @@ export class Mobs {
       const nz = m.z + m.vz * dt;
       if (!this.collides(world, m.kind, m.x, m.y, nz)) m.z = nz; else m.vz = 0;
       const ny = m.y + m.vy * dt;
-      if (!this.collides(world, m.kind, m.x, ny, m.z)) { m.y = ny; m.onGround = false; }
-      else { if (m.vy < 0) { m.onGround = true; m.y = Math.ceil(ny - 1e-6); while (this.collides(world, m.kind, m.x, m.y, m.z)) m.y += 0.05; } m.vy = 0; }
+      if (inWater || m.vy >= 0 || m.leash) m.fallDist = 0;
+      let landed = 0;
+      if (!this.collides(world, m.kind, m.x, ny, m.z)) { if (ny < m.y) m.fallDist = (m.fallDist ?? 0) + (m.y - ny); m.y = ny; m.onGround = false; }
+      else { if (m.vy < 0) { const b0 = m.y; m.onGround = true; m.y = Math.ceil(ny - 1e-6); while (this.collides(world, m.kind, m.x, m.y, m.z)) m.y += 0.05; landed = (m.fallDist ?? 0) + Math.max(0, b0 - m.y); m.fallDist = 0; } m.vy = 0; }
+      // 高い所から落ちた敵はダメージ（97 章）。本家と同じく 3マスまでは平気
+      if (landed > 0) {
+        const fd = mobFallHurt(m.kind, landed);
+        if (fd > 0 && this.hurt(m, fd, m.x, m.z, 0)) { ev.killed(m); continue; }
+      }
       if (m.y < -10) { this.remove(m); continue; }
       // 溶岩に入るとやけど（51 の 4章）。0.5秒ごとに 4。岩の巨人は平気
       if (m.kind !== 'giant' && !ANIMAL_DEFS[m.kind]?.fireproof && m.invuln === 0 && isLava(world.get(Math.floor(m.x), Math.floor(m.y + 0.1), Math.floor(m.z)))) {

@@ -1146,6 +1146,10 @@
     "airRefillPerTick": 5,
     "fastRegenTicks": 10
   },
+  "mobFall": {
+    "on": true,
+    "immune": ["magma_l", "magma_m", "magma_s", "kazemaru", "tetsu_mamori", "yuki_bouzu", "giant"]
+  },
   "mobs": {
     "_note": "16 の 3〜5章",
     "spawnIntervalTicks": 40,
