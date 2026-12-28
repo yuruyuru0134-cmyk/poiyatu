@@ -114,6 +114,8 @@ export class Renderer {
     if (QUALITY.texScale > 1) {
       this.atlas.minFilter = THREE.NearestMipmapLinearFilter;
       this.atlas.generateMipmaps = true;
+      // 94 章：ななめに見た 遠くの地面も くっきり（異方性フィルタ＝ななめから見た時に 絵を つぶしすぎない しくみ）
+      this.atlas.anisotropy = Math.min(B.graphics.fine.anisotropy, this.renderer.capabilities.getMaxAnisotropy());
     } else {
       this.atlas.minFilter = THREE.NearestFilter;
       this.atlas.generateMipmaps = false;

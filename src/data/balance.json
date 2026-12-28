@@ -1679,6 +1679,19 @@
         "opacity": 0.55,
         "minLight": 12
       }
+    },
+    "fine": {
+      "_note": "94 章：きめ細かく。もとの1ドットの中の 細かいもようの強さ（0.05＝明るさ ±2.5%）",
+      "pixelBevel": 0.09,
+      "stone": 0.09,
+      "soil": 0.1,
+      "sand": 0.12,
+      "wood": 0.08,
+      "grass": 0.09,
+      "metal": 0.06,
+      "cloth": 0.04,
+      "sparkle": 0.35,
+      "anisotropy": 8
     }
   },
   "warn": {

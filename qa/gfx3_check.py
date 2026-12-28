@@ -22,7 +22,7 @@ async def main():
           for(const [dx,dz,k] of [[-2,2,'stone_bricks'],[-2,3,'planks'],[-1,2,'cobblestone']]) g.world.set(X+dx,Y+1,Z+dz,I(k));
           p.x=X-8.5; p.z=Z+0.5; p.y=Y+3; p.vy=0; p.yaw=-Math.PI/2; p.pitch=-0.35; p.flying=true;
           await new Promise(r=>setTimeout(r,2500));})()""")
-        for name, js in [('day', "g.time=6000; g.weather.clear(Math.random);"), ('sunset', "g.time=11800;"), ('night', "g.time=18000;"), ('rain', "g.time=6000; g.weather.raining=true; g.weather.level=1;"), ('under', "g.time=6000; g.weather.clear(Math.random); const I=window.__poiId; p.x=Math.floor(p.x)+11.5; p.y=110.2; p.pitch=-0.6;")]:
+        for name, js in [('close', "g.time=6000; const I=window.__poiId; p.pitch=-0.15; const e=g.renderer.camera.matrixWorld.elements, fx=-e[8], fz=-e[10], l=Math.hypot(fx,fz), ux=Math.round(fx/l), uz=Math.round(fz/l), sx=-uz, sz=ux; const bx=Math.floor(p.x), bz=Math.floor(p.z), by=Math.floor(p.y); const ks=['stone','cobblestone','planks','log','sand','dirt','gravel','diamond_ore','gold_block','stone_bricks','wata_red','deepslate']; ks.forEach((k,i)=>{ const c=(i%4)-2, r=Math.floor(i/4); g.world.set(bx+ux*3+sx*c, by+1-r, bz+uz*3+sz*c, I(k)); });"), ('day', "g.time=6000; g.weather.clear(Math.random);"), ('sunset', "g.time=11800;"), ('night', "g.time=18000;"), ('rain', "g.time=6000; g.weather.raining=true; g.weather.level=1;"), ('under', "g.time=6000; g.weather.clear(Math.random); const I=window.__poiId; p.x=Math.floor(p.x)+11.5; p.y=110.2; p.pitch=-0.6;")]:
             await page.evaluate(f"(async()=>{{const g=window.__poi, p=g.player; {js} await new Promise(r=>setTimeout(r,1800));}})()")
             await page.screenshot(path=f'/home/claude/qa/g3_{TAG}_{name}.png')
         print('errs', errs[:3])

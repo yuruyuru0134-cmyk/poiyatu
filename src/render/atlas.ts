@@ -702,6 +702,28 @@ const NO_BEVEL = new Set<string>(['sugar_cane', 'carrot_a', 'carrot_b', 'carrot_
 /** なめらかにしない絵（ひびは形が細かいので、そのまま広げる） */
 const NO_SMOOTH = (name: string) => !B.graphics.texSmooth || name.startsWith('crack') || name.endsWith('leaves');
 
+/** 94 章：決まった乱数（場所が同じなら いつも同じ 0〜1） */
+export function hash2(x: number, y: number): number {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** 94 章：絵の名前から 材質の なかま（細かいもようの つけ方）を決める */
+export function family(name: string): string {
+  if (/water|lava|glass|torch|fire|portal|crack|cloud|sky|banner|beacon|scaffold|armor_stand|kelp|coral_fan|_leaves$|^leaves$|flower|tulip|poppy|daisy|dandelion|cornflower|allium|wheat|carrot|potato|beetroot|stem|sapling|tall_grass|cane|ladder|door|rail|lily|firefly|leaf_litter/.test(name)) return '';
+  if (/ore|amethyst|diamond|emerald|lapis|quartz|crystal|prismarine|sea_lantern|gilded/.test(name)) return 'gem';
+  if (/gold_block|iron_block|copper|netherite|cauldron|anvil|hull|bell|lantern/.test(name)) return 'metal';
+  if (/wata|wool|terracotta|concrete_|carpet|bed_/.test(name)) return 'cloth';
+  if (/log_side|_log$|bark|bamboo$|mangrove_roots/.test(name)) return 'bark';
+  if (/planks|bookshelf|crafting|chest|barrel|composter|loom|lectern|note_block|jukebox|fence|trapdoor|log_top/.test(name)) return 'wood';
+  if (/grass|moss|mycel|snow_grass|snowy/.test(name)) return 'grass';
+  if (/sand|gravel|cpowder|powder_snow|snow$|snow_block/.test(name)) return 'sand';
+  if (/dirt|farmland|mud|clay|soul|netherrack|path/.test(name)) return 'soil';
+  if (/stone|cobble|deepslate|brick|andesite|granite|diorite|tuff|calcite|basalt|blackstone|obsidian|end_|purpur|dripstone|furnace|smoker|blast|bedrock|magma|ice/.test(name)) return 'stone';
+  return 'stone';
+}
+
 /** 1枚の絵（幅 w・高さ h、RGBA）を Scale2x で 2倍にする */
 export function scale2x(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {
   const out = new Uint8ClampedArray(w * h * 16);
@@ -752,6 +774,10 @@ function refine(src: ImageData, k: number): HTMLCanvasElement {
     const cs = Math.max(1, k);
     for (let i = 0; i < (T / cs + 1) ** 2; i++) coarse.push(r() * 2 - 1);
     const edge = Math.max(1, k >> 1);
+    // 94 章：きめ細かく。もとの1ドットの中に、材質に合った 細かい もよう と 小さな かげ をつける
+    const fam = crack ? '' : family(name);
+    const M = B.graphics.fine, sub = T / TILE; // sub＝もとの1ドットが 何ドットになったか
+    const lum = (i: number) => tile[i] * 0.3 + tile[i + 1] * 0.59 + tile[i + 2] * 0.11;
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
       const si = (y * T + x) * 4;
       const di = ((oy * k + y) * cv.width + ox * k + x) * 4;
@@ -762,6 +788,28 @@ function refine(src: ImageData, k: number): HTMLCanvasElement {
       if (bevel && a === 255) {
         if (x < edge || y < edge) f *= 1.05;
         else if (x >= T - edge || y >= T - edge) f *= 0.94;
+      }
+      if (fam && a !== 0 && sub > 1) {
+        const px = x % sub, py = y % sub;
+        // ドットの小さなかげ：となりのドットより 明るいドットは 上と左のふちが光り、暗いドットは 下と右に かげ
+        if (M.pixelBevel > 0 && x >= sub && y >= sub && x < T - sub && y < T - sub) {
+          const me = lum(si), up = lum(si - sub * T * 4), lf = lum(si - sub * 4), dn = lum(si + sub * T * 4), rt = lum(si + sub * 4);
+          if (py === 0 && me > up + 6) f *= 1 + M.pixelBevel;
+          if (px === 0 && me > lf + 6) f *= 1 + M.pixelBevel * 0.7;
+          if (py === sub - 1 && me > dn + 6) f *= 1 - M.pixelBevel;
+          if (px === sub - 1 && me > rt + 6) f *= 1 - M.pixelBevel * 0.7;
+        }
+        // 材質ごとの 細かいもよう
+        const h = hash2(x + ti * 977, y), h2 = hash2(y * 7 + ti, Math.floor(x / 2));
+        if (fam === 'stone') f *= 1 + (h - 0.5) * M.stone + (h > 0.97 ? M.stone : 0);
+        else if (fam === 'soil') f *= 1 + (h - 0.5) * M.soil + (h > 0.92 ? -M.soil : 0);
+        else if (fam === 'sand') f *= 1 + (h - 0.5) * M.sand + (h > 0.95 ? M.sand * 0.8 : 0);
+        else if (fam === 'wood') f *= 1 + (hash2(ti * 13, y) - 0.5) * M.wood + (h - 0.5) * M.wood * 0.4;
+        else if (fam === 'bark') f *= 1 + (hash2(x + ti * 31, ti) - 0.5) * M.wood * 1.2 + (h - 0.5) * M.wood * 0.4;
+        else if (fam === 'grass') f *= 1 + (h2 - 0.5) * M.grass + (py === 0 && h > 0.85 ? M.grass * 0.6 : 0);
+        else if (fam === 'gem') f *= 1 + (h > 0.985 ? M.sparkle : (h - 0.5) * M.stone * 0.5);
+        else if (fam === 'metal') f *= 1 + (hash2(Math.floor((x + y) / 2) + ti, ti) - 0.5) * M.metal + (h > 0.99 ? M.sparkle * 0.6 : 0);
+        else if (fam === 'cloth') f *= 1 + ((x + y) % 2 ? 1 : -1) * M.cloth * 0.5 + (h - 0.5) * M.cloth;
       }
       out.data[di] = Math.min(255, tile[si] * f);
       out.data[di + 1] = Math.min(255, tile[si + 1] * f);

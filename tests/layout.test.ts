@@ -21,3 +21,21 @@ describe('画面の大きさに合わせた配置（91 章）', () => {
     expect(computeLayout(1180, 820).u).toBeGreaterThan(computeLayout(844, 390).u);
   });
 });
+
+import { family, hash2 } from '../src/render/atlas';
+describe('きめ細かい絵（94 章）', () => {
+  it('T-94-1：材質の なかま分け', () => {
+    expect(family('stone')).toBe('stone');
+    expect(family('planks')).toBe('wood');
+    expect(family('log_side')).toBe('bark');
+    expect(family('sand')).toBe('sand');
+    expect(family('diamond_ore')).toBe('gem');
+    expect(family('water')).toBe('');
+    expect(family('leaves')).toBe('');
+  });
+  it('T-94-2：細かいもようは 毎回 同じ（場所で決まる）', () => {
+    expect(hash2(3, 5)).toBe(hash2(3, 5));
+    expect(hash2(3, 5)).not.toBe(hash2(5, 3));
+    for (let i = 0; i < 100; i++) { const h = hash2(i, i * 7); expect(h).toBeGreaterThanOrEqual(0); expect(h).toBeLessThan(1); }
+  });
+});
