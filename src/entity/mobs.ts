@@ -509,6 +509,8 @@ export class Mobs {
 
   /** やさしいルール（56 章）。ゲーム側で合わせる */
   easy = false;
+  /** おちび（98 章）：ボムキノコが ふくらまない */
+  baby = false;
   constructor(private scene: THREE.Scene) {}
 
   private size(kind: MobKind) {
@@ -956,7 +958,8 @@ export class Mobs {
       } else {
         const b = M.bomb_mushroom;
         // 3マスまで近づくと膨らみ始め、7マスより離れるまで止まらない（13 の 5章）
-        if (dist3 < b.swellDist || (m.swell > 0 && dist3 < b.cancelDist)) { m.swell++; mx = mz = 0; }
+        if (this.baby) m.swell = 0; // おちびは 自爆しない（98 章）
+        else if (dist3 < b.swellDist || (m.swell > 0 && dist3 < b.cancelDist)) { m.swell++; mx = mz = 0; }
         else if (m.swell > 0) m.swell = Math.max(0, m.swell - 2);
         if (m.swell >= b.fuse) { ev.explode(m); this.remove(m); continue; }
       }

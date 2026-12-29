@@ -667,7 +667,7 @@ export class Game {
 
   /** 選んでいるホットバーの物を1つ使う（クリエイティブは減らない） */
   private useOne() {
-    if (this.creative) return;
+    if (this.infinite) return; // おちびも へらない（98 章）
     const sl = this.slots[this.selected];
     sl.count--;
     if (sl.count <= 0) this.slots[this.selected] = empty();
@@ -678,7 +678,7 @@ export class Game {
   eat(key: string) {
     const f = item(key)?.food;
     if (!f) return;
-    if (this.creative || (this.health.food >= 20 && !f.always)) { this.hud.toast(t('food.full'), 1600); return; }
+    if (this.creative || (this.health.food >= 20 && !f.always && !this.baby)) { this.hud.toast(t('food.full'), 1600); return; }
     this.health.eat(f.hunger + (isCooked(key) ? cookBonus(this.skillLv('cook')) : 0), f.saturation); // 料理レベル（36 の 1章）
     // 金のリンゴの効き目（43 の 2章）
     if (f.regen) this.health.addRegen(f.regen[0], f.regen[1]);
@@ -1297,7 +1297,7 @@ export class Game {
     // ネザーでは 水は すぐ蒸発する（本家と同じ。75 章）
     if (held === 'water_bucket' && this.dim === 'nether') { this.slots[this.selected] = { key: 'bucket', count: 1 }; this.effects.poof(at[0] + 0.5, at[1] + 0.5, at[2] + 0.5, 0xffffff); this.hud.toast(t('nether.steam'), 1600); this.hud.renderHotbar(); return true; }
     this.world.set(at[0], at[1], at[2], held === 'water_bucket' ? SOURCE_WATER : LAVA);
-    if (!this.creative) this.slots[this.selected] = { key: 'bucket', count: 1 };
+    if (!this.infinite) this.slots[this.selected] = { key: 'bucket', count: 1 };
     this.hud.renderHotbar();
     this.sfx.place();
     this.hud.toast(t(held === 'water_bucket' ? 'lava.pourWater' : 'lava.pour'), 1200);
@@ -1330,6 +1330,7 @@ export class Game {
   }
 
   private wearTool(n: number) {
+    if (this.baby) return; // おちびは 道具が いたまない（98 章）
     if (this.creative) return;
     const s = this.slots[this.selected];
     if (s.dur === undefined || s.broken) return;
@@ -1584,6 +1585,9 @@ export class Game {
 
   hurtPlayer(n: number, cause: string, bypassArmor = false) {
     if (this.creative || this.spectator) return; // クリエイティブはダメージなし（02 の 12章）
+    // おちび（98 章）：敵の こうげきだけ 1。落ちる・やけど・爆発などは 0。体力は minHp より へらない
+    const fromEnemy = this.enemyHit; this.enemyHit = false;
+    if (this.baby) { if (!fromEnemy) return; n = Math.min(n, B.baby.hit, Math.max(0, this.health.hp - B.baby.minHp)); if (n <= 0) return; }
     const raw = n;
     // 防具で減らす（落下は減らない。本家と同じ）
     if (!bypassArmor) n = armoredDamage(n, this.armorPoints(), this.armorToughness());
@@ -1599,6 +1603,7 @@ export class Game {
 
   /** 攻撃を受けると防具が傷む：1つにつき max(1, ダメージ/4)。0 になると壊れて消える */
   private wearArmor(dmg: number) {
+    if (this.baby) return;
     const w = Math.max(1, Math.floor(dmg / 4));
     this.armor.forEach((s, k) => {
       if (isEmpty(s) || s.dur === undefined) return;
@@ -2065,7 +2070,7 @@ export class Game {
     }
     this.bowCooldown = w.throwCooldownTicks ?? 10;
     const extra = { dur: sl.dur !== undefined ? sl.dur - 1 : undefined, ench: sl.ench };
-    if (!this.creative) { this.slots[this.selected] = { key: '', count: 0 }; this.hud.renderHotbar(); }
+    if (!this.infinite) { this.slots[this.selected] = { key: '', count: 0 }; this.hud.renderHotbar(); }
     this.arrows.throwTrident(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.throwSpeed ?? 25, w.thrown ?? 8, extra, { loyal: loyaltyRank(sl), channel: channelingRank(sl) > 0, impale: impalingRank(sl) });
     this.swing = 0.01;
     this.sfx.hit();
@@ -2077,8 +2082,14 @@ export class Game {
   get diff(): Difficulty { return this.hardcore ? 'hard' : this.settings.rules; }
   get easy(): boolean { return kidRules(this.diff); }
   get peaceful(): boolean { return this.diff === 'peaceful'; }
+  /** おちび（98 章）：3さいでも遊べる */
+  get baby(): boolean { return this.diff === 'baby'; }
+  /** 物が へらない：クリエイティブと おちび */
+  get infinite(): boolean { return this.creative || this.baby; }
+  /** 敵から受けた ダメージか（おちびは 敵の ダメージ だけ うける） */
+  private enemyHit = false;
   /** 敵から受けるダメージ：難しさで変わる（本家と同じ。67 章） */
-  private enemyDmg(n: number): number { return mobDamage(this.diff, n); }
+  private enemyDmg(n: number): number { this.enemyHit = true; return mobDamage(this.diff, n); }
   setRules(r: Difficulty) {
     if (this.hardcore) return; // ハードコアは変えられない（68 章）
     this.settings.rules = r;
@@ -2092,7 +2103,9 @@ export class Game {
     this.mobs.easy = kidRules(r);
     this.mobs.hard = r === 'hard';
     this.health.starveFloor = starveFloor(r);
-    this.health.peaceful = r === 'peaceful';
+    this.health.peaceful = r === 'peaceful' || r === 'baby';
+    this.mobs.baby = r === 'baby';
+    this.player.babyFly = r === 'baby';
     if (r === 'peaceful') for (const m of [...this.mobs.list]) if (isMonster(m) && !ANIMAL_DEFS[m.kind]?.npc) this.mobs.remove(m);
   }
 
@@ -2723,7 +2736,7 @@ export class Game {
     const raise = def.raiseTicks ?? B.shield.raiseTicks;
     if (!shieldBlocks(this.guardTicks, raise, lx, lz, fromX - p.x, fromZ - p.z, def.arc ?? 180)) return false;
     const wear = def.noWear ? 0 : shieldWear(dmg, B.shield.minWearDamage);
-    if (wear && !this.creative && sh.dur !== undefined) {
+    if (wear && !this.infinite && sh.dur !== undefined) {
       sh.dur = Math.max(0, sh.dur - wear);
       if (sh.dur <= 0) { sh.broken = true; this.hud.toast(t('shield.broken'), 2200); }
       this.hud.renderHotbar();
@@ -3375,7 +3388,7 @@ export class Game {
       return;
     }
     this.applyPotion(kind, 1);
-    if (!this.creative) { this.useOne(); const left = this.give('glass_bottle', 1); if (left > 0) this.entities.dropItem('glass_bottle', left, this.player.x, this.player.y + 1, this.player.z); }
+    if (!this.infinite) { this.useOne(); const left = this.give('glass_bottle', 1); if (left > 0) this.entities.dropItem('glass_bottle', left, this.player.x, this.player.y + 1, this.player.z); }
     this.sfx.place();
     this.hud.toast(t('potion.drank', { name: item(key)!.name }), 1200);
     this.hud.renderHotbar(); this.hud.renderStatus();
@@ -3742,7 +3755,7 @@ export class Game {
 
   /** 敵が撃つ（69 章）。むずかしさで ねらいのぶれが変わる */
   private enemyShoot(m: Mob, kind0: ShotKind, dmg: number, speed: number) {
-    if (this.spectator) return;
+    if (this.spectator || this.baby) return; // おちびは 敵が 弓・魔法・火の玉を 撃たない（98 章）
     const p = this.player;
     if (m.drunk && this.time < m.drunk) return; // よっぱらっている間は 撃たない
     if (kind0 === 'summon' || kind0 === 'laser' || kind0 === 'wind') { this.specialAttack(m, kind0, dmg); return; }
@@ -3960,7 +3973,7 @@ export class Game {
     this.ach.stats.playTicks = (this.ach.stats.playTicks ?? 0) + 1;
     this.mobs.playerGold = this.armor.some((a) => !isEmpty(a) && a.key.startsWith('gold_'));
     // エリトラ（73 章）：着ていて、丈夫さが残っていれば飛べる。飛んだ1秒ごとに1へる
-    { const el = this.armor[1]; this.player.elytra = el?.key === 'elytra' && (el.dur ?? 432) > 1; if (el?.key === 'elytra' && !this.creative) { const n = this.player.takeGlideSeconds(); if (n) { el.dur = Math.max(1, (el.dur ?? 432) - n); if (el.dur <= 1) this.hud.toast(t('veh.elytraBroke'), 2000); } } }
+    { const el = this.armor[1]; this.player.elytra = el?.key === 'elytra' && (el.dur ?? 432) > 1; if (el?.key === 'elytra' && !this.infinite) { const n = this.player.takeGlideSeconds(); if (n) { el.dur = Math.max(1, (el.dur ?? 432) - n); if (el.dur <= 1) this.hud.toast(t('veh.elytraBroke'), 2000); } } }
     { const p0 = this.player, dw = Math.hypot(p0.x - this.lastWalk.x, p0.z - this.lastWalk.z); if (dw < 2 && p0.onGround && !this.riding) this.walkAcc += dw; this.lastWalk = { x: p0.x, z: p0.z }; if (this.walkAcc >= 1) { const n = Math.floor(this.walkAcc); this.walkAcc -= n; this.achieve(this.ach.add('walked', n)); } }
     this.time++;
     this.weather.tick(Math.random);
@@ -3983,10 +3996,11 @@ export class Game {
     p.floatBoots = this.armor[3]?.key === 'fuyu_boots';
     p.powderWalk = this.armor[3]?.key === 'leather_boots'; // 革のブーツは粉雪の上を歩ける（87 章）
     const before = this.health.hp;
-    const drown = this.spectator ? 0 : this.health.tick(headIn);
+    if (this.baby) { this.health.poisonLeft = 0; this.health.witherLeft = 0; this.fireTicks = 0; }
+    const drown = this.spectator ? 0 : this.health.tick(headIn && !this.baby); // おちびは おぼれない
     if (drown) { this.sfx.hurt(); this.hud.hurt(); if (this.health.dead) this.die(); }
     if (p.landedFall > 0) {
-      let d = p.inWater || p.floatBoots ? 0 : fallDamage(p.landedFall);
+      let d = p.inWater || p.floatBoots || this.baby ? 0 : fallDamage(p.landedFall);
       if (this.armor[3]?.key === 'hane_boots') d = Math.floor(d * B.pets.haneFall); // 羽のくつ（35 の 4章）
       if (this.riding) d = 0;
       p.landedFall = 0;

@@ -49,6 +49,8 @@ export class Player {
   jumps = 0;
   /** 浮遊のブーツをはいている（34 の 3章） */
   floatBoots = false;
+  /** おちび（98 章）：空中で ジャンプを おすと ふわっと 上がる。どこでも 行ける */
+  babyFly = false;
   /** 乗っている動物・くつによる速さ・跳ぶ力・目線の高さ（35 章） */
   speedMul = 1;
   /** のろさの効き目（69 章）：1 か 0.85 */
@@ -147,6 +149,10 @@ export class Player {
       if (this.floatBoots) {
         if (input.jump && !this.onGround) this.vy = Math.max(this.vy, B.gear.floatRise);
         this.vy = Math.max(this.vy, -B.gear.floatFall);
+      }
+      if (this.babyFly) {
+        if (input.jump && !this.onGround) this.vy = Math.max(this.vy, B.baby.rise);
+        this.vy = Math.max(this.vy, -B.baby.fall);
       }
     }
 

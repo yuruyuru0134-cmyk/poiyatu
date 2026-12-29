@@ -29,7 +29,8 @@ describe('67 難しさと経験値のつぶ', () => {
   });
   it('T-67-4 ボタンの順番と、低学年向けの決まり', () => {
     expect(nextDifficulty('peaceful')).toBe('easy');
-    expect(nextDifficulty('hard')).toBe('peaceful');
+    expect(nextDifficulty('hard')).toBe('baby');
+    expect(nextDifficulty('baby')).toBe('peaceful');
     expect(kidRules('peaceful') && kidRules('easy')).toBe(true);
     expect(kidRules('normal') || kidRules('hard')).toBe(false);
   });
