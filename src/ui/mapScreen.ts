@@ -20,6 +20,8 @@ export class MapScreen {
   private drag: { x: number; y: number; ox: number; oz: number } | null = null;
   /** 全体表示の 倍率（99 章）。null なら ふつうの ＋−の 倍率 */
   private fitS: number | null = null;
+  private list = document.getElementById('mp-bases')!;
+  private delAsk = -1;
   private get scale(): number { return this.fitS ?? B.map.zooms[this.zoom]; }
 
   constructor(private game: Game) {
@@ -31,6 +33,21 @@ export class MapScreen {
       this.zoom = Math.max(0, Math.min(B.map.zooms.length - 1, this.zoom + d)); this.draw();
     };
     this.el.querySelector('[data-act="mp-all"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.showAll(); });
+    this.el.querySelector('[data-act="mp-bases"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.toggleBases(); });
+    this.list.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.list.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = (e.target as HTMLElement).closest('button'); if (!btn) return;
+      const i = Number(btn.dataset.i), act = btn.dataset.b;
+      if (act === 'here') { if (this.game.registerBase()) this.renderBases(); this.draw(); return; }
+      if (act === 'go') { this.game.baseWarp(i); this.close(); return; }
+      if (act === 'name') { const v = window.prompt(t('base.ask'), this.game.bases[i]?.name ?? ''); if (v !== null) this.game.renameBase(i, v); this.renderBases(); this.draw(); return; }
+      if (act === 'del') {
+        // まちがえて 消さないように 2回 押す
+        if (this.delAsk !== i) { this.delAsk = i; this.renderBases(); setTimeout(() => { if (this.delAsk === i) { this.delAsk = -1; this.renderBases(); } }, 3000); return; }
+        this.delAsk = -1; this.game.removeBase(i); this.renderBases(); this.draw();
+      }
+    });
     this.el.querySelector('[data-act="mp-in"]')!.addEventListener('click', (e) => { e.stopPropagation(); zoomBy(1); });
     this.el.querySelector('[data-act="mp-out"]')!.addEventListener('click', (e) => { e.stopPropagation(); zoomBy(-1); });
     this.el.querySelector('[data-act="mp-here"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.offX = this.offZ = 0; this.fitS = null; this.draw(); });
@@ -58,8 +75,30 @@ export class MapScreen {
     this.draw();
   }
 
+  toggleBases(show: boolean = !!this.list.hidden) {
+    this.list.hidden = !show;
+    this.el.querySelector('[data-act="mp-bases"]')!.classList.toggle('on', show);
+    if (show) this.renderBases();
+  }
+
+  /** 拠点の 一覧（100 章） */
+  renderBases() {
+    const g = this.game, bs = g.bases;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+    let h = `<h3>${t('base.title')}</h3><button class="btn small here" data-b="here">${t('base.here')}</button>`;
+    if (!bs.length) h += `<div class="row">${t('base.none')}</div>`;
+    bs.forEach((b, i) => {
+      h += `<div class="row"><span class="nm">${esc(b.name)} ${g.isSpawnBase(i) ? `<span class="sp">★${t('base.spawn')}</span>` : ''}</span>`
+        + `<button class="btn small" data-b="go" data-i="${i}">${t('base.go')}</button>`
+        + `<button class="btn small" data-b="name" data-i="${i}">${t('base.rename')}</button>`
+        + `<button class="btn small warn" data-b="del" data-i="${i}">${this.delAsk === i ? t('base.sure') : t('base.del')}</button></div>`;
+    });
+    this.list.innerHTML = h;
+  }
+
   open() {
     this.el.hidden = false;
+    this.toggleBases(false);
     this.offX = this.offZ = 0; this.fitS = null;
     this.game.input.releaseAll();
     this.game.cancelHold();
@@ -160,6 +199,18 @@ export class MapScreen {
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
         ctx.font = 'bold 13px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(c.name, sx2, sz2 - 14); ctx.fillStyle = '#fff'; ctx.fillText(c.name, sx2, sz2 - 14);
       }
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
+    // 拠点（100 章）：青い 家の しるしと 名前。復活地点は 金の ふち
+    if (this.game.dim === 'over') {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      this.game.bases.forEach((b, i) => {
+        const bx = (b.x - cx) * s + W / 2, bz = (b.z - cz) * s + H / 2;
+        if (bx < -40 || bz < -20 || bx > W + 40 || bz > H + 20) return;
+        ctx.fillStyle = '#2a6fd8'; ctx.strokeStyle = this.game.isSpawnBase(i) ? '#ffd25a' : '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx, bz - 11); ctx.lineTo(bx + 10, bz - 2); ctx.lineTo(bx + 7, bz - 2); ctx.lineTo(bx + 7, bz + 8); ctx.lineTo(bx - 7, bz + 8); ctx.lineTo(bx - 7, bz - 2); ctx.lineTo(bx - 10, bz - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.font = 'bold 12px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(b.name, bx, bz - 20); ctx.fillStyle = '#fff'; ctx.fillText(b.name, bx, bz - 20);
+      });
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     }
     // 宝の地図の ×じるし（82 章）

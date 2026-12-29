@@ -30,6 +30,7 @@ import { Effects } from './render/effects';
 import { Player } from './entity/player';
 import { Entities, type PrimedBomb } from './entity/entities';
 import { TouchInput } from './input/touch';
+import { nextBaseNum, spawnAfterRemove } from './gameplay/bases';
 import { babyDigStep, canHarvest, progressPerTick } from './gameplay/breaking';
 import { addItem, countOf, empty, isEmpty, newStack, removeItem, type ItemExtra } from './gameplay/inventory';
 import { burnTime, craft, furnaceTick, levelOk, newFurnace, smeltOf, unlockedAt, type Furnace, type Recipe } from './gameplay/crafting';
@@ -178,6 +179,8 @@ export class Game {
   private inCity = '';
   private tpHold = 0;
   private tpY = 0;
+  /** ワープ先の 高さ（拠点へ 飛ぶとき。null なら 地面の 上） */
+  private tpExactY: number | null = null;
   /** 雷の光の残り（87 章） */
   private boltLeft = 0;
   /** 天気（23 の 4章） */
@@ -1647,6 +1650,8 @@ export class Game {
     if (an) { an[3] = Math.max(0, an[3] - 1); if (this.world.getChunk(Math.floor(an[0] / CHUNK), Math.floor(an[2] / CHUNK))) this.world.set(an[0], an[1], an[2], blockId(`respawn_anchor_${an[3]}`)); if (!an[3]) this.info.anchor = undefined; } // 1回ごとに 充電が へる
     p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = -0.15;
     p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.landedFall = 0;
+    // 遠くの 拠点で 地面が まだ 読みこまれていなければ、できるまで その高さで まつ（100 章）
+    if (!this.world.getChunk(Math.floor(s.x / CHUNK), Math.floor(s.z / CHUNK))) { this.tpY = s.y - 1; this.tpExactY = s.y; this.tpHold = 200; }
     this.health.reset();
     this.restTicks = 0; this.slowLeft = 0; p.effectMul = 1; this.pfx.clear();
     // 戻った場所のすぐ近くの敵は消す（戻った瞬間にまたやられないように）
@@ -2652,6 +2657,45 @@ export class Game {
 
   private hasItem(key: string): boolean { return (this.offhand.count > 0 && this.offhand.key === key) || countOf(this.allSlots(), key) > 0; }
 
+  // ===== 拠点（100 章） =====
+  get bases() { return (this.info.bases ??= []); }
+  /** いまの 復活地点が この拠点か */
+  isSpawnBase(i: number): boolean { const b = this.bases[i], s = this.spawnPoint; return !!b && Math.abs(b.x - s.x) < 0.01 && Math.abs(b.y - s.y) < 0.01 && Math.abs(b.z - s.z) < 0.01; }
+  /** いまいる 場所を 拠点に する。復活地点にも なる */
+  registerBase(): boolean {
+    const p = this.player;
+    if (this.dim !== 'over') { this.hud.toast(t('base.overOnly'), 2200); return false; }
+    if (this.bases.length >= B.bases.max) { this.hud.toast(t('base.full', { n: B.bases.max }), 2200); return false; }
+    const n = nextBaseNum(this.bases.map((x) => x.name), (k) => t('base.name', { n: k }));
+    const b = { name: t('base.name', { n }), x: Math.floor(p.x) + 0.5, y: Math.floor(p.y + 0.01), z: Math.floor(p.z) + 0.5, yaw: p.yaw };
+    this.bases.push(b);
+    this.spawnPoint = { x: b.x, y: b.y, z: b.z, yaw: b.yaw };
+    this.info.anchor = undefined; // 最後に 登録した 拠点が 復活地点（リスポーンアンカーより 後なので）
+    this.effects.poof(b.x, b.y + 1, b.z, 0x4aa8ff); this.sfx.place();
+    this.hud.toast(t('base.set', { name: b.name }), 2400);
+    void this.saveNow();
+    return true;
+  }
+  /** 拠点へ 飛ぶ（どこからでも。ほかの世界からは 地上へ もどってから） */
+  baseWarp(i: number) {
+    const b = this.bases[i]; if (!b || this.dead) return;
+    if (this.dim !== 'over') this.travel('over');
+    const p = this.player;
+    p.x = b.x; p.z = b.z; p.yaw = b.yaw; p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.landedFall = 0;
+    this.tpY = b.y - 1; p.y = b.y; this.tpExactY = b.y; this.tpHold = 200;
+    this.effects.poof(b.x, b.y + 1, b.z, 0x4aa8ff);
+    this.hud.toast(t('base.warp', { name: b.name }), 2000);
+  }
+  removeBase(i: number) {
+    const was = this.isSpawnBase(i);
+    this.bases.splice(i, 1);
+    const nb = was ? spawnAfterRemove(this.bases) : null;
+    if (nb) this.spawnPoint = { x: nb.x, y: nb.y, z: nb.z, yaw: nb.yaw };
+    void this.saveNow();
+  }
+  /** 拠点の 名前を かえる */
+  renameBase(i: number, name: string) { const b = this.bases[i]; const v = name.trim().slice(0, 12); if (b && v) { b.name = v; void this.saveNow(); } }
+
   /** ワープ：地面ができるまで 空中で まつ */
   private cityWarp(x: number, z: number) {
     const p = this.player;
@@ -2666,7 +2710,7 @@ export class Game {
     if (this.tpHold > 0) {
       this.tpHold--;
       const ready = !!this.world.getChunk(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK)) && this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) > 2;
-      if (ready) { this.tpHold = 0; p.y = this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) + 1.05; p.vy = 0; }
+      if (ready) { this.tpHold = 0; p.y = this.tpExactY ?? this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)) + 1.05; this.tpExactY = null; p.vy = 0; p.fallDistance = 0; }
       else { p.y = this.tpY + 1; p.vy = 0; p.fallDistance = 0; }
     }
     if (this.dim !== 'over' || this.tickCount % 20 !== 0) return;

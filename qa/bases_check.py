@@ -1,0 +1,40 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        ctx = await b.new_context(viewport={'width':1100,'height':620})
+        await ctx.add_init_script("localStorage.setItem('poi.quality','low')")
+        page = await ctx.new_page()
+        errs=[]; page.on('pageerror', lambda e: errs.append(str(e)))
+        page.on('dialog', lambda d: asyncio.ensure_future(d.accept('おうち')))
+        await page.goto('http://127.0.0.1:5173/index.html'); await page.wait_for_timeout(600)
+        await page.fill('#seed','777'); await page.click('[data-mode="survival"]'); await page.click('#btn-play'); await page.wait_for_timeout(800)
+        await page.click('[data-act="save"]')
+        await page.wait_for_function('window.__poi && !document.getElementById("hud").hidden', timeout=90000)
+        await page.evaluate("(()=>{const g=window.__poi; if(g.hud.mquiz.isOpen) g.hud.mquiz.close(); g.time=6000; g.setRules('peaceful');})()")
+        out={}
+        async def goto(x,z):
+            await page.evaluate(f"(()=>{{const g=window.__poi,p=g.player; p.x={x}+0.5; p.z={z}+0.5; p.y=g.world.surfaceY({x},{z})+1; p.vy=0;}})()")
+            await page.wait_for_timeout(1500); out.setdefault("pos",[]).append(await page.evaluate("(()=>{const g=window.__poi,p=g.player; return [Math.round(p.y), g.world.surfaceY(Math.floor(p.x),Math.floor(p.z))]})()"))
+        await goto(0,0)
+        await page.click('#btn-map'); await page.wait_for_timeout(300)
+        await page.click('[data-act="mp-bases"]'); await page.click('[data-b="here"]'); await page.wait_for_timeout(300)
+        await page.click('[data-act="mp-close"]')
+        await goto(300,-200)
+        await page.click('#btn-map'); await page.click('[data-act="mp-bases"]'); await page.click('[data-b="here"]'); await page.wait_for_timeout(300)
+        await page.click('[data-b="name"][data-i="1"]'); await page.wait_for_timeout(300)
+        await page.click('[data-act="mp-all"]'); await page.wait_for_timeout(500)
+        await page.screenshot(path='/home/claude/qa/bases_map.png')
+        out['list']=await page.evaluate("document.getElementById('mp-bases').innerText")
+        # warp to base 1 (index0)
+        await page.click('[data-b="go"][data-i="0"]'); await page.wait_for_timeout(2500)
+        out['afterWarp']=await page.evaluate("(()=>{const p=window.__poi.player; return [Math.round(p.x),Math.round(p.y),Math.round(p.z)]})()")
+        # die and respawn: should come to base 2 (last registered) at 300,-200
+        await page.evaluate("(()=>{const g=window.__poi; g.hurtPlayer(999,'test'); })()"); await page.wait_for_timeout(500)
+        await page.evaluate("(()=>{const g=window.__poi; g.respawn(); if(g.hud.mquiz.isOpen) g.hud.mquiz.close();})()"); await page.wait_for_timeout(2500)
+        out['afterRespawn']=await page.evaluate("(()=>{const p=window.__poi.player; return [Math.round(p.x),Math.round(p.y),Math.round(p.z), window.__poi.dead]})()")
+        out["saved"]=await page.evaluate("JSON.stringify(window.__poi.info.bases)")
+        print(json.dumps(out, ensure_ascii=False)); print('errors', errs)
+        await b.close()
+asyncio.run(main())

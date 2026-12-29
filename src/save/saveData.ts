@@ -60,6 +60,8 @@ export interface WorldInfo {
   /** 88〜90 章：作業台の中身など・リスポーンアンカー（x,y,z,充電）・凶兆の終わり・使った宝物庫・たおしたオオトゲウオ */
   extras?: { composts?: Record<string, number>; beacons?: Record<string, number>; stands?: Record<string, unknown>; notes?: Record<string, number>; trials?: Record<string, number> };
   anchor?: [number, number, number, number];
+  /** 拠点（100 章）。地上だけ。最後に 登録した 拠点が 復活地点 */
+  bases?: { name: string; x: number; y: number; z: number; yaw: number }[];
   omen?: number;
   vaults?: string[];
   elders?: string[];
