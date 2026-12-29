@@ -20,3 +20,20 @@ describe('98 おちびモード', () => {
     expect(p.babyFly).toBe(false);
   });
 });
+
+import { babyDigStep, progressPerTick } from '../src/gameplay/breaking';
+import { blockId } from '../src/core/registry';
+describe('98 の 5 おちびの 掘る速さ', () => {
+  const ctx = { onGround: true, inWater: false };
+  it('T-98-4 素手の 土・石は 4倍、どれも 10ティック以内', () => {
+    for (const k of ['dirt', 'stone', 'log', 'obsidian']) {
+      const base = progressPerTick(blockId(k), null, ctx);
+      const s = babyDigStep(base);
+      expect(s).toBeGreaterThanOrEqual(Math.min(1, base * 4) - 1e-9);
+      expect(Math.ceil(1 / s)).toBeLessThanOrEqual(10);
+    }
+  });
+  it('T-98-5 こわせない 岩盤は こわせない まま', () => {
+    expect(babyDigStep(progressPerTick(blockId('bedrock'), null, ctx))).toBe(0);
+  });
+});

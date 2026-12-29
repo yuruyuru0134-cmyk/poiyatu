@@ -27,6 +27,12 @@ export function toolSpeed(b: BlockDef, tool: ItemDef | undefined): number {
 }
 
 /** 1ティックで進む量（0〜1） */
+/** おちび（98 章の 5）：4倍の速さ。どんなに かたくても 0.5秒（10ティック）で こわれる。こわせない物は こわせない まま */
+export function babyDigStep(base: number): number {
+  if (base <= 0) return 0;
+  return Math.min(1, Math.max(base * B.baby.digMul, 1 / B.baby.digMaxTicks));
+}
+
 export function progressPerTick(blockId: number, toolKey: string | null, ctx: BreakContext): number {
   const b = block(blockId);
   if (!b || b.hardness < 0) return 0; // 壊せない（岩盤・水）

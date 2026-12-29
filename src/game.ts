@@ -30,7 +30,7 @@ import { Effects } from './render/effects';
 import { Player } from './entity/player';
 import { Entities, type PrimedBomb } from './entity/entities';
 import { TouchInput } from './input/touch';
-import { canHarvest, progressPerTick } from './gameplay/breaking';
+import { babyDigStep, canHarvest, progressPerTick } from './gameplay/breaking';
 import { addItem, countOf, empty, isEmpty, newStack, removeItem, type ItemExtra } from './gameplay/inventory';
 import { burnTime, craft, furnaceTick, levelOk, newFurnace, smeltOf, unlockedAt, type Furnace, type Recipe } from './gameplay/crafting';
 import { allItems } from './core/registry';
@@ -4247,7 +4247,9 @@ export class Game {
       if (!this.breaking || this.breaking.x !== hit.x || this.breaking.y !== hit.y || this.breaking.z !== hit.z) {
         this.breaking = { x: hit.x, y: hit.y, z: hit.z, progress: 0 }; // 狙いが移ったら 0 に戻す
       }
-      const step = this.creative ? 1 : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]) * digMul(this.skillLv('dig')) * this.pfx.digMul();
+      const step = this.creative ? 1 : this.baby
+        ? babyDigStep(progressPerTick(hit.id, this.heldKey(), { onGround: true, inWater: false }) * digMultiplier(this.slots[this.selected]) * digMul(this.skillLv('dig'))) // おちびは 空中・水中でも おそくならない
+        : progressPerTick(hit.id, this.heldKey(), { onGround: p.onGround, inWater: p.inWater }) * digMultiplier(this.slots[this.selected]) * digMul(this.skillLv('dig')) * this.pfx.digMul();
       if (step === 0 && block(hit.id)?.minTier === 'ancient' && this.tickCount - this.drillTipAt > 60) { this.drillTipAt = this.tickCount; this.hud.toast(t('drill.only'), 1800); }
       this.breaking.progress += step;
       if (this.breaking.progress >= 1) {
