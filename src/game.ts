@@ -13,7 +13,7 @@ import { AIR, block, blockId, isLiquid, isPlant, isSolid, item , type ItemDef } 
 import { rngFor, randInt } from './core/rng';
 import { t } from './core/i18n';
 import { roughLight } from './world/light';
-import { QUALITY } from './render/quality';
+import { QUALITY, QUALITY_NAME, clearAlive, lowerQuality, markAlive, setNextQuality } from './render/quality';
 import { armoredDamage } from './gameplay/armor';
 import { World } from './world/world';
 import type { Chunk } from './world/chunk';
@@ -47,6 +47,8 @@ import type { Dim } from './world/world';
 interface DimState { dim: Dim; world: World; water: WaterFlow; fluid: FluidSim; lava: LavaSim; rs: Redstone }
 /** 保存のチャンクの名前の頭（地上は なし） */
 const DIM_PREFIX: Record<Dim, string> = { over: '', nether: 'N|', end: 'E|', space: 'S|' };
+/** 地図タイルの 保存キー */
+const MAP_PREFIX = 'MAP|';
 import { Vehicles, type Vehicle } from './entity/vehicles';
 import { DIRV, exits, shapeFrom, type Dir, type RailShape } from './gameplay/rails';
 import { planOf, structChestTable, structsNear } from './world/villages';
@@ -68,7 +70,7 @@ import { Weather } from './gameplay/weather';
 import { applyLayout } from './ui/layout';
 import { ALTAR_OFFSET, CITIES, cityNear } from './world/japan';
 import { cityPlan } from './world/villages';
-import { noticeOpen } from './ui/notice';
+import { noticeOpen, pushNotice } from './ui/notice';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
 import { rollLoot, type LootEntry } from './gameplay/loot';
@@ -287,11 +289,14 @@ export class Game {
     this.health.hunger = !this.creative;
     for (const [k, v] of Object.entries(info.furnaces ?? {})) this.furnaces.set(k, v as Furnace);
     this.savedAll = saved?.chunks ?? new Map();
+    this.map = WorldMap.decode(info.map);
+    // 地図の タイルは チャンクと いっしょの 箱に「MAP|」で 入っている（v0.81.1）。古い 保存は info.map
+    for (const [k, v] of [...this.savedAll]) if (k.startsWith(MAP_PREFIX)) { if (v.length === 16 * 16 * 4) this.map.tiles.set(k.slice(MAP_PREFIX.length), v); this.savedAll.delete(k); }
+    if (info.map && Object.keys(info.map).length) this.map.markAllDirty();
     this.useDim(this.makeDim('over'));
     for (const [k, v] of Object.entries(info.repeaters ?? {})) this.rs.delays.set(k, v);
     for (const k of info.lootedChests) this.lootedChests.add(k);
     for (const k of info.discovered ?? []) this.discovered.add(k);
-    this.map = WorldMap.decode(info.map);
     for (const k of info.quizSolved ?? []) this.quizSolved.add(k);
     this.pendingPets = [...(info.pets ?? [])];
     this.time = info.time ?? B.time.startTime;
@@ -941,11 +946,17 @@ export class Game {
     };
   }
 
+  private lastInvSig = '';
+  private invSig(): string { const f = (a: Slot[]) => a.map((x) => x.key ? x.key + '*' + x.count + (x.dur ?? '') : '').join(','); return f(this.slots) + '|' + f(this.storage) + '|' + f(this.armor) + '|' + f([this.offhand]); }
+
+  private alive() { const m = (performance as { memory?: { usedJSHeapSize: number } }).memory; markAlive({ heap: m ? Math.round(m.usedJSHeapSize / 1e6) : undefined, chunks: this.world.chunks.size }); }
+
   /** 保存する（自動保存・ポーズ・別アプリへの切り替え・保存して終了。04 の 5章）。変えたチャンクだけ書く */
   async saveNow(show = false): Promise<boolean> {
     if (this.saving) return false;
     this.saving = true;
     this.lastSaveTick = this.tickCount;
+    this.lastInvSig = this.invSig();
     const changed = new Map<string, Uint8Array>();
     const marked: Chunk[] = [];
     for (const d of Object.values(this.dims)) for (const c of d!.world.chunks.values()) {
@@ -957,7 +968,10 @@ export class Game {
     this.info.lastPlayedAt = new Date().toISOString();
     this.info.lootedChests = [...this.lootedChests];
     this.info.discovered = [...this.discovered];
-    this.info.map = this.map.encode();
+    // 地図は 変わった タイルだけ（毎回 ぜんぶ 作りなおすと 重く、スマホが 落ちる 原因に なる）
+    const mapTiles = this.map.takeDirty();
+    for (const [k, v] of mapTiles) changed.set(MAP_PREFIX + k, v);
+    this.info.map = undefined;
     this.info.quizSolved = [...this.quizSolved];
     this.info.pets = this.mobs.list.filter((m) => m.tamed || m.saddled).map((m) => ({ kind: m.kind, saddled: m.saddled, tamed: m.tamed }));
     this.info.time = this.time;
@@ -974,11 +988,12 @@ export class Game {
     this.info.crops = Object.fromEntries(this.crops);
     try {
       await saveWorld(this.info, this.playerSave(), changed);
-      for (const [k, v] of changed) { const i = k.indexOf('|'); const dim: Dim = i < 0 ? 'over' : k.startsWith('N|') ? 'nether' : 'end'; this.dims[dim]?.world.saved.set(i < 0 ? k : k.slice(i + 1), v); this.savedAll.set(k, v); }
+      for (const [k, v] of changed) { if (k.startsWith(MAP_PREFIX)) continue; const i = k.indexOf('|'); const dim: Dim = i < 0 ? 'over' : k.startsWith('N|') ? 'nether' : k.startsWith('S|') ? 'space' : 'end'; this.dims[dim]?.world.saved.set(i < 0 ? k : k.slice(i + 1), v); this.savedAll.set(k, v); }
       if (show) this.hud.toast(t('save.done'), 1200);
       return true;
     } catch (e) {
       for (const c of marked) c.saveDirty = true; // 次の保存でもう一度書く
+      for (const k of mapTiles.keys()) this.map.dirty.add(k);
       console.error(e);
       this.hud.toast(t('save.failed'), 3500);
       return false;
@@ -996,8 +1011,17 @@ export class Game {
 
   start() {
     // 別アプリに切り替えたり画面を閉じたりしたら、止めて保存する
-    const away = () => { if (!this.paused && !this.dead) this.hud.togglePause(); void this.saveNow(); };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away(); });
+    const away = () => { clearAlive(); if (!this.paused && !this.dead) this.hud.togglePause(); void this.saveNow(); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') away(); else this.alive(); });
+    // 遊んでいる しるし（101 章）：とつぜん 終わったら 次に 開いたとき 分かる
+    this.alive(); setInterval(() => { if (document.visibilityState !== 'hidden') this.alive(); }, 5000);
+    // 画面の 力（GPU の メモリ）が 足りなくなった：すぐ 保存して、軽い 画質で 読みなおす ように すすめる
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      void this.saveNow();
+      setNextQuality(lowerQuality(QUALITY_NAME));
+      pushNotice({ id: 'gpu:lost', level: 3, title: t('crash.gpuTitle'), body: t('crash.gpuBody'), button: t('notice.reload'), action: () => { clearAlive(); location.reload(); } });
+    });
     window.addEventListener('pagehide', away);
     this.last = performance.now();
     const loop = () => {
@@ -4032,7 +4056,9 @@ export class Game {
     if (this.dim === 'end') this.tickEnd(); // ジ・エンド（77 章）
     if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
     if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time), this.weather.raining);
-    if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 30秒ごとの自動保存
+    if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 15秒ごとの自動保存
+    // 持ち物が かわったら すぐ 保存（101 章：とつぜん 止まっても 拾った物が 消えないように）
+    else if (this.tickCount % B.save.invCheckTicks === 0 && !this.saving) { const sg = this.invSig(); if (sg !== this.lastInvSig) { if (this.lastInvSig) void this.saveNow(); else this.lastInvSig = sg; } }
     const p = this.player;
     // 体力：溺れる・落下・自然回復（16 の 2章）
     // 潜水ヘルメットをかぶっていれば、水の中でも息が続く（34 の 3章）

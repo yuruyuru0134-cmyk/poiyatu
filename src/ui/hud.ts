@@ -1,3 +1,4 @@
+import { clearAlive } from '../render/quality';
 import { AchScreen } from './achScreen';
 import { nextDifficulty } from '../gameplay/difficulty';
 // 画面の表示（HUD・ポーズ・拾った物の一覧）。文言は ja.json から（03 UI設計書）
@@ -143,7 +144,7 @@ export class Hud {
     this.pauseEl.querySelector('[data-act="resume"]')!.addEventListener('click', () => this.togglePause());
     // 保存して終了：保存できたらタイトルに戻る（04 の 5章）
     this.pauseEl.querySelector('[data-act="quit"]')!.addEventListener('click', async () => {
-      if (await this.game.saveNow()) location.reload();
+      if (await this.game.saveNow()) { clearAlive(); location.reload(); }
     });
     // ワールドを書き出す（機種変更用の .poiworld ファイル）
     this.pauseEl.querySelector('[data-act="export"]')!.addEventListener('click', async () => {

@@ -1,5 +1,6 @@
 // お知らせ（92 章）：通信に関する知らせを いちばん上に出す。出ている間は ゲームを止める
 // 優先度：3＝通信（インターネットが切れた・つながった・ほかのアプリから もどった）、2＝新しい版、1＝作り手からのお知らせ
+import { clearAlive } from '../render/quality';
 import { B } from '../core/balance';
 import { t } from '../core/i18n';
 
@@ -72,7 +73,7 @@ export function watchNotices(buildId: string) {
     // 新しい版
     try {
       const v = await (await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' })).json() as { build?: string };
-      if (v.build && buildId && v.build !== buildId) pushNotice({ id: 'update:' + v.build, level: 2, title: t('notice.updTitle'), body: t('notice.updBody'), button: t('notice.reload'), action: () => location.reload() });
+      if (v.build && buildId && v.build !== buildId) pushNotice({ id: 'update:' + v.build, level: 2, title: t('notice.updTitle'), body: t('notice.updBody'), button: t('notice.reload'), action: () => { clearAlive(); location.reload(); } });
     } catch { /* このページには 版の ファイルが無い（Claude版など） */ }
     // 作り手からの お知らせ（public/news.json）
     try {

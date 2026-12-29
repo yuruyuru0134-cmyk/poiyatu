@@ -8,6 +8,8 @@ export type Sampler = (x: number, z: number) => { r: number; g: number; b: numbe
 export class WorldMap {
   /** 16×16マスごと。1点 4バイト（赤・緑・青・高さ+1。高さ+1 が 0＝まだ見ていない） */
   readonly tiles = new Map<string, Uint8Array>();
+  /** 保存してから 描きたした タイル（100 の 2：変わった タイルだけ 保存する） */
+  readonly dirty = new Set<string>();
   private lastX = NaN;
   private lastZ = NaN;
 
@@ -45,6 +47,7 @@ export class WorldMap {
       n++;
       if (!s) { missing = true; continue; }
       const t = this.tile(tx, tz, true)!;
+      this.dirty.add(tx + ':' + tz);
       t[i] = s.r; t[i + 1] = s.g; t[i + 2] = s.b; t[i + 3] = Math.max(0, Math.min(254, s.h)) + 1;
     }
     // 読み込まれていない所があったら、次のティックでもう一度
@@ -52,7 +55,18 @@ export class WorldMap {
     return n;
   }
 
-  /** 保存用（タイルごとに base64） */
+  /** 保存する タイル（コピー）を とりだして、しるしを 消す */
+  takeDirty(): Map<string, Uint8Array> {
+    const o = new Map<string, Uint8Array>();
+    for (const k of this.dirty) { const t = this.tiles.get(k); if (t) o.set(k, t.slice()); }
+    this.dirty.clear();
+    return o;
+  }
+
+  /** 古い 保存（base64）から 読んだ ときは ぜんぶ 書きなおす */
+  markAllDirty() { for (const k of this.tiles.keys()) this.dirty.add(k); }
+
+  /** 保存用（タイルごとに base64）。古い 形。いまは 読むときだけ 使う */
   encode(): Record<string, string> {
     const o: Record<string, string> = {};
     for (const [k, t] of this.tiles) {

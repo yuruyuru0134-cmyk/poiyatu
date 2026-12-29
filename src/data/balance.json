@@ -1246,7 +1246,8 @@
   },
   "save": {
     "_note": "04 の 5章",
-    "autoSaveTicks": 600
+    "autoSaveTicks": 300,
+    "invCheckTicks": 40
   },
   "time": {
     "_note": "17 の 1章",
