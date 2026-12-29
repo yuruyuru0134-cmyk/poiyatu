@@ -1,6 +1,7 @@
 import { riftsNear } from '../world/rifts';
 import { structsNear } from '../world/villages';
 import { CITIES } from '../world/japan';
+import { fitView, nextZoom } from './mapView';
 // 地図の画面（38 の 1章）。歩いた所だけ色が付く。指でなぞって動かす
 import { B } from '../core/balance';
 import { t } from '../core/i18n';
@@ -17,18 +18,26 @@ export class MapScreen {
   private offZ = 0;
   private timer = 0;
   private drag: { x: number; y: number; ox: number; oz: number } | null = null;
+  /** 全体表示の 倍率（99 章）。null なら ふつうの ＋−の 倍率 */
+  private fitS: number | null = null;
+  private get scale(): number { return this.fitS ?? B.map.zooms[this.zoom]; }
 
   constructor(private game: Game) {
     this.el.querySelector('[data-act="mp-close"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
     this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
-    const zoomBy = (d: number) => { this.zoom = Math.max(0, Math.min(B.map.zooms.length - 1, this.zoom + d)); this.draw(); };
+    const zoomBy = (d: number) => {
+      // 全体表示から ＋−を 押したら、今より 1だん 大きい／小さい 倍率へ（見ている 場所は そのまま）
+      if (this.fitS !== null) { this.zoom = nextZoom(B.map.zooms, this.fitS, d); this.fitS = null; this.draw(); return; }
+      this.zoom = Math.max(0, Math.min(B.map.zooms.length - 1, this.zoom + d)); this.draw();
+    };
+    this.el.querySelector('[data-act="mp-all"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.showAll(); });
     this.el.querySelector('[data-act="mp-in"]')!.addEventListener('click', (e) => { e.stopPropagation(); zoomBy(1); });
     this.el.querySelector('[data-act="mp-out"]')!.addEventListener('click', (e) => { e.stopPropagation(); zoomBy(-1); });
-    this.el.querySelector('[data-act="mp-here"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.offX = this.offZ = 0; this.draw(); });
+    this.el.querySelector('[data-act="mp-here"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.offX = this.offZ = 0; this.fitS = null; this.draw(); });
     this.cv.addEventListener('pointerdown', (e) => { this.drag = { x: e.clientX, y: e.clientY, ox: this.offX, oz: this.offZ }; this.cv.setPointerCapture(e.pointerId); });
     this.cv.addEventListener('pointermove', (e) => {
       if (!this.drag) return;
-      const s = B.map.zooms[this.zoom];
+      const s = this.scale;
       this.offX = this.drag.ox - (e.clientX - this.drag.x) / s;
       this.offZ = this.drag.oz - (e.clientY - this.drag.y) / s;
       this.draw();
@@ -40,9 +49,18 @@ export class MapScreen {
 
   get isOpen() { return !this.el.hidden; }
 
+  /** 歩いた所 ぜんぶを 1つの 画面に（99 章） */
+  showAll() {
+    const p = this.game.player;
+    const W = Math.max(1, this.cv.clientWidth), H = Math.max(1, this.cv.clientHeight);
+    const f = fitView(this.game.map.tiles.keys(), W, H, { x: p.x, z: p.z }, B.map.fitPad, B.map.zooms[B.map.zooms.length - 1]);
+    this.fitS = f.s; this.offX = f.cx - p.x; this.offZ = f.cz - p.z;
+    this.draw();
+  }
+
   open() {
     this.el.hidden = false;
-    this.offX = this.offZ = 0;
+    this.offX = this.offZ = 0; this.fitS = null;
     this.game.input.releaseAll();
     this.game.cancelHold();
     this.draw();
@@ -67,27 +85,36 @@ export class MapScreen {
     const img = ctx.createImageData(W, H);
     const d = img.data;
     for (let i = 3; i < d.length; i += 4) { d[i - 3] = 5; d[i - 2] = 8; d[i - 1] = 13; d[i] = 255; }
-    const s = B.map.zooms[this.zoom];
+    const s = this.scale;
     const cx = p.x + this.offX, cz = p.z + this.offZ;
     const x0 = Math.floor(cx - W / 2 / s), z0 = Math.floor(cz - H / 2 / s);
     const x1 = Math.ceil(cx + W / 2 / s), z1 = Math.ceil(cz + H / 2 / s);
     const map = this.game.map;
     const sh = B.map.shade;
-    for (let tz = Math.floor(z0 / T); tz <= Math.floor(z1 / T); tz++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) {
-      const tile = map.tiles.get(tx + ':' + tz);
-      if (!tile) continue;
-      for (let lz = 0; lz < T; lz++) for (let lx = 0; lx < T; lx++) {
-        const i = (lz * T + lx) * 4;
-        if (!tile[i + 3]) continue;
-        const x = tx * T + lx, z = tz * T + lz;
-        const n = map.get(x, z - 1);
-        const dh = n ? tile[i + 3] - 1 - n[3] : 0;
-        const k = 1 + Math.max(-1, Math.min(1, dh)) * sh;
-        const r = Math.min(255, tile[i] * k), g = Math.min(255, tile[i + 1] * k), b = Math.min(255, tile[i + 2] * k);
-        const sx = Math.floor((x - cx) * s + W / 2), sy = Math.floor((z - cz) * s + H / 2);
-        for (let yy = Math.max(0, sy); yy < Math.min(H, sy + s); yy++) for (let xx = Math.max(0, sx); xx < Math.min(W, sx + s); xx++) {
+    // 見えている タイルを 集める。広く 見る ときは 歩いた タイルの 方が 少ないので そちらから
+    const gx0 = Math.floor(x0 / T), gx1 = Math.floor(x1 / T), gz0 = Math.floor(z0 / T), gz1 = Math.floor(z1 / T);
+    const vis: [number, number, Uint8Array][] = [];
+    if ((gx1 - gx0 + 1) * (gz1 - gz0 + 1) > map.tiles.size) {
+      for (const [key, tl] of map.tiles) { const c = key.indexOf(':'); const tx = +key.slice(0, c), tz = +key.slice(c + 1); if (tx >= gx0 && tx <= gx1 && tz >= gz0 && tz <= gz1) vis.push([tx, tz, tl]); }
+    } else for (let tz = gz0; tz <= gz1; tz++) for (let tx = gx0; tx <= gx1; tx++) { const tl = map.tiles.get(tx + ':' + tz); if (tl) vis.push([tx, tz, tl]); }
+    for (const [tx, tz, tile] of vis) {
+      // 画面の 点ごとに その場所の 色を とる（小さく しても 大きく しても 同じ 書き方。99 章）
+      const sx0 = Math.max(0, Math.floor((tx * T - cx) * s + W / 2)), sx1 = Math.min(W, Math.ceil((tx * T + T - cx) * s + W / 2));
+      const sy0 = Math.max(0, Math.floor((tz * T - cz) * s + H / 2)), sy1 = Math.min(H, Math.ceil((tz * T + T - cz) * s + H / 2));
+      for (let yy = sy0; yy < sy1; yy++) {
+        const z = Math.floor((yy + 0.5 - H / 2) / s + cz), lz = z - tz * T;
+        if (lz < 0 || lz >= T) continue;
+        for (let xx = sx0; xx < sx1; xx++) {
+          const x = Math.floor((xx + 0.5 - W / 2) / s + cx), lx = x - tx * T;
+          if (lx < 0 || lx >= T) continue;
+          const i = (lz * T + lx) * 4;
+          if (!tile[i + 3]) continue;
+          const n = lz > 0 ? null : map.get(x, z - 1);
+          const nh = lz > 0 ? tile[i - T * 4 + 3] - 1 : n ? n[3] : -1;
+          const dh = nh >= 0 && tile[i + 3] ? tile[i + 3] - 1 - nh : 0;
+          const k = 1 + Math.max(-1, Math.min(1, dh)) * sh;
           const o = (yy * W + xx) * 4;
-          d[o] = r; d[o + 1] = g; d[o + 2] = b;
+          d[o] = Math.min(255, tile[i] * k); d[o + 1] = Math.min(255, tile[i + 1] * k); d[o + 2] = Math.min(255, tile[i + 2] * k);
         }
       }
     }

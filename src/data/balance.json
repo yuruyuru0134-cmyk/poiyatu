@@ -2069,12 +2069,15 @@
     "skyAbove": 104,
     "skyPlayerBelow": 95,
     "zooms": [
+      0.5,
+      1,
       2,
       4,
       8
     ],
     "shade": 0.12,
-    "startZoom": 1,
+    "startZoom": 3,
+    "fitPad": 24,
     "redrawMs": 500
   },
   "drop": {
