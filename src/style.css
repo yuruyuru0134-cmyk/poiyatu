@@ -626,3 +626,11 @@ body.portrait .irow.armor .islot { flex: 0 0 calc((100% - 16px) / 9); }
 }
 /* ゲーム中の 見た目えらび（102 章）：ゲームの 上に 出す */
 #charedit.ingame { z-index: 40; }
+/* 住む人との 会話（105 章） */
+#talk { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); }
+#talk[hidden] { display: none; }
+#talk .talkbox { width: min(560px, 92vw); max-height: 88vh; overflow-y: auto; background: rgba(8, 14, 24, 0.95); border: 1px solid var(--line); padding: 14px 16px; text-align: left; }
+#talk h3 { margin: 0 0 8px; font-size: 17px; }
+#talk p { margin: 4px 0; font-size: 15px; line-height: 1.6; }
+#talk .talkbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#talk .btn { min-width: 0; width: auto; }

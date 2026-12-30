@@ -694,3 +694,25 @@ ICONS.kusanagi_sword = (px) => { for (let i = 0; i < 10; i++) { px(4 + i, 11 - i
 ICONS.yata_mirror = (px) => { for (let y = 1; y <= 14; y++) for (let x = 1; x <= 14; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 6.6) continue; px(x, y, d > 5.6 ? ((x + y) % 2 ? '#c89a2a' : '#a87a1a') : d < 2 ? '#ffffff' : x + y < 13 ? '#e8f4ff' : '#a8c8e0'); } };
 ICONS.yasakani_magatama = (px) => { for (let y = 2; y <= 13; y++) for (let x = 3; x <= 12; x++) { const head = Math.hypot(x - 9, y - 5.5) < 3.6, tail = Math.hypot(x - 6.5, y - 9) < 3.8 && x < 9 && y > 6; if (!head && !tail) continue; if (Math.hypot(x - 9, y - 5) < 1.1) continue; px(x, y, x + y < 12 ? '#7af0a0' : '#2ab86a'); } };
 ICONS.yashiori_sake = (px) => { for (let y = 5; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, x === 4 || x === 11 ? '#8a5a32' : y === 5 || y === 14 ? '#6a4224' : y === 9 ? '#c83a2a' : '#b8804a'); for (let x = 6; x <= 9; x++) px(x, 4, '#e8e0c8'); };
+
+// 105 章：富士山の 金剛杖・お守り・手紙
+const staff = (px: (x: number, y: number, c: string) => void, marks: number) => {
+  for (let i = 0; i < 13; i++) { px(2 + i, 14 - i, '#c8a46a'); px(3 + i, 14 - i, '#a07a40'); }
+  px(13, 1, '#e8e0c8'); px(14, 1, '#d83a3a'); px(14, 2, '#d83a3a'); // 先の すず と 旗
+  for (let k = 0; k < marks; k++) { const i = 3 + k * 2; px(2 + i, 14 - i, '#4a2a14'); px(3 + i, 14 - i, '#4a2a14'); }
+};
+ICONS.kongo_zue = (px) => staff(px, 1);
+ICONS.kongo_zue_full = (px) => { staff(px, 6); px(1, 15, '#f2d060'); px(15, 0, '#f2d060'); };
+const charm = (px: (x: number, y: number, c: string) => void, base: string, mark: string) => {
+  for (let y = 4; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, y === 4 || x === 4 || x === 11 || y === 14 ? '#c8a040' : base);
+  for (let x = 6; x <= 9; x++) px(x, 3, '#e8e0c8'); px(7, 2, '#e8e0c8'); px(8, 2, '#e8e0c8'); // ひも
+  for (let y = 7; y <= 11; y++) px(7, y, mark); for (let y = 7; y <= 11; y++) px(8, y, mark);
+};
+ICONS.tozan_omamori = (px) => { charm(px, '#3a5fb0', '#ffffff'); px(6, 11, '#ffffff'); px(9, 11, '#ffffff'); };
+ICONS.hinode_omamori = (px) => { charm(px, '#d83a3a', '#f2d060'); px(6, 9, '#f2d060'); px(9, 9, '#f2d060'); };
+ICONS.ohachi_omamori = (px) => { charm(px, '#3aa86a', '#ffffff'); px(6, 8, '#ffffff'); px(9, 10, '#ffffff'); };
+ICONS.fuji_letter = (px) => {
+  for (let y = 4; y <= 12; y++) for (let x = 1; x <= 14; x++) px(x, y, y === 4 || y === 12 || x === 1 || x === 14 ? '#b8a888' : '#f4efe0');
+  for (let i = 0; i < 6; i++) { px(1 + i, 5 + i, '#b8a888'); px(14 - i, 5 + i, '#b8a888'); }
+  for (let y = 7; y <= 10; y++) for (let x = 10 - (10 - y); x <= 10 + (10 - y) && x <= 13; x++) if (x >= 8) px(x, y, y <= 8 ? '#ffffff' : '#5a6b8a'); // 富士山の 切手
+};

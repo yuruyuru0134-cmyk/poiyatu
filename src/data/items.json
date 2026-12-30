@@ -3240,5 +3240,47 @@
     "key": "yashiori_sake",
     "name": "八塩折の酒",
     "maxStack": 16
+  },
+  {
+    "key": "kongo_zue",
+    "name": "金剛杖",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 4
+    },
+    "desc": "山小屋で 焼印を おしてもらう 杖。こわれない"
+  },
+  {
+    "key": "kongo_zue_full",
+    "name": "焼印の そろった 金剛杖",
+    "maxStack": 1,
+    "weapon": {
+      "damage": 7
+    },
+    "desc": "焼印が 6つ そろった 杖。こわれない。持ち物に あると ジャンプで おなかが へりにくい"
+  },
+  {
+    "key": "tozan_omamori",
+    "name": "登頂の お守り",
+    "maxStack": 1,
+    "desc": "持ち物に あると 落ちた ときの ダメージが 2 へる"
+  },
+  {
+    "key": "hinode_omamori",
+    "name": "日の出の お守り",
+    "maxStack": 1,
+    "desc": "持ち物に あると 朝に なった とき 体力が 満タンに なる"
+  },
+  {
+    "key": "ohachi_omamori",
+    "name": "お鉢巡りの お守り",
+    "maxStack": 1,
+    "desc": "持ち物に あると 歩く 速さが 1割 はやい"
+  },
+  {
+    "key": "fuji_letter",
+    "name": "富士山からの 手紙",
+    "maxStack": 16,
+    "desc": "富士山の てっぺんの 郵便局から 出した 記念の 手紙"
   }
 ]

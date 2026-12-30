@@ -5,7 +5,8 @@ import { AIR, blockId } from '../core/registry';
 import { rngFor } from '../core/rng';
 import type { Chunk } from './chunk';
 import type { SiteTerrain } from './sites';
-import { CITIES, buildCity, cityNear, type City } from './japan';
+import { CITIES, FUJI, buildCity, cityNear, type City } from './japan';
+import { buildFuji } from './fuji';
 
 export type StructKind = 'village' | 'pyramid' | 'outpost' | 'hut' | 'mansion' | 'monument' | 'trial';
 export interface Struct { kind: StructKind; x: number; y: number; z: number; style: string }
@@ -32,7 +33,7 @@ export function structIn(t: SiteTerrain, kind: StructKind, rx: number, rz: numbe
     const b = t.biomeAt(x, z, h);
     const [sx, sz] = t.spawnChunk();
     const nearSpawn = Math.hypot(x - (sx * CHUNK + 8), z - (sz * CHUNK + 8)) < 40;
-    if (cityNear(x, z, 60)) { m.set(key, null); return null; } // 日本列島の都市とは 重ならない（96 章）
+    if (cityNear(x, z, 60) || Math.hypot(x - FUJI.x, z - FUJI.z) < B.fuji.radius + 30) { m.set(key, null); return null; } // 日本列島の都市・富士山とは 重ならない（96・105 章）
     if (p.biomes.includes(b) && (kind === 'hut' || kind === 'trial' || (kind === 'monument' ? h < SEA - 12 : h > SEA)) && !nearSpawn) s = { kind, x, y: kind === 'trial' ? V.trial.y : h, z, style: b };
   }
   m.set(key, s);
@@ -361,8 +362,33 @@ export function cityPlan(t: SiteTerrain, c: City): Plan {
   return plan;
 }
 
+/** 富士山の 山小屋・頂上（105 章）。一度作ったら覚えておく */
+export function fujiPlan(t: SiteTerrain): Plan {
+  let pm = plans.get(t);
+  if (!pm) { pm = new Map(); plans.set(t, pm); }
+  let p = pm.get('fuji');
+  if (p) return p;
+  p = { cells: new Map(), houses: [], chests: [], minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  const plan = p;
+  buildFuji(t, (x, y, z, b) => {
+    plan.cells.set(`${x},${y},${z}`, b);
+    if (x < plan.minX) plan.minX = x; if (x > plan.maxX) plan.maxX = x;
+    if (z < plan.minZ) plan.minZ = z; if (z > plan.maxZ) plan.maxZ = z;
+  }, plan);
+  pm.set('fuji', plan);
+  return plan;
+}
+
 export function stampStructures(t: SiteTerrain, c: Chunk) {
   const x0 = c.cx * CHUNK, z0 = c.cz * CHUNK;
+  if (Math.abs(FUJI.x - (x0 + 8)) < B.fuji.radius + 16 && Math.abs(FUJI.z - (z0 + 8)) < B.fuji.radius + 16) {
+    const p = fujiPlan(t);
+    if (!(p.maxX < x0 || p.minX >= x0 + CHUNK || p.maxZ < z0 || p.minZ >= z0 + CHUNK)) for (const [k, b] of p.cells) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (x < x0 || x >= x0 + CHUNK || z < z0 || z >= z0 + CHUNK || y < 1 || y > 126) continue;
+      c.set(x - x0, y, z - z0, b);
+    }
+  }
   for (const city of CITIES) {
     if (Math.abs(city.x - (x0 + 8)) > city.size + 24 || Math.abs(city.z - (z0 + 8)) > city.size + 24) continue;
     for (const [k, b] of cityPlan(t, city).cells) {

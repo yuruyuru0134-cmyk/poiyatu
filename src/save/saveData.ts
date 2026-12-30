@@ -67,6 +67,8 @@ export interface WorldInfo {
   elders?: string[];
   /** 96 章：行った都市・三種の神器がそろった・ヤマタノオロチを たおした */
   cities?: string[];
+  /** 富士山（105 章）：焼印・お鉢巡り・御来光・もらった お守り・まだ とどいていない 手紙 */
+  fuji?: { stamps: number[]; ohachi: number[]; goraiko: boolean; goraikoDay?: number; got: string[]; letters: number };
   sacred?: boolean;
   orochiDone?: boolean;
   /** この世界のキャラ（14 の 4章 v0.8.3）。ほかの世界では使わない */

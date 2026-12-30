@@ -2944,7 +2944,24 @@
     "pow": 1.55,
     "crater": 5,
     "craterDepth": 6,
-    "summitNear": 7
+    "summitNear": 7,
+    "stations": [
+      { "name": "5合目", "d": 58, "dx": -4 },
+      { "name": "6合目", "d": 47, "dx": 3 },
+      { "name": "7合目", "d": 37, "dx": -3 },
+      { "name": "8合目", "d": 29, "dx": 3 },
+      { "name": "9合目", "d": 21, "dx": -2 }
+    ],
+    "shrineD": 11,
+    "ohachiNear": 2.6,
+    "goraikoFrom": 23400,
+    "goraikoTo": 600,
+    "waitDawn": 23350,
+    "letterNear": 8,
+    "residentDist": 90,
+    "staffJumpMul": 0.5,
+    "ohachiSpeed": 1.1,
+    "tozanFallCut": 2
   },
   "orochi": {
     "_note": "96 章：ヤマタノオロチ（出雲）。八塩折の酒で よわる（神話と同じ）",

@@ -64,13 +64,15 @@ import { SignTexts } from './render/signs';
 import { rollCatch, waitTicks } from './gameplay/fishing';
 import { weaponInfo, rollDrop, takeAmmo, shieldBlocks, shieldWear } from './gameplay/weapon';
 import { SOURCE as SOURCE_WATER } from './gameplay/fluid';
-import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './gameplay/time';
+import { clockText, dayNumber, daylight, isNight, sunAngle, timeOfDay, twilight } from './gameplay/time';
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { applyLayout } from './ui/layout';
 import { ALTAR_OFFSET, CITIES, FUJI, cityNear } from './world/japan';
-import { cityPlan } from './world/villages';
+import { cityPlan, fujiPlan } from './world/villages';
 import { noticeOpen, pushNotice } from './ui/notice';
+import { showTalk, talkOpen } from './ui/talk';
+import { OHACHI, STAMPS, STATIONS, isPostBox, stationNear } from './world/fuji';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
 import { rollLoot, type LootEntry } from './gameplay/loot';
@@ -949,6 +951,86 @@ export class Game {
 
   private lastInvSig = '';
   private invSig(): string { const f = (a: Slot[]) => a.map((x) => x.key ? x.key + '*' + x.count + (x.dur ?? '') : '').join(','); return f(this.slots) + '|' + f(this.storage) + '|' + f(this.armor) + '|' + f([this.offhand]); }
+
+  // ===== 富士山の 遊び（105 章） =====
+  /** ごほうびは クリエイティブでも 持ち物に 入れる（記念の 品なので） */
+  private gift(key: string, n: number) { const left = addItem(this.allSlots(), key, n); this.hud.renderHotbar(); this.hud.inv.refresh(); return left; }
+  private get fj() { return (this.info.fuji ??= { stamps: [], ohachi: [], goraiko: false, got: [], letters: 0 }); }
+  private staffKey(): string | null { return this.hasItem('kongo_zue_full') ? 'kongo_zue_full' : this.hasItem('kongo_zue') ? 'kongo_zue' : null; }
+  private prevTod = -1;
+  /** 焼印を おす。6つ そろったら 杖が かわる */
+  private stamp(i: number, where: string) {
+    const f = this.fj; if (f.stamps.includes(i)) return;
+    f.stamps.push(i); this.sfx.bell();
+    this.hud.toast(t('fuji.stamp', { where, n: f.stamps.length, all: STAMPS }), 2600);
+    if (f.stamps.length >= STAMPS) {
+      for (const s of [...this.allSlots(), this.offhand]) if (s.key === 'kongo_zue') { s.key = 'kongo_zue_full'; s.count = 1; }
+      this.hud.renderHotbar(); this.hud.toast(t('fuji.staffDone'), 3200); this.achieve(this.ach.event('secret'));
+    }
+    void this.saveNow();
+  }
+  private koyabanTalk(m: Mob) {
+    const st = stationNear(m.home?.x ?? m.x, m.home?.z ?? m.z) ?? STATIONS[0];
+    const f = this.fj, staff = this.staffKey();
+    const lines = [t('fuji.hutHello', { name: st.name }), t('fuji.stampCount', { n: f.stamps.length, all: STAMPS })];
+    const btns = [];
+    if (!staff) btns.push({ label: t('fuji.getStaff'), act: () => { this.gift('kongo_zue', 1); this.hud.renderHotbar(); this.hud.toast(t('fuji.gotStaff'), 2600); } });
+    else if (staff === 'kongo_zue' && !f.stamps.includes(st.i)) btns.push({ label: t('fuji.doStamp'), act: () => this.stamp(st.i, st.name) });
+    else lines.push(t(staff === 'kongo_zue_full' ? 'fuji.staffFull' : 'fuji.stamped'));
+    showTalk(t('fuji.koyaban'), lines, btns, t('fuji.bye'));
+  }
+  private kannushiTalk() {
+    const f = this.fj, staff = this.staffKey(), top = STATIONS.length;
+    const lines = [t('fuji.priestHello'), t('fuji.stampCount', { n: f.stamps.length, all: STAMPS }), t('fuji.ohachiCount', { n: f.ohachi.length, all: OHACHI.length }), t(f.goraiko ? 'fuji.goraikoYes' : 'fuji.goraikoNo')];
+    const btns: { label: string; act: () => void }[] = [];
+    if (staff === 'kongo_zue' && !f.stamps.includes(top)) btns.push({ label: t('fuji.doShuin'), act: () => this.stamp(top, t('fuji.summit')) });
+    if (!staff) lines.push(t('fuji.needStaff'));
+    // お守り：登頂（いつでも）・日の出（御来光を 見たら）・お鉢巡り（8つ 回ったら）
+    const ready = [['tozan_omamori', true], ['hinode_omamori', f.goraiko], ['ohachi_omamori', f.ohachi.length >= OHACHI.length]].filter(([k, ok]) => ok && !f.got.includes(k as string)).map(([k]) => k as string);
+    if (ready.length) btns.push({ label: t('fuji.getCharm'), act: () => { for (const k of ready) { this.gift(k, 1); f.got.push(k); this.hud.toast(t('fuji.gotCharm', { name: item(k)?.name ?? k }), 2400); } this.hud.renderHotbar(); void this.saveNow(); } });
+    else if (f.got.length < 3) lines.push(t('fuji.charmHint'));
+    // 日の出を まつ（明るい 朝の 間は 出さない）
+    const tod = timeOfDay(this.time);
+    if (tod > B.fuji.goraikoTo && tod < B.fuji.waitDawn) btns.push({ label: t('fuji.wait'), act: () => { const D = B.time.dayTicks; this.time = Math.floor(this.time / D) * D + B.fuji.waitDawn; this.hud.toast(t('fuji.waiting'), 2600); } });
+    showTalk(t('fuji.kannushi'), lines, btns, t('fuji.bye'));
+  }
+  private postTalk() {
+    const f = this.fj;
+    showTalk(t('fuji.post'), [t('fuji.postHello'), f.letters ? t('fuji.postPending', { n: f.letters }) : ''].filter(Boolean),
+      [{ label: t('fuji.send'), act: () => { f.letters++; this.sfx.place(); this.hud.toast(t('fuji.sent'), 2600); void this.saveNow(); } }], t('fuji.bye'));
+  }
+  /** 毎ティック：お鉢巡り・御来光・日の出の お守り・手紙 */
+  private fujiTick(atTop: boolean) {
+    const p = this.player, f = this.info.fuji;
+    const tod = timeOfDay(this.time), prev = this.prevTod; this.prevTod = tod;
+    // 日の出の お守り：朝に なった（時刻が 0 を こえた）とき 体力 満タン
+    if (prev > tod && this.hasItem('hinode_omamori') && !this.dead) { this.health.hp = B.health.max; this.hud.toast(t('fuji.morningHeal'), 2400); }
+    if (this.dim !== 'over') return;
+    if (this.tickCount % 10 === 0 && Math.hypot(p.x - FUJI.x, p.z - FUJI.z) < B.fuji.crater + 6 && p.y > FUJI.rimY - 6) {
+      const g = this.fj;
+      for (const o of OHACHI) {
+        if (g.ohachi.includes(o.k) || Math.hypot(p.x - (o.x + 0.5), p.z - (o.z + 0.5)) > B.fuji.ohachiNear) continue;
+        g.ohachi.push(o.k); this.sfx.xp();
+        this.hud.toast(g.ohachi.length >= OHACHI.length ? t('fuji.ohachiDone') : t('fuji.ohachiCount', { n: g.ohachi.length, all: OHACHI.length }), 2400);
+        if (g.ohachi.length >= OHACHI.length) this.sfx.bell();
+      }
+    }
+    // 御来光：頂上で 日の出の 時間に なった（1日 1回）
+    if (atTop && (tod >= B.fuji.goraikoFrom || tod < B.fuji.goraikoTo)) {
+      const g = this.fj, day = dayNumber(this.time + (B.time.dayTicks - B.fuji.goraikoFrom));
+      if (g.goraikoDay !== day) {
+        g.goraikoDay = day; g.goraiko = true; this.sfx.bell();
+        for (let k = 0; k < 12; k++) this.effects.poof(p.x + Math.sin(k) * 2, p.y + 1 + (k % 3) * 0.5, p.z + Math.cos(k) * 2, 0xffd25a);
+        this.hud.toast(t('fuji.goraiko'), 4200); this.achieve(this.ach.event('secret'));
+        void this.saveNow();
+      }
+    }
+    // 手紙：復活地点（最後の 拠点）に 帰ったら とどく
+    if (f?.letters && this.tickCount % 20 === 0) {
+      const s = this.spawnPoint;
+      if (Math.hypot(p.x - s.x, p.z - s.z) < B.fuji.letterNear && this.gift('fuji_letter', f.letters) === 0) { this.hud.toast(t('fuji.arrived', { n: f.letters }), 3000); f.letters = 0; this.hud.renderHotbar(); void this.saveNow(); }
+    }
+  }
 
   /** 見た目を かえる（102 章）。ゲームの 中の メニューから */
   changeLook(c: CharacterDef) {
@@ -1875,6 +1957,15 @@ export class Game {
         m.home = { x: h.x, z: h.z };
       }
     }
+    // 富士山の 山小屋の人と 神主さん（105 章）
+    if (this.dim === 'over' && Math.hypot(FUJI.x - p.x, FUJI.z - p.z) < B.fuji.radius + B.fuji.residentDist) {
+      for (const h of fujiPlan(g).houses) {
+        if (this.mobs.list.some((m) => m.kind === h.job && m.home && Math.hypot(m.home.x - h.x, m.home.z - h.z) < 1)) continue;
+        if (Math.hypot(p.x - h.x, p.z - h.z) > B.fuji.residentDist || !this.world.getChunk(Math.floor(h.x / CHUNK), Math.floor(h.z / CHUNK))) continue;
+        const m = this.mobs.add(h.job, h.x, h.y, h.z);
+        m.home = { x: h.x, z: h.z };
+      }
+    }
     // テツノマモリ（89 章）：村に1体
     for (const v of structsNear(g, 'village', p.x, p.z, 1)) {
       if (Math.hypot(v.x - p.x, v.z - p.z) > B.mobs2.golemVillageDist) continue;
@@ -1934,6 +2025,8 @@ export class Game {
     // NPC：叩かずに「話す・交換」の画面を開く（31 の 5章）
     if (ANIMAL_DEFS[m.kind]?.npc) {
       if (Math.hypot(m.x - p.x, m.z - p.z) > B.mobs.attackReach + 1.5) return true;
+      if (m.kind === 'kannushi') { this.kannushiTalk(); return true; } // 富士山（105 章）
+      if (m.kind === 'koyaban') { this.koyabanTalk(m); return true; }
       if (!this.hud.inv.isOpen) this.hud.inv.open('trade', m.kind);
       return true;
     }
@@ -2357,6 +2450,8 @@ export class Game {
   private tapStation(hit: { x: number; y: number; z: number; nx: number; ny: number; nz: number; id: number }, def: ItemDef | undefined, target: ReturnType<typeof block>, bkey: string): boolean {
     const st = target?.station, key = def?.key ?? '';
     const set = (k: string) => this.world.set(hit.x, hit.y, hit.z, blockId(k));
+    // 富士山頂の 郵便局の ポスト（105 章）
+    if (this.dim === 'over' && hit.id === blockId('concrete_red') && Math.hypot(hit.x - FUJI.x, hit.z - FUJI.z) < 20 && isPostBox(fujiPlan(this.world.gen), hit.x, hit.y, hit.z)) { this.postTalk(); return true; }
     // あやしい砂・砂利：はけで ほる
     if (target?.suspicious) {
       if (!def?.brush) { this.hud.toast(t('brush.need'), 1600); return true; }
@@ -2759,6 +2854,7 @@ export class Game {
     const atTop = this.dim === 'over' && Math.hypot(p.x - FUJI.x, p.z - FUJI.z) < B.fuji.summitNear && p.y >= FUJI.rimY - 7;
     if (atTop && !this.onFuji) { this.hud.toast(t('fuji.top'), 3200); this.sfx.bell(); }
     this.onFuji = atTop;
+    this.fujiTick(atTop);
     if ((c?.key ?? '') !== this.inCity) {
       this.inCity = c?.key ?? '';
       if (c) { this.hud.toast(t('japan.enter', { name: c.name }), 2600); const seen = (this.info.cities ??= []); if (!seen.includes(c.key)) { seen.push(c.key); if (seen.length >= CITIES.length) this.hud.toast(t('japan.all'), 3000); } }
@@ -3453,7 +3549,7 @@ export class Game {
   private tickEffects() {
     const e = this.pfx, p = this.player;
     e.tick();
-    p.effectMul = e.speedMul();
+    p.effectMul = e.speedMul() * (this.hasItem('ohachi_omamori') ? B.fuji.ohachiSpeed : 1); // お鉢巡りの お守り（105 章）
     if (e.level('regen') && this.tickCount % Math.max(1, 50 >> (e.level('regen') - 1)) === 0) this.health.heal(1);
     if (e.level('water_breathing')) this.health.air = Math.max(this.health.air, B.health.airTicks - 1);
     this.mobs.playerInvisible = e.level('invisibility') > 0;
@@ -4075,7 +4171,7 @@ export class Game {
     if (this.dim === 'over') { this.tickRift(); this.tickMeteor(); if (this.tickCount % 20 === 0) { this.tickPresent(); this.tickTreasure(); } }
     if (this.dim === 'space') this.tickSpace();
     if (this.dim === 'end') this.tickEnd(); // ジ・エンド（77 章）
-    if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps); this.player.jumps = 0; }
+    if (this.player.jumps) { this.health.exhaust(B.food.exhaust.jump * this.player.jumps * (this.hasItem('kongo_zue_full') ? B.fuji.staffJumpMul : 1)); this.player.jumps = 0; } // 焼印の そろった 金剛杖（105 章）
     if (this.tickCount % 20 === 0) this.hud.renderClock(dayNumber(this.time), clockText(this.time), isNight(this.time), this.weather.raining);
     if (this.tickCount - this.lastSaveTick >= B.save.autoSaveTicks) void this.saveNow(); // 15秒ごとの自動保存
     // 持ち物が かわったら すぐ 保存（101 章：とつぜん 止まっても 拾った物が 消えないように）
@@ -4094,6 +4190,7 @@ export class Game {
       let d = p.inWater || p.floatBoots || this.baby ? 0 : fallDamage(p.landedFall);
       if (this.armor[3]?.key === 'hane_boots') d = Math.floor(d * B.pets.haneFall); // 羽のくつ（35 の 4章）
       if (this.riding) d = 0;
+      if (d > 0 && this.hasItem('tozan_omamori')) d = Math.max(0, d - B.fuji.tozanFallCut); // 登頂の お守り（105 章）
       p.landedFall = 0;
       if (d > 0) this.hurtPlayer(d, '高い所から落ちた', true);
     }
@@ -4465,7 +4562,7 @@ export class Game {
         this.lowFpsTime = 0;
       }
     }
-    if (!this.paused && !this.dead && !noticeOpen()) { // お知らせの間は 止める（92 章）
+    if (!this.paused && !this.dead && !noticeOpen() && !talkOpen()) { // お知らせの間は 止める（92 章）
       this.acc += dt;
       while (this.acc >= 1 / TPS) {
         this.acc -= 1 / TPS;
