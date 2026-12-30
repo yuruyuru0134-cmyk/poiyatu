@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { B } from '../core/balance';
 import {
-  PALETTE, HAIR_STYLES, cleanName, defaultCharacter, deleteCharacter, lastCharacterId, loadCharacters,
+  PALETTE, HAIR_STYLES, TOP_STYLES, BOTTOM_STYLES, ACCESSORIES, hasHairStyle, normalizeCharacter, cleanName, defaultCharacter, deleteCharacter, lastCharacterId, loadCharacters,
   randomCharacter, saveCharacter, setLastCharacter, type CharacterDef,
 } from '../entity/character';
 import { buildCharacter, animateCharacter } from '../render/characterModel';
@@ -10,23 +10,43 @@ import { buildCharacter, animateCharacter } from '../render/characterModel';
 const $ = (id: string) => document.getElementById(id)!;
 
 /** 一覧用の小さな正面の絵（2D） */
-export function portraitURL(c: CharacterDef): string {
+export function portraitURL(c0: CharacterDef): string {
+  const c = normalizeCharacter(c0);
   const cv = document.createElement('canvas');
   cv.width = 12;
   cv.height = 16;
   const g = cv.getContext('2d')!;
   const fill = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  const skin = PALETTE.skin[c.skin], hair = PALETTE.hair[c.hairColor];
+  const skin = PALETTE.skin[c.skin], hair = PALETTE.hair[c.hairColor], top = PALETTE.top[c.top];
+  const dress = c.topStyle === 'dress', kimono = c.topStyle === 'kimono';
+  const bot = dress ? top : PALETTE.bottom[c.bottom];
+  const skirt = dress || kimono || c.bottomStyle === 'skirt';
   fill(skin, 2, 0, 8, 7); // 頭
-  if (c.hairStyle === 'short' || c.hairStyle === 'long') { fill(hair, 2, 0, 8, 2); fill(hair, 2, 2, 1, c.hairStyle === 'long' ? 6 : 2); fill(hair, 9, 2, 1, c.hairStyle === 'long' ? 6 : 2); }
-  if (c.hairStyle === 'cap') { fill(PALETTE.top[c.top], 1, 0, 10, 2); }
+  if (hasHairStyle(c.hairStyle)) {
+    const side = c.hairStyle === 'long' ? 6 : c.hairStyle === 'bob' ? 4 : 2;
+    fill(hair, 2, 0, 8, 2); fill(hair, 2, 2, 1, side); fill(hair, 9, 2, 1, side);
+    if (c.hairStyle === 'spiky') { fill(hair, 3, -1, 1, 1); fill(hair, 6, -1, 1, 1); fill(hair, 8, -1, 1, 1); }
+    if (c.hairStyle === 'twin') { fill(hair, 0, 2, 2, 5); fill(hair, 10, 2, 2, 5); }
+    if (c.hairStyle === 'pony') fill(hair, 10, 1, 2, 5);
+    if (c.hairStyle === 'bun') fill(hair, 4, 0, 4, 1);
+  }
+  if (c.hairStyle === 'cap') { fill(top, 1, 0, 10, 2); }
   fill('#fff', 3, 3, 2, 2); fill('#fff', 7, 3, 2, 2);
   fill(PALETTE.eye[c.eyeColor], 4, 3, 1, 2); fill(PALETTE.eye[c.eyeColor], 7, 3, 1, 2);
+  if (c.accessory === 'glasses') { fill('#1d1a19', 2, 3, 8, 1); }
+  if (c.accessory === 'crown') fill('#e8c04a', 3, 0, 6, 1);
+  if (c.accessory === 'ribbon') fill('#e8457a', 8, 0, 3, 1);
+  if (c.accessory === 'flower') fill('#f29ac0', 1, 1, 2, 2);
   fill('#8a3b2e', 5, 5, 2, 1);
-  fill(PALETTE.top[c.top], 3, 7, 6, 4); // 体
-  fill(PALETTE.top[c.top], 1, 7, 2, 3); fill(PALETTE.top[c.top], 9, 7, 2, 3); // 袖
+  fill(top, 3, 7, 6, 4); // 体
+  if (c.topStyle === 'stripe') { fill('#f2f2f2', 3, 8, 6, 1); fill('#f2f2f2', 3, 10, 6, 1); }
+  if (c.topStyle === 'jacket') fill('#f2f2ea', 5, 7, 2, 4);
+  const shortSleeve = c.topStyle === 'tee' || dress;
+  fill(top, 1, 7, 2, shortSleeve ? 2 : 3); fill(top, 9, 7, 2, shortSleeve ? 2 : 3); // 袖
+  if (shortSleeve) { fill(skin, 1, 9, 2, 1); fill(skin, 9, 9, 2, 1); }
   fill(skin, 1, 10, 2, 1); fill(skin, 9, 10, 2, 1);
-  fill(PALETTE.bottom[c.bottom], 3, 11, 6, 4); // 脚
+  if (skirt) { fill(skin, 3, 11, 6, 4); fill(kimono ? top : bot, 2, 11, 8, kimono ? 4 : 2); }
+  else { fill(bot, 3, 11, 6, c.bottomStyle === 'shorts' ? 2 : 4); if (c.bottomStyle === 'shorts') fill(skin, 3, 13, 6, 2); }
   fill(PALETTE.shoes[c.shoes], 3, 15, 2, 1); fill(PALETTE.shoes[c.shoes], 7, 15, 2, 1);
   return cv.toDataURL();
 }
@@ -115,9 +135,12 @@ let preview: { gl: THREE.WebGLRenderer; scene: THREE.Scene; cam: THREE.Perspecti
 
 /** キャラを作る・直す（S-18）。保存したら resolve、戻ったら null */
 /** keepInList＝false なら、共通のキャラ一覧には入れない（世界ごとのキャラ。14 の 4章 v0.8.3） */
-export function editCharacter(base: CharacterDef | null, canCancel: boolean, keepInList = true): Promise<CharacterDef | null> {
+export function editCharacter(base: CharacterDef | null, canCancel: boolean, keepInList = true, inGame = false): Promise<CharacterDef | null> {
   const el = $('charedit');
   el.hidden = false;
+  el.classList.toggle('ingame', inGame);
+  const saveBtn = el.querySelector('[data-act="save"]') as HTMLButtonElement;
+  saveBtn.textContent = inGame ? 'これにする' : 'この世界で遊ぶ';
   let c: CharacterDef = base ? { ...base } : defaultCharacter();
   const name = $('cname') as HTMLInputElement;
   name.value = c.name;
@@ -186,9 +209,28 @@ export function editCharacter(base: CharacterDef | null, canCancel: boolean, kee
     opts.appendChild(hs);
     swRow('髪の色', PALETTE.hair, 'hairColor');
     swRow('目の色', PALETTE.eye, 'eyeColor');
-    swRow('上着', PALETTE.top, 'top');
-    swRow('ズボン', PALETTE.bottom, 'bottom');
+    // 服の形・下の形・かざり（102 章）
+    const chips = <K extends 'topStyle' | 'bottomStyle' | 'accessory'>(label: string, list: { key: string; label: string }[], key: K) => {
+      const row = document.createElement('div');
+      row.className = 'opt';
+      row.innerHTML = `<span>${label}</span>`;
+      const cur = normalizeCharacter(c)[key];
+      for (const h of list) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (cur === h.key ? ' sel' : '');
+        b.textContent = h.label;
+        b.onclick = () => { c = { ...c, [key]: h.key }; rebuild(); render(); };
+        row.appendChild(b);
+      }
+      opts.appendChild(row);
+    };
+    chips('服の形', TOP_STYLES, 'topStyle');
+    swRow('服の色', PALETTE.top, 'top');
+    const nc = normalizeCharacter(c);
+    if (nc.topStyle !== 'dress' && nc.topStyle !== 'kimono') chips('下の形', BOTTOM_STYLES, 'bottomStyle');
+    swRow(nc.topStyle === 'kimono' ? '帯の色' : '下の色', PALETTE.bottom, 'bottom');
     swRow('靴', PALETTE.shoes, 'shoes');
+    chips('かざり', ACCESSORIES, 'accessory');
   };
   render();
 
@@ -197,6 +239,8 @@ export function editCharacter(base: CharacterDef | null, canCancel: boolean, kee
       cancelAnimationFrame(pv.raf);
       pv.scene.remove(model.root);
       el.hidden = true;
+      // ゲーム中は 画面の 力（GPU）を 2つ 使わないよう、プレビューを かたづける（101 章の メモリ対策）
+      if (inGame) { pv.gl.dispose(); pv.gl.forceContextLoss(); preview = null; }
       resolve(v);
     };
     (el.querySelector('[data-act="random"]') as HTMLButtonElement).onclick = () => { c = randomCharacter(c); rebuild(); render(); };

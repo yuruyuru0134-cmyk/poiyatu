@@ -31,6 +31,7 @@ export class ViewModel {
     sleeve.position.y = -DIM.armH * 0.3;
     const hand = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), look.hand);
     hand.position.y = -DIM.armH * 0.8;
+    this.handMesh = hand;
     arm.add(sleeve, hand);
     arm.rotation.x = 1.25; // 腕を前へ向ける
     arm.position.set(0, 0, 0);
@@ -44,6 +45,9 @@ export class ViewModel {
   private shirtMat!: THREE.Material;
   private sleeve!: THREE.Mesh;
   private readonly armorSleeve = new THREE.MeshLambertMaterial();
+  private handMesh!: THREE.Mesh;
+  /** 見た目を かえた（102 章） */
+  setLook(c: CharacterDef) { const look = characterLook(c); this.shirtMat = look.sleeve; this.handMesh.material = look.hand; if (this.sleeve.material !== this.armorSleeve) this.sleeve.material = this.shirtMat; }
   /** 胴の防具を着ていたら 袖を その色に（79 章） */
   setSleeve(hex: string | null) { if (hex) { this.armorSleeve.color.set(hex); this.sleeve.material = this.armorSleeve; } else this.sleeve.material = this.shirtMat; }
 

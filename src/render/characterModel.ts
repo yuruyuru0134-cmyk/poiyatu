@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rbox } from './surfaceTex';
 import { characterLook } from './characterLook';
-import type { CharacterDef } from '../entity/character';
+import { hasHairStyle, normalizeCharacter, type CharacterDef } from '../entity/character';
 import { block, blockId, item } from '../core/registry';
 import { iconMainColor, toolIconPixels } from '../ui/icons';
 import type { Renderer } from './renderer';
@@ -24,7 +24,8 @@ export interface CharacterParts {
 }
 
 /** キャラを作る。足元が原点、正面は -z。絵は characterLook（80 章） */
-export function buildCharacter(c: CharacterDef): CharacterParts {
+export function buildCharacter(c0: CharacterDef): CharacterParts {
+  const c = normalizeCharacter(c0);
   const root = new THREE.Group();
   const L = characterLook(c);
   const hairM = L.hairTop;
@@ -51,6 +52,14 @@ export function buildCharacter(c: CharacterDef): CharacterParts {
   const belt = new THREE.Mesh(rbox(DIM.bodyW + 0.02, 0.07, DIM.bodyD + 0.02), L.belt);
   belt.position.y = DIM.legH + 0.04;
   root.add(belt);
+  // スカート（102 章）：こしから ひざまで。足の 動きが 見えるよう 少し 広い
+  if (L.skirt) {
+    const long = c.topStyle === 'kimono';
+    const h = long ? DIM.legH - 0.08 : 0.3;
+    const sk = new THREE.Mesh(rbox(DIM.bodyW + 0.08, h, DIM.bodyD + 0.12), L.skirt);
+    sk.position.y = DIM.legH + 0.02 - h / 2;
+    root.add(sk);
+  }
 
   // 腕（肩を回転の中心にする）。袖口つきの袖と、指のすじの手
   const shoulderY = DIM.legH + DIM.bodyH - 0.05;
@@ -77,21 +86,35 @@ export function buildCharacter(c: CharacterDef): CharacterParts {
   const headMesh = new THREE.Mesh(rbox(DIM.head, DIM.head, DIM.head), L.head);
   headMesh.position.y = DIM.head / 2;
   head.add(headMesh);
-  if (c.hairStyle === 'short' || c.hairStyle === 'long') {
+  if (hasHairStyle(c.hairStyle)) {
+    const hs = c.hairStyle;
+    const add = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, tag: boolean | string = true) => {
+      const m = new THREE.Mesh(rbox(w, h, d), hairM); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.userData.hair = tag; head.add(m); return m;
+    };
     // 頭の上の 髪のかさと、はねた毛
-    const capH = new THREE.Mesh(rbox(DIM.head + 0.05, 0.12, DIM.head + 0.05), hairM);
-    capH.position.y = DIM.head - 0.03;
-    capH.userData.hair = true; head.add(capH);
-    for (const [tx, tz, ry, s] of [[-0.12, 0.05, 0.4, 1], [0.08, -0.1, -0.3, 0.85], [0.15, 0.12, 0.2, 0.7]]) {
-      const tuft = new THREE.Mesh(rbox(0.14 * s, 0.1 * s, 0.16 * s), hairM);
-      tuft.position.set(tx, DIM.head + 0.05, tz);
-      tuft.rotation.set(0.25, ry, 0.15);
-      tuft.userData.hair = true; head.add(tuft);
+    add(DIM.head + 0.05, 0.12, DIM.head + 0.05, 0, DIM.head - 0.03, 0);
+    if (hs === 'spiky') {
+      // ツンツン：上に のびた 毛 7本
+      for (const [tx, tz, rx, rz, s] of [[0, 0, 0, 0, 1.2], [-0.17, 0.04, 0.1, 0.5, 1], [0.17, 0.04, 0.1, -0.5, 1], [-0.08, -0.17, -0.45, 0.2, 0.9], [0.09, -0.17, -0.45, -0.2, 0.9], [-0.1, 0.18, 0.5, 0.25, 0.95], [0.1, 0.18, 0.5, -0.25, 0.95]]) {
+        add(0.12 * s, 0.24 * s, 0.12 * s, tx, DIM.head + 0.1, tz, rx, 0, rz);
+      }
+    } else if (hs !== 'bob') {
+      for (const [tx, tz, ry, s] of [[-0.12, 0.05, 0.4, 1], [0.08, -0.1, -0.3, 0.85], [0.15, 0.12, 0.2, 0.7]]) add(0.14 * s, 0.1 * s, 0.16 * s, tx, DIM.head + 0.05, tz, 0.25, ry, 0.15);
     }
     // 後ろの 髪のふくらみ
-    const backH = new THREE.Mesh(rbox(DIM.head + 0.04, c.hairStyle === 'long' ? DIM.head + 0.28 : DIM.head * 0.55, 0.07), hairM);
-    backH.position.set(0, c.hairStyle === 'long' ? DIM.head / 2 - 0.13 : DIM.head * 0.68, DIM.head / 2 + 0.025);
-    backH.userData.hair = true; head.add(backH);
+    const backLen = hs === 'long' ? DIM.head + 0.28 : hs === 'bob' ? DIM.head * 0.85 : DIM.head * 0.55;
+    add(DIM.head + 0.04, backLen, 0.07, 0, hs === 'long' ? DIM.head / 2 - 0.13 : DIM.head - backLen / 2 + 0.02, DIM.head / 2 + 0.025);
+    if (hs === 'bob') for (const sx of [-1, 1]) add(0.06, DIM.head * 0.75, DIM.head + 0.02, sx * (DIM.head / 2 + 0.02), DIM.head * 0.6, 0.01, 0, 0, 0, 'lock');
+    if (hs === 'pony') {
+      // ポニーテール：後ろの 高い所で むすんで たれる
+      add(0.13, 0.1, 0.1, 0, DIM.head * 0.8, DIM.head / 2 + 0.08);
+      add(0.15, 0.44, 0.13, 0, DIM.head * 0.48, DIM.head / 2 + 0.14, 0.18);
+    }
+    if (hs === 'twin') for (const sx of [-1, 1]) {
+      add(0.1, 0.1, 0.1, sx * (DIM.head / 2 + 0.03), DIM.head * 0.78, 0.12);
+      add(0.13, 0.4, 0.13, sx * (DIM.head / 2 + 0.07), DIM.head * 0.5, 0.14, 0.1, 0, sx * 0.12);
+    }
+    if (hs === 'bun') { add(0.24, 0.2, 0.24, 0, DIM.head + 0.1, 0.1); add(0.12, 0.05, 0.12, 0, DIM.head + 0.02, 0.1); }
     if (c.hairStyle === 'long') {
       for (const sx of [-1, 1]) {
         const lock = new THREE.Mesh(rbox(0.07, DIM.head * 0.95, 0.16), hairM);
@@ -108,8 +131,35 @@ export function buildCharacter(c: CharacterDef): CharacterParts {
     capM.userData.hair = true; brim.userData.hair = true;
     head.add(capM, brim);
   }
+  addAccessory(head, c.accessory, c.hairStyle);
   root.add(head);
   return { root, head, armL, armR, legL, legR, hand, body };
+}
+
+const accMat = new Map<number, THREE.MeshLambertMaterial>();
+const am = (hex: number) => { let m = accMat.get(hex); if (!m) { m = new THREE.MeshLambertMaterial({ color: hex }); accMat.set(hex, m); } return m; };
+/** かざり（102 章）。かぶとを かぶると 髪と いっしょに かくれる（めがねは 見える） */
+function addAccessory(head: THREE.Group, a: string, hs: string) {
+  const H = DIM.head, f = -H / 2 - 0.012;
+  const put = (w: number, h: number, d: number, x: number, y: number, z: number, col: number, tag: boolean | string = true, rz = 0) => {
+    const m = new THREE.Mesh(rbox(w, h, d), am(col)); m.position.set(x, y, z); m.rotation.z = rz; m.userData.hair = tag; head.add(m);
+  };
+  if (a === 'glasses') {
+    // ふち（黒）と レンズ（うすい 水色）
+    for (const sx of [-1, 1]) { put(0.2, 0.15, 0.02, sx * 0.135, H * 0.44, f, 0x1d1a19, 'lock'); put(0.15, 0.1, 0.022, sx * 0.135, H * 0.44, f - 0.002, 0xbfe6ff, 'lock'); }
+    put(0.08, 0.025, 0.02, 0, H * 0.47, f, 0x1d1a19, 'lock');
+  } else if (a === 'ribbon') {
+    const y = hs === 'bun' ? H + 0.05 : H + 0.02, x = hs === 'bun' ? 0 : 0.18, z = hs === 'bun' ? 0.24 : -0.05;
+    put(0.14, 0.12, 0.06, x - 0.09, y, z, 0xe8457a, true, 0.35); put(0.14, 0.12, 0.06, x + 0.09, y, z, 0xe8457a, true, -0.35); put(0.07, 0.07, 0.08, x, y, z, 0xc02a5a);
+  } else if (a === 'crown') {
+    put(H * 0.7, 0.09, H * 0.7, 0, H + 0.1, 0, 0xe8c04a);
+    for (const [x, z] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17], [0, -0.2]]) put(0.07, 0.11, 0.07, x, H + 0.19, z, 0xf2d060);
+    put(0.06, 0.06, 0.02, 0, H + 0.1, -H * 0.35 - 0.012, 0xd64545);
+  } else if (a === 'flower') {
+    const x = -H / 2 - 0.02, y = H * 0.78, z = -0.12;
+    for (const [dy, dz] of [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06]]) put(0.04, 0.07, 0.07, x, y + dy, z + dz, 0xf29ac0);
+    put(0.05, 0.05, 0.05, x - 0.01, y, z, 0xf2d050);
+  }
 }
 
 /** 歩く・腕を振る動き。walk は歩いた距離、speed は 0〜1、swing は 0〜1（腕振りの進み） */

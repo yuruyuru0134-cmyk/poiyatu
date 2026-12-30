@@ -7,6 +7,8 @@
   "pause.resume": "ゲームに戻る",
   "pause.newworld": "新しいワールドで始め直す",
   "pause.help": "操作のしかた",
+  "pause.look": "見た目を かえる",
+  "look.done": "{name} の 見た目を かえた",
   "orient.rotate": "端末を横向きにしてください",
   "pickup": "拾った：{name} ×{count}",
   "inv.title": "持ち物",

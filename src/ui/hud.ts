@@ -1,3 +1,4 @@
+import { editCharacter } from './charScreens';
 import { clearAlive } from '../render/quality';
 import { AchScreen } from './achScreen';
 import { nextDifficulty } from '../gameplay/difficulty';
@@ -170,6 +171,13 @@ export class Hud {
         console.error(e);
         this.toast(t('save.failed'), 3500);
       }
+    });
+    // 見た目を かえる（102 章）
+    this.pauseEl.querySelector('[data-act="look"]')!.addEventListener('click', async () => {
+      this.pauseEl.hidden = true;
+      const c = await editCharacter(this.game.character, true, false, true);
+      this.pauseEl.hidden = false;
+      if (c) { this.game.changeLook(c); this.toast(t('look.done', { name: c.name }), 2000); }
     });
     this.pauseEl.querySelector('[data-act="help"]')!.addEventListener('click', () => {
       const h = this.pauseEl.querySelector('.help') as HTMLElement;

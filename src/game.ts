@@ -264,7 +264,7 @@ export class Game {
   constructor(
     private canvas: HTMLCanvasElement,
     readonly info: WorldInfo,
-    readonly character: CharacterDef,
+    public character: CharacterDef,
     private saved: { player: PlayerSave | null; chunks: Map<string, Uint8Array> } | null = null,
   ) {
     this.seed = info.seed;
@@ -948,6 +948,20 @@ export class Game {
 
   private lastInvSig = '';
   private invSig(): string { const f = (a: Slot[]) => a.map((x) => x.key ? x.key + '*' + x.count + (x.dur ?? '') : '').join(','); return f(this.slots) + '|' + f(this.storage) + '|' + f(this.armor) + '|' + f([this.offhand]); }
+
+  /** 見た目を かえる（102 章）。ゲームの 中の メニューから */
+  changeLook(c: CharacterDef) {
+    this.character = c; this.info.character = c;
+    const old = this.avatar.root, vis = old.visible;
+    this.renderer.scene.remove(old);
+    this.avatar = buildCharacter(c);
+    this.avatar.root.visible = vis;
+    this.avatar.root.position.copy(old.position); this.avatar.root.rotation.copy(old.rotation);
+    this.renderer.scene.add(this.avatar.root);
+    this.avatarArmorKey = ''; this.avatarHeldKey = undefined; this.avatarHeld = null; // 防具と 持ち物を 着せなおす
+    this.viewModel.setLook(c);
+    void this.saveNow();
+  }
 
   private alive() { const m = (performance as { memory?: { usedJSHeapSize: number } }).memory; markAlive({ heap: m ? Math.round(m.usedJSHeapSize / 1e6) : undefined, chunks: this.world.chunks.size }); }
 
