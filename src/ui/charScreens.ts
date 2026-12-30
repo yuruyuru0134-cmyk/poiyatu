@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { B } from '../core/balance';
 import {
-  PALETTE, HAIR_STYLES, TOP_STYLES, BOTTOM_STYLES, ACCESSORIES, hasHairStyle, normalizeCharacter, cleanName, defaultCharacter, deleteCharacter, lastCharacterId, loadCharacters,
+  PALETTE, HAIR_STYLES, BODY_TYPES, TOP_STYLES, BOTTOM_STYLES, ACCESSORIES, hasHairStyle, normalizeCharacter, cleanName, defaultCharacter, deleteCharacter, lastCharacterId, loadCharacters,
   randomCharacter, saveCharacter, setLastCharacter, type CharacterDef,
 } from '../entity/character';
 import { buildCharacter, animateCharacter } from '../render/characterModel';
@@ -195,22 +195,8 @@ export function editCharacter(base: CharacterDef | null, canCancel: boolean, kee
       });
       opts.appendChild(row);
     };
-    swRow('肌の色', PALETTE.skin, 'skin');
-    const hs = document.createElement('div');
-    hs.className = 'opt';
-    hs.innerHTML = '<span>髪型</span>';
-    for (const h of HAIR_STYLES) {
-      const b = document.createElement('button');
-      b.className = 'chip' + (c.hairStyle === h.key ? ' sel' : '');
-      b.textContent = h.label;
-      b.onclick = () => { c = { ...c, hairStyle: h.key }; rebuild(); render(); };
-      hs.appendChild(b);
-    }
-    opts.appendChild(hs);
-    swRow('髪の色', PALETTE.hair, 'hairColor');
-    swRow('目の色', PALETTE.eye, 'eyeColor');
     // 服の形・下の形・かざり（102 章）
-    const chips = <K extends 'topStyle' | 'bottomStyle' | 'accessory'>(label: string, list: { key: string; label: string }[], key: K) => {
+    const chips = <K extends 'topStyle' | 'bottomStyle' | 'accessory' | 'bodyType'>(label: string, list: { key: string; label: string }[], key: K) => {
       const row = document.createElement('div');
       row.className = 'opt';
       row.innerHTML = `<span>${label}</span>`;
@@ -224,6 +210,21 @@ export function editCharacter(base: CharacterDef | null, canCancel: boolean, kee
       }
       opts.appendChild(row);
     };
+    swRow('肌の色', PALETTE.skin, 'skin');
+    chips('体型', BODY_TYPES, 'bodyType');
+    const hs = document.createElement('div');
+    hs.className = 'opt';
+    hs.innerHTML = '<span>髪型</span>';
+    for (const h of HAIR_STYLES) {
+      const b = document.createElement('button');
+      b.className = 'chip' + (c.hairStyle === h.key ? ' sel' : '');
+      b.textContent = h.label;
+      b.onclick = () => { c = { ...c, hairStyle: h.key }; rebuild(); render(); };
+      hs.appendChild(b);
+    }
+    opts.appendChild(hs);
+    swRow('髪の色', PALETTE.hair, 'hairColor');
+    swRow('目の色', PALETTE.eye, 'eyeColor');
     chips('服の形', TOP_STYLES, 'topStyle');
     swRow('服の色', PALETTE.top, 'top');
     const nc = normalizeCharacter(c);

@@ -1,7 +1,7 @@
 import asyncio
 from playwright.async_api import async_playwright
 from PIL import Image
-CFG=[['ツインテール','着物','めがね'],['おだんご','パーカー','スカート','リボン'],['ツンツン','しましま','半ズボン','花'],['おかっぱ','ワンピース','なし'],['ポニーテール','ジャケット','長ズボン','かんむり']]
+CFG=[['ふつう','短い','シャツ','長ズボン','なし'],['ほそめ','ポニーテール','Tシャツ']]
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -24,6 +24,6 @@ async def main():
         w,h=ims[0][0].size; out=Image.new('RGB',(w*4,h*len(ims)))
         for i,r in enumerate(ims):
             for j,im in enumerate(r): out.paste(im.convert('RGB'),(j*w,i*h))
-        out.thumbnail((1400,2000)); out.save('/home/claude/qa/look_gallery.png')
+        out.thumbnail((1400,2000)); out.save('/home/claude/qa/body_gallery.png')
         await b.close()
 asyncio.run(main())

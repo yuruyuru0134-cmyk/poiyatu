@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rbox } from './surfaceTex';
 import { characterLook } from './characterLook';
-import { hasHairStyle, normalizeCharacter, type CharacterDef } from '../entity/character';
+import { armScale, hasHairStyle, normalizeCharacter, type CharacterDef } from '../entity/character';
 import { block, blockId, item } from '../core/registry';
 import { iconMainColor, toolIconPixels } from '../ui/icons';
 import type { Renderer } from './renderer';
@@ -63,19 +63,21 @@ export function buildCharacter(c0: CharacterDef): CharacterParts {
 
   // 腕（肩を回転の中心にする）。袖口つきの袖と、指のすじの手
   const shoulderY = DIM.legH + DIM.bodyH - 0.05;
+  // 体型（103 章）：ほそめは 腕の はばが 3/4
+  const AW = DIM.arm * armScale(c.bodyType);
   const mkArm = (x: number) => {
     const g = new THREE.Group();
     g.position.set(x, shoulderY, 0);
-    const sleeve = new THREE.Mesh(rbox(DIM.arm, DIM.armH * 0.6, DIM.arm), L.sleeve);
+    const sleeve = new THREE.Mesh(rbox(AW, DIM.armH * 0.6, DIM.arm), L.sleeve);
     sleeve.position.y = -DIM.armH * 0.3;
-    const handM = new THREE.Mesh(rbox(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), L.hand);
+    const handM = new THREE.Mesh(rbox(AW * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), L.hand);
     handM.position.y = -DIM.armH * 0.8;
     g.add(sleeve, handM);
     root.add(g);
     return g;
   };
-  const armL = mkArm(-(DIM.bodyW / 2 + DIM.arm / 2));
-  const armR = mkArm(DIM.bodyW / 2 + DIM.arm / 2);
+  const armL = mkArm(-(DIM.bodyW / 2 + AW / 2));
+  const armR = mkArm(DIM.bodyW / 2 + AW / 2);
   const hand = new THREE.Group();
   hand.position.set(0, -DIM.armH + 0.02, -0.05);
   armR.add(hand);

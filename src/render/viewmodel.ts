@@ -1,7 +1,7 @@
 // キャラ目線（一人称）のときに画面右下に見える「腕と持ち物」（14 の 6章）
 // 壁にめり込まないよう、別の場面として最後に手前へ描く
 import * as THREE from 'three';
-import { PALETTE, type CharacterDef } from '../entity/character';
+import { PALETTE, armScale, type CharacterDef } from '../entity/character';
 import { buildHeldItem, DIM } from './characterModel';
 import { characterLook } from './characterLook';
 import type { Renderer } from './renderer';
@@ -32,6 +32,7 @@ export class ViewModel {
     const hand = new THREE.Mesh(new THREE.BoxGeometry(DIM.arm * 0.95, DIM.armH * 0.4, DIM.arm * 0.95), look.hand);
     hand.position.y = -DIM.armH * 0.8;
     this.handMesh = hand;
+    this.armW(c);
     arm.add(sleeve, hand);
     arm.rotation.x = 1.25; // 腕を前へ向ける
     arm.position.set(0, 0, 0);
@@ -47,7 +48,8 @@ export class ViewModel {
   private readonly armorSleeve = new THREE.MeshLambertMaterial();
   private handMesh!: THREE.Mesh;
   /** 見た目を かえた（102 章） */
-  setLook(c: CharacterDef) { const look = characterLook(c); this.shirtMat = look.sleeve; this.handMesh.material = look.hand; if (this.sleeve.material !== this.armorSleeve) this.sleeve.material = this.shirtMat; }
+  setLook(c: CharacterDef) { const look = characterLook(c); this.armW(c); this.shirtMat = look.sleeve; this.handMesh.material = look.hand; if (this.sleeve.material !== this.armorSleeve) this.sleeve.material = this.shirtMat; }
+  private armW(c: CharacterDef) { const k = armScale(c.bodyType); this.sleeve.scale.x = k; this.handMesh.scale.x = k; }
   /** 胴の防具を着ていたら 袖を その色に（79 章） */
   setSleeve(hex: string | null) { if (hex) { this.armorSleeve.color.set(hex); this.sleeve.material = this.armorSleeve; } else this.sleeve.material = this.shirtMat; }
 

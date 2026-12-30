@@ -9,6 +9,8 @@ export type TopStyle = 'shirt' | 'tee' | 'hoodie' | 'jacket' | 'stripe' | 'kimon
 export type BottomStyle = 'pants' | 'shorts' | 'skirt';
 /** かざり（102 章） */
 export type Accessory = 'none' | 'glasses' | 'ribbon' | 'crown' | 'flower';
+/** 体型（103 章）：ほそめは 腕が 細い（本家の 細い腕の モデルと 同じ 考え） */
+export type BodyType = 'normal' | 'slim';
 
 export interface CharacterDef {
   id: string;
@@ -24,6 +26,7 @@ export interface CharacterDef {
   topStyle?: TopStyle;
   bottomStyle?: BottomStyle;
   accessory?: Accessory;
+  bodyType?: BodyType;
   createdAt: string;
 }
 
@@ -60,6 +63,12 @@ export const BOTTOM_STYLES: { key: BottomStyle; label: string }[] = [
   { key: 'shorts', label: '半ズボン' },
   { key: 'skirt', label: 'スカート' },
 ];
+export const BODY_TYPES: { key: BodyType; label: string }[] = [
+  { key: 'normal', label: 'ふつう' },
+  { key: 'slim', label: 'ほそめ' },
+];
+/** 腕の 太さの 倍率（ほそめは 4ドットの 腕を 3ドットに した 割合） */
+export const armScale = (b: BodyType | undefined) => (b === 'slim' ? 0.75 : 1);
 export const ACCESSORIES: { key: Accessory; label: string }[] = [
   { key: 'none', label: 'なし' },
   { key: 'glasses', label: 'めがね' },
@@ -76,14 +85,14 @@ export function normalizeCharacter(c: CharacterDef): Required<CharacterDef> {
     ...c,
     skin: idx(c.skin, PALETTE.skin.length), hairStyle: pick(c.hairStyle, HAIR_STYLES), hairColor: idx(c.hairColor, PALETTE.hair.length),
     eyeColor: idx(c.eyeColor, PALETTE.eye.length), top: idx(c.top, PALETTE.top.length), bottom: idx(c.bottom, PALETTE.bottom.length), shoes: idx(c.shoes, PALETTE.shoes.length),
-    topStyle: pick(c.topStyle, TOP_STYLES), bottomStyle: pick(c.bottomStyle, BOTTOM_STYLES), accessory: pick(c.accessory, ACCESSORIES),
+    topStyle: pick(c.topStyle, TOP_STYLES), bottomStyle: pick(c.bottomStyle, BOTTOM_STYLES), accessory: pick(c.accessory, ACCESSORIES), bodyType: pick(c.bodyType, BODY_TYPES),
   };
 }
 /** 髪の毛が ある 髪型 */
 export const hasHairStyle = (h: HairStyle) => h !== 'bald' && h !== 'cap';
 
 export function defaultCharacter(): CharacterDef {
-  return { id: newId(), name: 'ぼうけんしゃ', skin: 1, hairStyle: 'short', hairColor: 0, eyeColor: 0, top: 0, bottom: 0, shoes: 0, topStyle: 'shirt', bottomStyle: 'pants', accessory: 'none', createdAt: new Date().toISOString() };
+  return { id: newId(), name: 'ぼうけんしゃ', skin: 1, hairStyle: 'short', hairColor: 0, eyeColor: 0, top: 0, bottom: 0, shoes: 0, topStyle: 'shirt', bottomStyle: 'pants', accessory: 'none', bodyType: 'normal', createdAt: new Date().toISOString() };
 }
 
 export function randomCharacter(base: CharacterDef): CharacterDef {
@@ -97,6 +106,7 @@ export function randomCharacter(base: CharacterDef): CharacterDef {
     top: r(PALETTE.top.length),
     bottom: r(PALETTE.bottom.length),
     shoes: r(PALETTE.shoes.length),
+    bodyType: BODY_TYPES[r(BODY_TYPES.length)].key,
     topStyle: TOP_STYLES[r(TOP_STYLES.length)].key,
     bottomStyle: BOTTOM_STYLES[r(BOTTOM_STYLES.length)].key,
     accessory: r(3) ? 'none' : ACCESSORIES[1 + r(ACCESSORIES.length - 1)].key,
