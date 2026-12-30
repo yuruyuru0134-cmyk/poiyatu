@@ -1,6 +1,6 @@
 import { riftsNear } from '../world/rifts';
 import { structsNear } from '../world/villages';
-import { CITIES } from '../world/japan';
+import { CITIES, FUJI } from '../world/japan';
 import { fitView, nextZoom } from './mapView';
 // 地図の画面（38 の 1章）。歩いた所だけ色が付く。指でなぞって動かす
 import { B } from '../core/balance';
@@ -199,6 +199,14 @@ export class MapScreen {
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
         ctx.font = 'bold 13px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(c.name, sx2, sz2 - 14); ctx.fillStyle = '#fff'; ctx.fillText(c.name, sx2, sz2 - 14);
       }
+      // 富士山：白い 雪の かさの 三角
+      { const fx = (FUJI.x - cx) * s + W / 2, fz = (FUJI.z - cz) * s + H / 2;
+        if (fx > -40 && fz > -30 && fx < W + 40 && fz < H + 30) {
+          ctx.fillStyle = '#5a6b8a'; ctx.beginPath(); ctx.moveTo(fx, fz - 12); ctx.lineTo(fx + 13, fz + 8); ctx.lineTo(fx - 13, fz + 8); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(fx, fz - 12); ctx.lineTo(fx + 5, fz - 4); ctx.lineTo(fx - 5, fz - 4); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fx, fz - 12); ctx.lineTo(fx + 13, fz + 8); ctx.lineTo(fx - 13, fz + 8); ctx.closePath(); ctx.stroke();
+          ctx.font = 'bold 13px sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(FUJI.name, fx, fz - 22); ctx.fillStyle = '#fff'; ctx.fillText(FUJI.name, fx, fz - 22);
+        } }
       ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     }
     // 拠点（100 章）：青い 家の しるしと 名前。復活地点は 金の ふち

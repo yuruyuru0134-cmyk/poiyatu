@@ -1,5 +1,5 @@
 // 地形生成（09 地形生成仕様書）。同じシードなら必ず同じ地形になる
-import { japanBiome, japanHeight, japanInfluence } from './japan';
+import { fujiHeight, japanBiome, japanHeight, japanInfluence } from './japan';
 import { createNoise2D, createNoise3D } from 'simplex-noise';
 import { makeRng, rngFor, randInt, type Rand } from '../core/rng';
 import { B, CHUNK, HEIGHT, SEA } from '../core/balance';
@@ -110,7 +110,9 @@ export class TerrainGenerator {
     // 日本列島（96 章）：まわりの海と 島に なめらかに かえる
     const jw = japanInfluence(x, z);
     if (jw > 0) h += (japanHeight(x, z, n, m) - h) * jw;
-    return Math.max(2, Math.min(HEIGHT - 20, Math.floor(h)));
+    // ふつうは 空に 20マス あける。富士山（104 章）だけ 上まで
+    const top = jw > 0 && fujiHeight(x, z) > 0 ? HEIGHT - 4 : HEIGHT - 20;
+    return Math.max(2, Math.min(top, Math.floor(h)));
   }
 
   /** 川の水の見た目の流れの向き（42 の 3章）。川の帯（ノイズが 0 に近い所）の中なら、帯にそった向き。
@@ -386,6 +388,8 @@ export class TerrainGenerator {
         const h = heights[lz * CHUNK + lx];
         const y = h - 1;
         if (y < SEA + S.minAboveSea) continue;
+        // 富士山（104 章）は 水が しみこむ 山なので 湧き水を 置かない（置くと 急な 斜面が 滝だらけに なった）
+        if (fujiHeight(cx * CHUNK + lx, cz * CHUNK + lz) > 0) continue;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           if (h - heights[(lz + dz) * CHUNK + lx + dx] < S.minCliff) continue;
           if (c.get(lx + dx, y, lz + dz) !== AIR || c.get(lx, y, lz) === AIR || c.get(lx, y + 1, lz) === AIR) continue;

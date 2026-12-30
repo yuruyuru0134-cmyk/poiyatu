@@ -46,3 +46,4 @@ describe('日本列島（96 章）', () => {
     expect(CITIES.some((c) => c.style === 'izumo')).toBe(true);
   });
 });
+

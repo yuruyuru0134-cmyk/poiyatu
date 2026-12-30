@@ -1,6 +1,6 @@
 // 海の上の日本列島（96 章）：島の形・高さ・都市の建物
 // 島は「円をならべた形」（data/japan.json）。経度・緯度を ブロックの場所に かえる（1度＝scale マス）
-import { B, SEA } from '../core/balance';
+import { B, HEIGHT, SEA } from '../core/balance';
 import { AIR, blockId } from '../core/registry';
 import { rngFor } from '../core/rng';
 import JP from '../data/japan.json';
@@ -54,6 +54,20 @@ export function cityNear(x: number, z: number, extra = 0): City | null {
 }
 
 /** 日本列島の 地面の高さ。n＝ゆらぎ（-1〜1）、m＝山の強さ（0〜1） */
+// ===== 富士山（104 章）=====
+const F = B.fuji;
+const [FX, FZ] = toBlock(F.lon, F.lat);
+/** 火口の ふちの 高さ（いちばん 高い所） */
+const RIM = Math.min(HEIGHT - 4, Math.round(SEA + 1 + F.height * Math.pow(1 - F.crater / F.radius, F.pow)));
+export const FUJI = { x: FX, z: FZ, rimY: RIM, name: '富士山' };
+/** 富士山の 高さ（すそが ひろく、上ほど 急な 形。てっぺんに 火口）。富士山の 外は -1 */
+export function fujiHeight(x: number, z: number): number {
+  const d = Math.hypot(x - FX, z - FZ);
+  if (d >= F.radius) return -1;
+  if (d < F.crater) return RIM - F.craterDepth * Math.pow(1 - d / F.crater, 0.7); // 火口：ふちから 下へ くぼむ
+  return Math.min(HEIGHT - 4, SEA + 1 + F.height * Math.pow(1 - d / F.radius, F.pow));
+}
+
 export function japanHeight(x: number, z: number, n: number, m: number): number {
   const { v } = inland(x, z, n);
   let h: number;
@@ -66,6 +80,9 @@ export function japanHeight(x: number, z: number, n: number, m: number): number 
     const al = Math.max(0, 1 - Math.hypot(x - ax, z - az) / (C.scale * 1.2));
     h += al * al * Math.max(0, v - 0.2) * C.alps;
   }
+  // 富士山：まわりの 地面より 高い 所だけ 山に する（海の 近くでも 陸に なる）
+  const fh = fujiHeight(x, z);
+  if (fh > h) h = fh;
   // 都市の所は 平らに（海の上でも 陸にする）
   for (const c of CITIES) {
     const d = Math.hypot(x - c.x, z - c.z), R = c.size + C.cityBlend;

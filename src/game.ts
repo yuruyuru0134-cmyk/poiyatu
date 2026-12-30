@@ -68,7 +68,7 @@ import { clockText, dayNumber, daylight, isNight, sunAngle, twilight } from './g
 import { Health, explosionDamage, fallDamage } from './gameplay/health';
 import { Weather } from './gameplay/weather';
 import { applyLayout } from './ui/layout';
-import { ALTAR_OFFSET, CITIES, cityNear } from './world/japan';
+import { ALTAR_OFFSET, CITIES, FUJI, cityNear } from './world/japan';
 import { cityPlan } from './world/villages';
 import { noticeOpen, pushNotice } from './ui/notice';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
@@ -179,6 +179,7 @@ export class Game {
   private zoom = false;
   /** 96 章：いま いる都市・ワープの まち時間・神器が そろった */
   private inCity = '';
+  private onFuji = false;
   private tpHold = 0;
   private tpY = 0;
   /** ワープ先の 高さ（拠点へ 飛ぶとき。null なら 地面の 上） */
@@ -2754,6 +2755,10 @@ export class Game {
     if (this.dim !== 'over' || this.tickCount % 20 !== 0) return;
     // 都市に 入った
     const c = cityNear(p.x, p.z);
+    // 富士山の てっぺん（104 章）
+    const atTop = this.dim === 'over' && Math.hypot(p.x - FUJI.x, p.z - FUJI.z) < B.fuji.summitNear && p.y >= FUJI.rimY - 7;
+    if (atTop && !this.onFuji) { this.hud.toast(t('fuji.top'), 3200); this.sfx.bell(); }
+    this.onFuji = atTop;
     if ((c?.key ?? '') !== this.inCity) {
       this.inCity = c?.key ?? '';
       if (c) { this.hud.toast(t('japan.enter', { name: c.name }), 2600); const seen = (this.info.cities ??= []); if (!seen.includes(c.key)) { seen.push(c.key); if (seen.length >= CITIES.length) this.hud.toast(t('japan.all'), 3000); } }
@@ -3226,6 +3231,8 @@ export class Game {
   private secretWord(text: string, x: number, y: number, z: number) {
     const w = text.replace(/[\s　！!。、]/g, '');
     // 日本列島の 都市の名前（ひらがな）で その都市へ（96 章）
+    // 富士山（104 章）：火口の ふちへ
+    if ((w === 'ふじさん' || w === 'ふじ') && this.dim === 'over') { this.cityWarp(FUJI.x + 0.5, FUJI.z - B.fuji.crater - 1.5); this.hud.toast(t('fuji.warp'), 2600); this.achieve(this.ach.event('secret')); return; }
     const city = CITIES.find((c) => c.kana === w) ?? (w === 'にっぽん' ? CITIES.find((c) => c.key === 'tokyo') : undefined);
     if (city && this.dim === 'over') { this.cityWarp(city.x + 0.5, city.z + city.size * 0.5 + 0.5); this.hud.toast(t('japan.warp', { name: city.name }), 2600); this.achieve(this.ach.event('secret')); return; }
     const kind = (B.secrets as Record<string, string>)[w];

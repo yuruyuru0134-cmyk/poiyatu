@@ -2936,6 +2936,16 @@
     "residentDist": 80,
     "enterToast": true
   },
+  "fuji": {
+    "lon": 138.7274,
+    "lat": 35.3606,
+    "radius": 72,
+    "height": 60,
+    "pow": 1.55,
+    "crater": 5,
+    "craterDepth": 6,
+    "summitNear": 7
+  },
   "orochi": {
     "_note": "96 章：ヤマタノオロチ（出雲）。八塩折の酒で よわる（神話と同じ）",
     "near": 26,
