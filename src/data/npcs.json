@@ -698,5 +698,91 @@
       "ゆっくり 登ってね。"
     ],
     "trades": []
+  },
+  {
+    "key": "kaguyahime",
+    "lines": [
+      "ようこそ 月の都へ。"
+    ],
+    "trades": []
+  },
+  {
+    "key": "tsuki_usagi",
+    "lines": [
+      "ぺったん ぺったん。月で おもちを ついているよ。",
+      "地球から 月を 見ると、うさぎが もちを ついている ように 見えるって 言われているよ。",
+      "おもちを どうぞ。1日に 1こ あげるね。"
+    ],
+    "trades": []
+  },
+  {
+    "key": "uchu_hikoushi",
+    "lines": [
+      "ここは 宇宙ステーション。宇宙で 実験を したり、地球を 見守ったり しているよ。",
+      "星のかけらを もってきたら、宇宙の 道具と 交換するよ。",
+      "ステーションの まわりは 重さが ほとんど ないんだ。本物の 宇宙ステーションでも、ものが ぷかぷか うくよ。"
+    ],
+    "trades": [
+      {
+        "give": [
+          {
+            "item": "star_shard",
+            "count": 3
+          }
+        ],
+        "get": {
+          "item": "rocket",
+          "count": 4
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "star_shard",
+            "count": 5
+          }
+        ],
+        "get": {
+          "item": "golden_apple",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "star_shard",
+            "count": 2
+          }
+        ],
+        "get": {
+          "item": "space_food",
+          "count": 3
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "star_shard",
+            "count": 8
+          }
+        ],
+        "get": {
+          "item": "space_helmet",
+          "count": 1
+        }
+      },
+      {
+        "give": [
+          {
+            "item": "moon_rock",
+            "count": 16
+          }
+        ],
+        "get": {
+          "item": "star_shard",
+          "count": 1
+        }
+      }
+    ]
   }
 ]

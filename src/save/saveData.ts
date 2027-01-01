@@ -67,6 +67,8 @@ export interface WorldInfo {
   elders?: string[];
   /** 96 章：行った都市・三種の神器がそろった・ヤマタノオロチを たおした */
   cities?: string[];
+  /** 宇宙の イベント（107 章）：見つけた 宝・わたした 宝・ごほうび・リングの 記録・おもちの 日 */
+  space?: { found: string[]; given: string[]; rewarded: boolean; ringBest?: number; ringClear?: boolean; mochiDay?: number; burned?: boolean };
   /** 富士山（105 章）：焼印・お鉢巡り・御来光・もらった お守り・まだ とどいていない 手紙 */
   fuji?: { stamps: number[]; ohachi: number[]; goraiko: boolean; goraikoDay?: number; got: string[]; letters: number };
   sacred?: boolean;

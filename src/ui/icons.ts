@@ -716,3 +716,14 @@ ICONS.fuji_letter = (px) => {
   for (let i = 0; i < 6; i++) { px(1 + i, 5 + i, '#b8a888'); px(14 - i, 5 + i, '#b8a888'); }
   for (let y = 7; y <= 10; y++) for (let x = 10 - (10 - y); x <= 10 + (10 - y) && x <= 13; x++) if (x >= 8) px(x, y, y <= 8 ? '#ffffff' : '#5a6b8a'); // 富士山の 切手
 };
+
+// 107 章：竹取物語の 5つの 宝・天の羽衣・不死の薬・月の おもち・宇宙食
+ICONS.hotoke_hachi = (px) => { for (let y = 8; y <= 13; y++) for (let x = 3 + (y - 8); x <= 12 - (y - 8) / 2; x++) px(x, y, y === 8 ? '#5a5a62' : '#2e2e34'); for (let x = 2; x <= 13; x++) px(x, 8, '#6a6a74'); px(6, 10, '#8888a0'); };
+ICONS.horai_eda = (px) => { for (let i = 0; i < 10; i++) px(3 + i, 14 - i, '#c8a040'); for (const [x, y] of [[6, 9], [9, 6], [11, 4], [5, 12], [8, 8], [12, 7]]) { px(x, y, '#ffffff'); px(x + 1, y, '#e0f0ff'); px(x, y - 1, '#f2d060'); } px(13, 3, '#5ad0ff'); px(4, 9, '#5ad0ff'); };
+ICONS.hinezumi_kawa = (px) => { for (let y = 3; y <= 13; y++) for (let x = 4; x <= 11; x++) px(x, y, (x + y) % 3 ? '#e84a2a' : '#f2a040'); for (let y = 3; y <= 6; y++) { px(2, y + 1, '#e84a2a'); px(13, y + 1, '#e84a2a'); } px(7, 2, '#ffd060'); px(8, 2, '#ffd060'); };
+ICONS.ryu_tama = (px) => { for (let y = 3; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 4.8) px(x, y, d < 2 ? '#ffffff' : d < 3.5 ? '#9ff0e0' : '#3ab0a0'); } px(6, 5, '#ffffff'); for (let x = 2; x <= 13; x++) px(x, 14, '#c8a040'); };
+ICONS.tsubame_kai = (px) => { for (let y = 5; y <= 12; y++) for (let x = 3; x <= 12; x++) { const d = Math.hypot((x - 7.5) / 1.2, y - 9); if (d < 4) px(x, y, (x % 2) ? '#f4e6d0' : '#e6c8a8'); } for (let x = 5; x <= 10; x++) px(x, 9, '#b08860'); px(7, 4, '#2a2a40'); px(8, 4, '#2a2a40'); px(6, 3, '#2a2a40'); px(9, 3, '#2a2a40'); };
+ICONS.hagoromo = (px) => { for (let y = 2; y <= 14; y++) { const w = 3 + Math.round(Math.sin(y * 0.6) * 2); for (let x = 8 - w; x <= 7 + w; x++) px(x, y, y % 3 ? '#e8f4ff' : '#c8e0ff'); } for (let y = 2; y <= 14; y += 3) px(2, y, '#f2d060'); for (let y = 3; y <= 14; y += 3) px(13, y, '#f2d060'); };
+ICONS.fushi_kusuri = (px) => { for (let y = 6; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, y === 6 || x === 4 || x === 11 || y === 14 ? '#7a5a2a' : '#c8a040'); for (let x = 6; x <= 9; x++) for (let y = 3; y <= 5; y++) px(x, y, '#d83a3a'); px(7, 9, '#ffffff'); px(8, 9, '#ffffff'); px(7, 10, '#ffffff'); px(8, 11, '#ffffff'); };
+ICONS.tsuki_mochi = (px) => { for (let y = 6; y <= 13; y++) for (let x = 2; x <= 13; x++) { const d = Math.hypot((x - 7.5) / 1.4, (y - 10) / 0.9); if (d < 4) px(x, y, d < 3 ? '#fbfbf6' : '#e8e4d8'); } for (let y = 3; y <= 8; y++) for (let x = 5; x <= 10; x++) { const d = Math.hypot(x - 7.5, y - 6); if (d < 2.8) px(x, y, '#fbfbf6'); } px(7, 5, '#f2b8c8'); };
+ICONS.space_food = (px) => { for (let y = 2; y <= 14; y++) for (let x = 4; x <= 11; x++) px(x, y, y <= 3 ? '#b8bcc4' : y === 8 ? '#3a6ad0' : '#e8e8ec'); px(6, 10, '#e0a030'); px(9, 11, '#d83a3a'); px(7, 12, '#3aa86a'); };

@@ -2648,6 +2648,21 @@
     "eyeBreak": 0.2
   },
   "space": {
+    "sites": {
+      "moon": [0, 60, -240, 20],
+      "station": [0, 60, 132, 6],
+      "treasures": [
+        { "key": "hotoke_hachi", "at": [170, 70, 20] },
+        { "key": "horai_eda", "at": [-160, 80, 60] },
+        { "key": "hinezumi_kawa", "at": [120, 55, -150] },
+        { "key": "ryu_tama", "at": [-140, 66, -170] },
+        { "key": "tsubame_kai", "at": [60, 88, 210] }
+      ],
+      "rings": { "count": 8, "z0": 22, "gap": 13, "y": 70, "swayX": 7, "swayY": 6, "r": 3 },
+      "residentDist": 70
+    },
+    "ringNear": 2.6,
+    "shower": { "every": 2400, "chance": 0.35, "count": 8, "ticks": 400, "speed": 5, "catch": 2.2, "dist": 18 },
     "field": 9,
     "escapeSpeed": 12,
     "thrust": 14,

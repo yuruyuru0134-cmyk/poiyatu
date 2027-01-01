@@ -74,6 +74,7 @@ import { noticeOpen, pushNotice } from './ui/notice';
 import { showTalk, talkOpen } from './ui/talk';
 import { IDENTITY, anglesFor, frameOf, frameWorld, lookDir, nearestRock, surfaceDist, toLocal, toWorld, turnWith, upFor, type Frame, type Up } from './gameplay/spaceGravity';
 import type { Rock } from './world/space';
+import { MOON, RINGS, RING_R, TREASURES, spaceSites, treasureAt } from './world/spaceSites';
 import { OHACHI, STAMPS, STATIONS, isPostBox, stationNear } from './world/fuji';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
@@ -1049,6 +1050,110 @@ export class Game {
     p.fallDistance = 0; p.landedFall = 0; // 宇宙は 落ちても いたくない（82 章）
   }
 
+  // ===== 宇宙の イベント（107 章） =====
+  private get sv() { return (this.info.space ??= { found: [], given: [], rewarded: false }); }
+  private ringNext = 0; private ringStart = 0; private ringPrev: [number, number, number] | null = null;
+  private shower: { x: number; y: number; z: number; vx: number; vy: number; vz: number }[] = []; private showerLeft = 0;
+  private spaceEvents() {
+    const p = this.player, S = B.space;
+    // 住む人：かぐや姫・月の うさぎ・宇宙飛行士
+    if (this.tickCount % 40 === 0) for (const h of spaceSites().houses) {
+      if (Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z) > S.sites.residentDist || this.mobs.list.some((m) => m.kind === h.job && m.home && Math.hypot(m.home.x - h.x, m.home.z - h.z) < 1)) continue;
+      if (!this.world.getChunk(Math.floor(h.x / CHUNK), Math.floor(h.z / CHUNK))) continue;
+      const m = this.mobs.add(h.job, h.x, h.y, h.z); m.home = { x: h.x, z: h.z };
+    }
+    // 星の リング：順番に くぐる（1つめで スタート、さいごで ゴール）
+    const c: [number, number, number] = [p.x + p.up[0] * 0.9, p.y + p.up[1] * 0.9, p.z + p.up[2] * 0.9];
+    const prev = this.ringPrev; this.ringPrev = c;
+    const g = RINGS[this.ringNext];
+    if (prev && g && (prev[2] - g.z) * (c[2] - g.z) <= 0 && prev[2] !== c[2] && Math.hypot(c[0] - g.x, c[1] - g.y) <= RING_R) {
+      if (this.ringNext === 0) { this.ringStart = this.tickCount; this.hud.toast(t('ring.start', { n: RINGS.length }), 1800); }
+      this.ringNext++; this.sfx.xp();
+      if (this.ringNext >= RINGS.length) {
+        const sec = Math.round((this.tickCount - this.ringStart) / 2) / 10, sv = this.sv;
+        const best = sv.ringBest === undefined || sec < sv.ringBest;
+        if (best) sv.ringBest = sec;
+        this.hud.toast(t(best ? 'ring.best' : 'ring.goal', { sec, best: sv.ringBest ?? sec }), 3600); this.sfx.bell();
+        if (!sv.ringClear) { sv.ringClear = true; this.gift('star_shard', 5); this.achieve(this.ach.event('secret')); }
+        this.ringNext = 0; void this.saveNow();
+      } else if (this.ringNext > 1) this.hud.toast(t('ring.pass', { i: this.ringNext, n: RINGS.length }), 1000);
+    }
+    if (this.ringNext > 0 && this.tickCount - this.ringStart > 20 * 180) { this.ringNext = 0; this.hud.toast(t('ring.reset'), 2000); }
+    // 次の リングに 金の 光（近い ときだけ）
+    const nx = RINGS[this.ringNext];
+    if (nx && this.tickCount % 10 === 0 && Math.hypot(nx.x - p.x, nx.y - p.y, nx.z - p.z) < 60) this.effects.poof(nx.x + 0.5, nx.y + 0.5, nx.z + 0.5, 0xffd25a);
+    // 流れ星の 雨：ときどき 近くを 流れ星の 群れが 横切る。さわると 星のかけら
+    const SH = S.shower;
+    if (!this.showerLeft && this.tickCount % SH.every === 0 && Math.random() < SH.chance) this.startShower();
+    if (this.showerLeft > 0) {
+      this.showerLeft--;
+      for (let i = this.shower.length - 1; i >= 0; i--) {
+        const s = this.shower[i];
+        s.x += s.vx / 20; s.y += s.vy / 20; s.z += s.vz / 20;
+        if (this.tickCount % 2 === 0) this.effects.poof(s.x, s.y, s.z, i % 2 ? 0xfff0a0 : 0xa0d8ff);
+        if (Math.hypot(s.x - c[0], s.y - c[1], s.z - c[2]) < SH.catch) { this.shower.splice(i, 1); this.gift('star_shard', 1); this.sfx.xp(); this.hud.toast(t('shower.got'), 1000); }
+      }
+      if (!this.showerLeft) this.shower = [];
+    }
+  }
+  private startShower() {
+    const p = this.player, SH = B.space.shower;
+    const a = (this.tickCount * 0.618) % (Math.PI * 2), dx = Math.cos(a), dz = Math.sin(a);
+    this.shower = Array.from({ length: SH.count }, (_, i) => ({ x: p.x - dx * SH.dist + (i % 4 - 1.5) * 3, y: p.y + 1 + (Math.floor(i / 4) - 0.5) * 3 + (i % 3) - 1, z: p.z - dz * SH.dist + ((i * 7) % 5 - 2) * 2, vx: dx * SH.speed, vy: 0, vz: dz * SH.speed }));
+    this.showerLeft = SH.ticks;
+    this.hud.toast(t('shower.start'), 2600);
+  }
+  private openTreasure(key: string) {
+    const sv = this.sv;
+    if (sv.found.includes(key)) { this.hud.toast(t('moon.empty'), 1600); return; }
+    sv.found.push(key); this.gift(key, 1); this.sfx.bell();
+    this.hud.toast(t('moon.found', { name: item(key)?.name ?? key, n: sv.found.length }), 3000);
+    void this.saveNow();
+  }
+  /** 方角と きょり（月の都から） */
+  private hintFor(key: string) {
+    const tr = TREASURES.find((x) => x.key === key)!, p = this.player;
+    return t('moon.hint', { name: item(key)?.name ?? key, dir: this.dirWord(tr.x - p.x, tr.z - p.z), m: Math.round(Math.hypot(tr.x - p.x, tr.z - p.z)) });
+  }
+  private kaguyaTalk() {
+    const sv = this.sv, all = TREASURES.map((x) => x.key!);
+    const lines = [t('moon.hello')];
+    const btns: { label: string; act: () => void }[] = [];
+    const have = all.filter((k) => !sv.given.includes(k) && this.hasItem(k));
+    if (sv.rewarded) lines.push(t('moon.thanks'));
+    else {
+      lines.push(t('moon.ask'), t('moon.count', { n: sv.given.length }));
+      for (const k of all) if (!sv.given.includes(k) && !this.hasItem(k)) lines.push(this.hintFor(k));
+      if (have.length) btns.push({ label: t('moon.give', { n: have.length }), act: () => {
+        for (const k of have) { removeItem(this.allSlots(), k, 1); sv.given.push(k); }
+        this.hud.renderHotbar();
+        if (sv.given.length >= all.length && !sv.rewarded) {
+          sv.rewarded = true; this.gift('hagoromo', 1); this.gift('fushi_kusuri', 1); this.sfx.bell(); this.achieve(this.ach.event('secret'));
+          showTalk(t('moon.kaguya'), [t('moon.done1'), t('moon.done2'), t('moon.done3')], [], t('fuji.bye'));
+        } else this.hud.toast(t('moon.gave', { n: sv.given.length }), 2400);
+        void this.saveNow();
+      } });
+    }
+    showTalk(t('moon.kaguya'), lines, btns, t('fuji.bye'));
+  }
+  private usagiTalk() {
+    const sv = this.sv, day = dayNumber(this.time);
+    const lines = [t('moon.usagi1'), t('moon.usagi2')];
+    const btns: { label: string; act: () => void }[] = [];
+    if (sv.mochiDay !== day) btns.push({ label: t('moon.getMochi'), act: () => { sv.mochiDay = day; this.gift('tsuki_mochi', 1); this.hud.toast(t('moon.gotMochi'), 2000); void this.saveNow(); } });
+    else lines.push(t('moon.mochiTomorrow'));
+    showTalk(t('moon.usagi'), lines, btns, t('fuji.bye'));
+  }
+  /** 富士山の 頂上で 不死の薬を 燃やす（竹取物語の 終わり・ふじの 名前の 話） */
+  private burnElixir() {
+    removeItem(this.allSlots(), 'fushi_kusuri', 1); this.hud.renderHotbar();
+    const sx = FUJI.x + 0.5, sz = FUJI.z + 0.5, y0 = FUJI.rimY - 3;
+    for (let k = 0; k < 40; k++) setTimeout(() => this.effects.poof(sx + Math.sin(k) * 1.2, y0 + k * 0.6, sz + Math.cos(k) * 1.2, k % 2 ? 0xd8d8e0 : 0xb0b0c0), k * 60);
+    this.sv.burned = true; this.sfx.bell(); this.achieve(this.ach.event('secret'));
+    showTalk(t('fuji.kannushi'), [t('moon.burn1'), t('moon.burn2')], [], t('fuji.bye'));
+    void this.saveNow();
+  }
+
   // ===== 富士山の 遊び（105 章） =====
   /** ごほうびは クリエイティブでも 持ち物に 入れる（記念の 品なので） */
   private gift(key: string, n: number) { const left = addItem(this.allSlots(), key, n); this.hud.renderHotbar(); this.hud.inv.refresh(); return left; }
@@ -1089,6 +1194,8 @@ export class Game {
     // 日の出を まつ（明るい 朝の 間は 出さない）
     const tod = timeOfDay(this.time);
     if (tod > B.fuji.goraikoTo && tod < B.fuji.waitDawn) btns.push({ label: t('fuji.wait'), act: () => { const D = B.time.dayTicks; this.time = Math.floor(this.time / D) * D + B.fuji.waitDawn; this.hud.toast(t('fuji.waiting'), 2600); } });
+    // 不死の薬（107 章）：竹取物語の さいご。富士山の 頂上で 燃やすと 煙が 天へ
+    if (this.hasItem('fushi_kusuri')) btns.push({ label: t('moon.burn'), act: () => this.burnElixir() });
     showTalk(t('fuji.kannushi'), lines, btns, t('fuji.bye'));
   }
   private postTalk() {
@@ -1315,6 +1422,7 @@ export class Game {
     const target = block(hit.id);
     const bkey = this.pk(hit.x, hit.y, hit.z);
     // チェスト：中身の画面を開く。小屋の宝箱は、最初に開けたときに中身が入る（19 の 3章）
+    if (hit.id === CHEST && this.dim === 'space' && treasureAt(hit.x, hit.y, hit.z)) { this.openTreasure(treasureAt(hit.x, hit.y, hit.z)!.key!); return; } // かぐや姫の 宝（107 章）
     if (hit.id === CHEST) {
       const c = this.chest(bkey);
       if (!this.lootedChests.has(bkey) && this.isHutChest(hit.x, hit.y, hit.z)) {
@@ -2123,6 +2231,8 @@ export class Game {
     if (ANIMAL_DEFS[m.kind]?.npc) {
       if (Math.hypot(m.x - p.x, m.z - p.z) > B.mobs.attackReach + 1.5) return true;
       if (m.kind === 'kannushi') { this.kannushiTalk(); return true; } // 富士山（105 章）
+      if (m.kind === 'kaguyahime') { this.kaguyaTalk(); return true; } // 月の都（107 章）
+      if (m.kind === 'tsuki_usagi') { this.usagiTalk(); return true; }
       if (m.kind === 'koyaban') { this.koyabanTalk(m); return true; }
       if (!this.hud.inv.isOpen) this.hud.inv.open('trade', m.kind);
       return true;
@@ -3298,6 +3408,7 @@ export class Game {
       if (this.suitOff > B.space.suitOffTicks) { this.suitOff = 0; this.travel('over'); this.hud.toast(t('space.suitBack'), 2600); return; }
     } else this.suitOff = 0;
     p.fallDistance = Math.min(p.fallDistance, 2); // 軽いので 落ちても いたくない
+    this.spaceEvents();
     if (p.y < B.space.voidY || p.y > B.space.topY) { this.resetSpaceFrame(); const s = this.spaceArrive(); p.x = s[0] + 0.5; p.y = s[1]; p.z = s[2] + 0.5; p.vx = p.vy = p.vz = 0; this.hud.toast(t('space.drift'), 2400); }
     if (this.tickCount % B.nether.spawnEveryTicks !== 0) return;
     const n = this.mobs.list.filter((m) => ANIMAL_DEFS[m.kind]?.dim === 'space').length;
@@ -4278,7 +4389,7 @@ export class Game {
     // 体力：溺れる・落下・自然回復（16 の 2章）
     // 潜水ヘルメットをかぶっていれば、水の中でも息が続く（34 の 3章）
     const headIn = isLiquid(this.world.get(Math.floor(p.x), Math.floor(p.eyeY()), Math.floor(p.z))) && this.armor[0]?.key !== 'sensui_helmet';
-    p.floatBoots = this.armor[3]?.key === 'fuyu_boots';
+    p.floatBoots = this.armor[3]?.key === 'fuyu_boots' || this.hasItem('hagoromo'); // 天の羽衣（107 章）も ふわっと
     p.powderWalk = this.armor[3]?.key === 'leather_boots'; // 革のブーツは粉雪の上を歩ける（87 章）
     const before = this.health.hp;
     if (this.baby) { this.health.poisonLeft = 0; this.health.witherLeft = 0; this.fireTicks = 0; }

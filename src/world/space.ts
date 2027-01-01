@@ -4,6 +4,7 @@ import { makeRng, rngFor } from '../core/rng';
 import { B, CHUNK } from '../core/balance';
 import { AIR, blockId } from '../core/registry';
 import { Chunk } from './chunk';
+import { reservedRegion, spaceSitesIn, specialRocksIn, treasureAt } from './spaceSites';
 
 const S = B.space;
 const ID = { rock: blockId('moon_rock'), ore: blockId('star_ore'), hull: blockId('hull_plate'), rift: blockId('rift'), chest: blockId('chest'), glow: blockId('glowstone') };
@@ -22,6 +23,8 @@ export class SpaceGenerator {
   rocksIn(rx: number, rz: number): Rock[] {
     const [sx, sy, sz] = S.spawn as number[];
     if (rx === 0 && rz === 0) return [{ x: sx, y: sy - 6, z: sz, r: 11 }];
+    // 月・宝の星・ステーション・リングの 区画には 自然の 島を 置かない（107 章）
+    if (reservedRegion(rx, rz)) return specialRocksIn(rx, rz);
     const r = rngFor(this.seed, 'rock', rx, rz);
     const out: Rock[] = [];
     if (r() < S.rockChance) out.push({ x: rx * S.region + 12 + Math.floor(r() * (S.region - 24)), y: 40 + Math.floor(r() * 50), z: rz * S.region + 12 + Math.floor(r() * (S.region - 24)), r: 4 + Math.floor(r() * 7) });
@@ -29,7 +32,7 @@ export class SpaceGenerator {
     return out;
   }
   wreckIn(rx: number, rz: number): Wreck | null {
-    if (rx === 0 && rz === 0) return null;
+    if ((rx === 0 && rz === 0) || reservedRegion(rx, rz)) return null;
     const r = rngFor(this.seed, 'wreck', rx, rz);
     if (r() >= S.wreckChance) return null;
     const rock = this.rocksIn(rx, rz)[0];
@@ -40,7 +43,7 @@ export class SpaceGenerator {
   chestAt(x: number, y: number, z: number): boolean {
     const rx = Math.floor(x / S.region), rz = Math.floor(z / S.region);
     const w = this.wreckIn(rx, rz);
-    return !!w && x === w.x && y === w.y + 1 && z === w.z + 2;
+    return !!w && x === w.x && y === w.y + 1 && z === w.z + 2 && !treasureAt(x, y, z);
   }
   /** 帰りの裂け目（着く島の上） */
   homeRift(): [number, number, number] { const [sx, sy, sz] = S.spawn as number[]; return [sx, sy - 1, sz + 4]; }
@@ -82,6 +85,8 @@ export class SpaceGenerator {
         set(w.x, w.y + 1, w.z - 3, ID.glow);
       }
     }
+    // 月の都・ステーション・宝の台・リング（107 章）
+    for (const [x, y, z, b] of spaceSitesIn(cx, cz)) set(x, y, z, b);
     // 着く島の 帰りの裂け目（地面の 3×2。84 章）
     const [hx, hy, hz] = this.homeRift();
     for (let dx = -1; dx <= 1; dx++) for (let dz = 0; dz <= 1; dz++) { set(hx + dx, hy, hz + dz, ID.rift); set(hx + dx, hy - 1, hz + dz, ID.hull); for (let h = 1; h <= 3; h++) set(hx + dx, hy + h, hz + dz, AIR); }

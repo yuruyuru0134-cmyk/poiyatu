@@ -3282,5 +3282,58 @@
     "name": "富士山からの 手紙",
     "maxStack": 16,
     "desc": "富士山の てっぺんの 郵便局から 出した 記念の 手紙"
+  },
+  {
+    "key": "hotoke_hachi",
+    "name": "仏の御石の鉢",
+    "maxStack": 1
+  },
+  {
+    "key": "horai_eda",
+    "name": "蓬莱の玉の枝",
+    "maxStack": 1
+  },
+  {
+    "key": "hinezumi_kawa",
+    "name": "火鼠の皮衣",
+    "maxStack": 1
+  },
+  {
+    "key": "ryu_tama",
+    "name": "龍の首の珠",
+    "maxStack": 1
+  },
+  {
+    "key": "tsubame_kai",
+    "name": "燕の子安貝",
+    "maxStack": 1
+  },
+  {
+    "key": "hagoromo",
+    "name": "天の羽衣",
+    "maxStack": 1
+  },
+  {
+    "key": "fushi_kusuri",
+    "name": "不死の薬",
+    "maxStack": 1
+  },
+  {
+    "key": "tsuki_mochi",
+    "name": "月の おもち",
+    "maxStack": 16,
+    "food": {
+      "hunger": 4,
+      "saturation": 5
+    }
+  },
+  {
+    "key": "space_food",
+    "name": "宇宙食",
+    "maxStack": 16,
+    "food": {
+      "hunger": 6,
+      "saturation": 6
+    }
   }
 ]
