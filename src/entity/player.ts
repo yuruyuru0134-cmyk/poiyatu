@@ -73,18 +73,29 @@ export class Player {
   current: [number, number, number] | null = null;
   autoJump = true;
 
-  eyeY(): number {
-    return this.y + P.eye + this.seat - (this.sneaking ? 0.12 : 0);
-  }
+  /** 体の「上」の 向き（世界）。ふだんは 真上。宇宙の 衛星では 横や 下にも なる（106 章） */
+  up: [number, number, number] = [0, 1, 0];
+  private eyeH(): number { return P.eye + this.seat - (this.sneaking ? 0.12 : 0); }
+  eyeX(): number { return this.x + this.up[0] * this.eyeH(); }
+  eyeY(): number { return this.y + this.up[1] * this.eyeH(); }
+  eyeZ(): number { return this.z + this.up[2] * this.eyeH(); }
   sneaking = false;
 
   /** 自分の体と重なるか（その場所にブロックを置けるかの判定） */
   overlapsBlock(bx: number, by: number, bz: number): boolean {
     const hw = P.width / 2;
-    return bx + 1 > this.x - hw && bx < this.x + hw && by + 1 > this.y && by < this.y + P.height && bz + 1 > this.z - hw && bz < this.z + hw;
+    // 体の 箱：上の 向きに 高さ、ほかの 向きに はば（宇宙の 衛星では 横向きや 逆さにも なる。106 章）
+    const pos = [this.x, this.y, this.z], b = [bx, by, bz];
+    for (let i = 0; i < 3; i++) {
+      const u = this.up[i];
+      const lo = u > 0.5 ? pos[i] : u < -0.5 ? pos[i] - P.height : pos[i] - hw;
+      const hi = u > 0.5 ? pos[i] + P.height : u < -0.5 ? pos[i] : pos[i] + hw;
+      if (!(b[i] + 1 > lo && b[i] < hi)) return false;
+    }
+    return true;
   }
 
-  private collides(world: World, x: number, y: number, z: number): boolean {
+  collides(world: World, x: number, y: number, z: number): boolean {
     const hw = P.width / 2;
     const x0 = Math.floor(x - hw), x1 = Math.floor(x + hw - 1e-6);
     const y0 = Math.floor(y), y1 = Math.floor(y + P.height - 1e-6);
@@ -243,7 +254,7 @@ export class Player {
       this.vy = 0;
     }
     if (this.onGround && !this.collides(world, this.x, this.y - 0.05, this.z)) this.onGround = false;
-    if (this.y < -20) this.y = 100; // 落ちすぎたら戻す（試作版のみ）
+    if (this.y < -20 && this.up[1] > 0.5) this.y = 100; // 落ちすぎたら戻す（試作版のみ）。宇宙の 横向き・逆さの 計算中は しない（106 章）
   }
 
   /** ふっ飛ばされない（やさしいルール。56 章） */

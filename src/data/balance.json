@@ -2648,6 +2648,14 @@
     "eyeBreak": 0.2
   },
   "space": {
+    "field": 9,
+    "escapeSpeed": 12,
+    "thrust": 14,
+    "maxSpeed": 11,
+    "freeDamp": 0.6,
+    "turnRate": 1.6,
+    "camTurn": 8,
+    "topY": 170,
     "_note": "82・83 章。時空の裂け目の先の 宇宙。宇宙服（ヘルメット＋服）が いる。空気は へらない（低学年むけ）",
     "gravity": 0.35,
     "region": 56,

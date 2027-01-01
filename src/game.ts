@@ -72,6 +72,8 @@ import { ALTAR_OFFSET, CITIES, FUJI, cityNear } from './world/japan';
 import { cityPlan, fujiPlan } from './world/villages';
 import { noticeOpen, pushNotice } from './ui/notice';
 import { showTalk, talkOpen } from './ui/talk';
+import { IDENTITY, anglesFor, frameOf, frameWorld, lookDir, nearestRock, surfaceDist, toLocal, toWorld, turnWith, upFor, type Frame, type Up } from './gameplay/spaceGravity';
+import type { Rock } from './world/space';
 import { OHACHI, STAMPS, STATIONS, isPostBox, stationNear } from './world/fuji';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
@@ -952,6 +954,101 @@ export class Game {
   private lastInvSig = '';
   private invSig(): string { const f = (a: Slot[]) => a.map((x) => x.key ? x.key + '*' + x.count + (x.dur ?? '') : '').join(','); return f(this.slots) + '|' + f(this.storage) + '|' + f(this.armor) + '|' + f([this.offhand]); }
 
+  // ===== 宇宙の 衛星の 重さ（106 章） =====
+  /** rock：いま 引っぱられている 衛星。escaping：二段ジャンプで 飛び出した 衛星（はなれるまで 引っぱらない） */
+  private sp: { rock: Rock | null; escaping: Rock | null; up: Up; frame: Frame; doubled: boolean; prevJump: boolean } = { rock: null, escaping: null, up: 'py', frame: IDENTITY, doubled: false, prevJump: false };
+  private camFrameQ = new THREE.Quaternion();
+  private frameQs = new Map<Frame, THREE.Quaternion>();
+  private frameQ(m: Frame) {
+    let q = this.frameQs.get(m);
+    if (!q) { q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1)); this.frameQs.set(m, q); }
+    return q;
+  }
+  /** 宇宙に 来た・島へ もどった ときに 向きを もとに もどす */
+  private resetSpaceFrame() { this.setFrame('py'); this.sp.rock = null; this.sp.escaping = null; this.sp.doubled = false; }
+  /** 体の「上」を かえる。見ている 向きは そのまま */
+  private setFrame(u: Up) {
+    const p = this.player, sp = this.sp;
+    const oldUp = toWorld(sp.frame, 0, 1, 0), newUp = toWorld(frameOf(u), 0, 1, 0);
+    // 見ている 向きと 速さも いっしょに 回す（かどを こえても 前は 前）
+    const look = turnWith(oldUp, newUp, lookDir(sp.frame, p.yaw, p.pitch));
+    [p.vx, p.vy, p.vz] = turnWith(oldUp, newUp, [p.vx, p.vy, p.vz]);
+    sp.up = u; sp.frame = frameOf(u);
+    const a = anglesFor(sp.frame, look); p.yaw = a.yaw; p.pitch = a.pitch;
+    p.up = toWorld(sp.frame, 0, 1, 0);
+  }
+  /** まわりの 衛星（いまの 区画と となり） */
+  private rocksNear(): Rock[] {
+    const sg = this.world.space!, R = B.space.region, p = this.player;
+    const out: Rock[] = [];
+    for (let rx = Math.floor(p.x / R) - 1; rx <= Math.floor(p.x / R) + 1; rx++) for (let rz = Math.floor(p.z / R) - 1; rz <= Math.floor(p.z / R) + 1; rz++) out.push(...sg.rocksIn(rx, rz));
+    return out;
+  }
+  /** 自分の 向きの 世界で いつもの 歩き方を 計算する */
+  private moveInFrame(input: { forward: number; strafe: number; jump: boolean; sneak: boolean; sprint: boolean }, dt: number) {
+    const p = this.player, m = this.sp.frame;
+    if (m === IDENTITY) { p.update(this.world, input, dt); return; }
+    const w = frameWorld((x, y, z) => this.world.get(x, y, z), m) as unknown as World;
+    [p.x, p.y, p.z] = toLocal(m, p.x, p.y, p.z); [p.vx, p.vy, p.vz] = toLocal(m, p.vx, p.vy, p.vz);
+    p.update(w, input, dt);
+    [p.x, p.y, p.z] = toWorld(m, p.x, p.y, p.z); [p.vx, p.vy, p.vz] = toWorld(m, p.vx, p.vy, p.vz);
+  }
+  /** 体の 向きを かえた あと、かべに めりこんで いたら 上へ ずらす */
+  private unstick(oldUp: [number, number, number]) {
+    const p = this.player, m = this.sp.frame;
+    const w = frameWorld((x, y, z) => this.world.get(x, y, z), m) as unknown as World;
+    const hit = (x: number, y: number, z: number) => { const l = toLocal(m, x, y, z); return p.collides(w, l[0], l[1], l[2]); };
+    if (!hit(p.x, p.y, p.z)) return;
+    // いちばん 少し 動かすだけで めりこまない 向き（前の 上・今の 上）を さがす。かどで 遠くへ 飛ばされないように
+    const nu = p.up, dirs = [oldUp, nu, [oldUp[0] + nu[0], oldUp[1] + nu[1], oldUp[2] + nu[2]].map((v) => v * Math.SQRT1_2)];
+    for (let d = 0.05; d <= 2.5; d += 0.05) for (const v of dirs) {
+      const x = p.x + v[0] * d, y = p.y + v[1] * d, z = p.z + v[2] * d;
+      if (!hit(x, y, z)) { p.x = x; p.y = y; p.z = z; return; }
+    }
+  }
+  /** 宇宙での 動き：衛星の 近くは 足が 衛星に 引っ付く。二段ジャンプで 飛び出す。外では ジャンプで 前へ・十字で 向き */
+  private spaceMove(inp: { forward: number; strafe: number; jump: boolean; sneak: boolean; sprint: boolean }, dt: number) {
+    const p = this.player, sp = this.sp, S = B.space;
+    const rocks = this.rocksNear();
+    const jumpEdge = inp.jump && !sp.prevJump; sp.prevJump = inp.jump;
+    if (sp.escaping && surfaceDist(sp.escaping, p.x, p.y, p.z) > S.field + 2) sp.escaping = null;
+    if (sp.rock && surfaceDist(sp.rock, p.x, p.y, p.z) > S.field + 3) sp.rock = null;
+    if (!sp.rock) { const r = nearestRock(rocks, p.x, p.y, p.z, S.field, sp.escaping); if (r) { sp.rock = r; sp.doubled = false; this.hud.toast(t('space.landing'), 1400); } }
+    if (sp.rock) {
+      // 足を 衛星の 方へ：いちばん 近い 面に 合わせて 体の 向きを かえる
+      const u = upFor(sp.rock, p.x + p.up[0] * 0.9, p.y + p.up[1] * 0.9, p.z + p.up[2] * 0.9, sp.up);
+      if (u !== sp.up) { const ou = [...p.up] as [number, number, number]; this.setFrame(u); this.unstick(ou); }
+      if (p.onGround) sp.doubled = false;
+      else if (jumpEdge && !sp.doubled) {
+        // 二段ジャンプ：衛星から 飛び出す
+        const [vx, , vz] = toLocal(sp.frame, p.vx, p.vy, p.vz);
+        [p.vx, p.vy, p.vz] = toWorld(sp.frame, vx, S.escapeSpeed, vz);
+        sp.escaping = sp.rock; sp.rock = null; sp.doubled = true;
+        this.sfx.xp(); this.hud.toast(t('space.escape'), 1600);
+      }
+    }
+    if (sp.rock) {
+      p.gravityMul = S.gravity;
+      this.moveInFrame(inp, dt);
+    } else {
+      // 衛星の 外：重さ なし。十字で 向き、ジャンプで 見ている 方へ 進む
+      p.gravityMul = 0;
+      p.yaw -= inp.strafe * S.turnRate * dt;
+      p.pitch = Math.max(-1.553, Math.min(1.553, p.pitch + inp.forward * S.turnRate * dt));
+      if (inp.jump) {
+        const d = lookDir(sp.frame, p.yaw, p.pitch);
+        p.vx += d[0] * S.thrust * dt; p.vy += d[1] * S.thrust * dt; p.vz += d[2] * S.thrust * dt;
+        const v = Math.hypot(p.vx, p.vy, p.vz); if (v > S.maxSpeed) { p.vx *= S.maxSpeed / v; p.vy *= S.maxSpeed / v; p.vz *= S.maxSpeed / v; }
+      }
+      const keep = { vx: p.vx, vy: p.vy, vz: p.vz };
+      this.moveInFrame({ forward: 0, strafe: 0, jump: false, sneak: false, sprint: false }, dt);
+      // 歩きの 計算は 空中で 横の 速さを へらすので、ぶつかって いない 向きは もとの 速さに もどして ゆっくり へらす
+      const k = Math.max(0, 1 - S.freeDamp * dt);
+      if (p.vx !== 0) p.vx = keep.vx * k; if (p.vy !== 0) p.vy = keep.vy * k; if (p.vz !== 0) p.vz = keep.vz * k;
+    }
+    p.fallDistance = 0; p.landedFall = 0; // 宇宙は 落ちても いたくない（82 章）
+  }
+
   // ===== 富士山の 遊び（105 章） =====
   /** ごほうびは クリエイティブでも 持ち物に 入れる（記念の 品なので） */
   private gift(key: string, n: number) { const left = addItem(this.allSlots(), key, n); this.hud.renderHotbar(); this.hud.inv.refresh(); return left; }
@@ -1174,11 +1271,11 @@ export class Game {
     const d = this.raycaster.ray.direction;
     const o = this.renderer.camera.position;
     const p = this.player;
-    const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
+    const camDist = Math.hypot(o.x - p.eyeX(), o.y - p.eyeY(), o.z - p.eyeZ());
     const hit = this.world.raycast(o.x, o.y, o.z, d.x, d.y, d.z, B.player.reach + camDist, true);
     if (!hit) return null;
     // 届く距離はキャラの目から測る（三人称でも 4.5マス）
-    const eyeDist = Math.hypot(hit.x + 0.5 - p.x, hit.y + 0.5 - p.eyeY(), hit.z + 0.5 - p.z);
+    const eyeDist = Math.hypot(hit.x + 0.5 - p.eyeX(), hit.y + 0.5 - p.eyeY(), hit.z + 0.5 - p.eyeZ());
     return eyeDist <= B.player.reach + 0.87 ? hit : null;
   }
 
@@ -1385,7 +1482,7 @@ export class Game {
     let prev: [number, number, number] | null = null;
     for (let t = 0; t < 12; t += 0.1) {
       const x = Math.floor(o.x + d.x * t), y = Math.floor(o.y + d.y * t), z = Math.floor(o.z + d.z * t);
-      if (Math.hypot(x + 0.5 - p.x, y + 0.5 - p.eyeY(), z + 0.5 - p.z) > B.player.reach + 0.87) {
+      if (Math.hypot(x + 0.5 - p.eyeX(), y + 0.5 - p.eyeY(), z + 0.5 - p.eyeZ()) > B.player.reach + 0.87) {
         if (t > 3) break; else continue;
       }
       const id = this.world.get(x, y, z);
@@ -2016,7 +2113,7 @@ export class Game {
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction, o = this.renderer.camera.position;
     const p = this.player;
-    const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
+    const camDist = Math.hypot(o.x - p.eyeX(), o.y - p.eyeY(), o.z - p.eyeZ());
     const got = this.mobs.pick(o.x, o.y, o.z, d.x, d.y, d.z, B.mobs.attackReach + camDist + 4);
     if (!got) return false;
     const m = got.mob;
@@ -2036,7 +2133,7 @@ export class Game {
     const weapon = key ? item(key)?.weapon : undefined;
     // 遠すぎる敵：当たらないが、うっかりブロックを置いたり壊したりしないように操作は使い切る
     // 槍は遠くまで、短剣は近くだけ届く（52 の 1章）
-    if (Math.hypot(m.x - p.x, m.y + 0.9 - p.eyeY(), m.z - p.z) > B.mobs.attackReach + (weapon?.reach ?? 0) + 0.6) return true;
+    if (Math.hypot(m.x - p.eyeX(), m.y + 0.9 - p.eyeY(), m.z - p.eyeZ()) > B.mobs.attackReach + (weapon?.reach ?? 0) + 0.6) return true;
     if (this.attackCd > 0) return true; // 振ったばかり（大剣・戦鎚は間が長い）
     if (this.guardTicks > 0) return true; // 盾を構えている間は攻撃できない（本家と同じ）
     this.swing = 0.01;
@@ -2116,7 +2213,7 @@ export class Game {
       this.raycaster.setFromCamera(ndc, this.renderer.camera);
       const d = this.raycaster.ray.direction;
       const p = this.player;
-      this.arrows.throwBone(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, B.bone.speed, B.bone.damage);
+      this.arrows.throwBone(p.eyeX() + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.eyeZ() + d.z * 0.5, d.x, d.y, d.z, B.bone.speed, B.bone.damage);
       this.swing = 0.01;
       this.useOne();
       return true;
@@ -2143,7 +2240,7 @@ export class Game {
       const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
       this.raycaster.setFromCamera(ndc, this.renderer.camera);
       const d = this.raycaster.ray.direction, p = this.player;
-      this.arrows.throwSnowball(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, B.warpDama.speed, true);
+      this.arrows.throwSnowball(p.eyeX() + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.eyeZ() + d.z * 0.5, d.x, d.y, d.z, B.warpDama.speed, true);
       if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
       this.swing = 0.01;
       return true;
@@ -2155,7 +2252,7 @@ export class Game {
       const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
       this.raycaster.setFromCamera(ndc, this.renderer.camera);
       const d = this.raycaster.ray.direction, p = this.player;
-      this.arrows.throwSnowball(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, B.snowball.speed);
+      this.arrows.throwSnowball(p.eyeX() + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.eyeZ() + d.z * 0.5, d.x, d.y, d.z, B.snowball.speed);
       if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
       this.swing = 0.01;
       return true;
@@ -2171,7 +2268,7 @@ export class Game {
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction;
     const p = this.player;
-    this.arrows.shoot(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]), !this.creative && !this.easy);
+    this.arrows.shoot(p.eyeX() + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.eyeZ() + d.z * 0.5, d.x, d.y, d.z, w.speed ?? 30, (w.arrow ?? 6) * powerMultiplier(this.slots[this.selected]), !this.creative && !this.easy);
     this.swing = 0.01;
     this.sfx.hit();
     this.wearTool(1);
@@ -2184,9 +2281,9 @@ export class Game {
     const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.renderer.camera);
     const d = this.raycaster.ray.direction, o = this.renderer.camera.position, p = this.player;
-    const camDist = Math.hypot(o.x - p.x, o.y - p.eyeY(), o.z - p.z);
+    const camDist = Math.hypot(o.x - p.eyeX(), o.y - p.eyeY(), o.z - p.eyeZ());
     const got = this.mobs.pick(o.x, o.y, o.z, d.x, d.y, d.z, B.mobs.attackReach + camDist + 0.6);
-    if (got && Math.hypot(got.mob.x - p.x, got.mob.y + 0.9 - p.eyeY(), got.mob.z - p.z) <= B.mobs.attackReach + 0.6) return false;
+    if (got && Math.hypot(got.mob.x - p.eyeX(), got.mob.y + 0.9 - p.eyeY(), got.mob.z - p.eyeZ()) <= B.mobs.attackReach + 0.6) return false;
     if (this.bowCooldown > 0) return true;
     const sl = this.slots[this.selected];
     if (sl.broken || (sl.dur !== undefined && sl.dur <= 1)) { this.hud.toast(t('trident.worn'), 1600); return true; } // 本家：残り1では投げられない
@@ -2208,7 +2305,7 @@ export class Game {
     this.bowCooldown = w.throwCooldownTicks ?? 10;
     const extra = { dur: sl.dur !== undefined ? sl.dur - 1 : undefined, ench: sl.ench };
     if (!this.infinite) { this.slots[this.selected] = { key: '', count: 0 }; this.hud.renderHotbar(); }
-    this.arrows.throwTrident(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, w.throwSpeed ?? 25, w.thrown ?? 8, extra, { loyal: loyaltyRank(sl), channel: channelingRank(sl) > 0, impale: impalingRank(sl) });
+    this.arrows.throwTrident(p.eyeX() + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.eyeZ() + d.z * 0.5, d.x, d.y, d.z, w.throwSpeed ?? 25, w.thrown ?? 8, extra, { loyal: loyaltyRank(sl), channel: channelingRank(sl) > 0, impale: impalingRank(sl) });
     this.swing = 0.01;
     this.sfx.hit();
     return true;
@@ -2617,7 +2714,7 @@ export class Game {
       const ndc = new THREE.Vector2((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
       this.raycaster.setFromCamera(ndc, this.renderer.camera);
       const dd = this.raycaster.ray.direction, p = this.player;
-      this.arrows.throwWind(p.x + dd.x * 0.5, p.eyeY() - 0.1 + dd.y * 0.5, p.z + dd.z * 0.5, dd.x, dd.y, dd.z, B.windCharge.speed);
+      this.arrows.throwWind(p.eyeX() + dd.x * 0.5, p.eyeY() - 0.1 + dd.y * 0.5, p.eyeZ() + dd.z * 0.5, dd.x, dd.y, dd.z, B.windCharge.speed);
       if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
       this.swing = 0.01;
       return true;
@@ -2659,14 +2756,14 @@ export class Game {
       return;
     }
     if (kind === 'laser') {
-      if (!this.seeLine(m.x, m.y + 0.6, m.z, p.x, p.eyeY(), p.z)) return;
+      if (!this.seeLine(m.x, m.y + 0.6, m.z, p.eyeX(), p.eyeY(), p.eyeZ())) return;
       this.effects.beam(m.x, m.y + 0.6, m.z, p.x, p.y + 1, p.z);
       setTimeout(() => this.effects.clearBeam(), 600);
       this.hurtPlayer(this.enemyDmg(dmg), t('mob.laser', { name: MOB_NAMES[m.kind] }));
       return;
     }
     // 風：プレイヤーを 押しとばす
-    if (!this.seeLine(m.x, m.y + 1.2, m.z, p.x, p.eyeY(), p.z)) return;
+    if (!this.seeLine(m.x, m.y + 1.2, m.z, p.eyeX(), p.eyeY(), p.eyeZ())) return;
     const l = Math.hypot(p.x - m.x, p.z - m.z) || 1, W = B.mobs2.windPush;
     this.effects.poof(p.x, p.y + 1, p.z, 0xd8f4ff);
     if (this.tryBlock(m.x, m.z, dmg, m)) return;
@@ -2968,7 +3065,7 @@ export class Game {
     const p = this.player, s = nearestStronghold(this.world.gen, p.x, p.z);
     const dx = s.x - p.x, dz = s.z - p.z, l = Math.hypot(dx, dz) || 1;
     const sp = Math.min(l, 12) / B.end.eyeFlyTicks;
-    this.eye = { x: p.x, y: p.eyeY(), z: p.z, vx: (dx / l) * sp, vz: (dz / l) * sp, t: B.end.eyeFlyTicks, down: l < 12 };
+    this.eye = { x: p.eyeX(), y: p.eyeY(), z: p.eyeZ(), vx: (dx / l) * sp, vz: (dz / l) * sp, t: B.end.eyeFlyTicks, down: l < 12 };
     if (!this.creative) { this.useOne(); this.hud.renderHotbar(); }
     this.swing = 0.01;
     this.sfx.fuse();
@@ -3201,7 +3298,7 @@ export class Game {
       if (this.suitOff > B.space.suitOffTicks) { this.suitOff = 0; this.travel('over'); this.hud.toast(t('space.suitBack'), 2600); return; }
     } else this.suitOff = 0;
     p.fallDistance = Math.min(p.fallDistance, 2); // 軽いので 落ちても いたくない
-    if (p.y < B.space.voidY) { const s = this.spaceArrive(); p.x = s[0] + 0.5; p.y = s[1]; p.z = s[2] + 0.5; p.vx = p.vy = p.vz = 0; this.hud.toast(t('space.drift'), 2400); }
+    if (p.y < B.space.voidY || p.y > B.space.topY) { this.resetSpaceFrame(); const s = this.spaceArrive(); p.x = s[0] + 0.5; p.y = s[1]; p.z = s[2] + 0.5; p.vx = p.vy = p.vz = 0; this.hud.toast(t('space.drift'), 2400); }
     if (this.tickCount % B.nether.spawnEveryTicks !== 0) return;
     const n = this.mobs.list.filter((m) => ANIMAL_DEFS[m.kind]?.dim === 'space').length;
     if (n >= B.space.maxMobs) return;
@@ -3437,6 +3534,7 @@ export class Game {
     this.renderer.setSpace(false);
     if (to === 'end') this.renderer.setEnd(true); else if (to === 'space') this.renderer.setSpace(true); else this.renderer.setNether(to === 'nether');
     this.player.gravityMul = to === 'space' ? B.space.gravity : 1;
+    this.resetSpaceFrame(); // 体の 向きを もとに（106 章）
     for (const v of this.vehicles.list) v.mesh.visible = to === 'over';
     this.signTexts.setVisible(to === 'over'); this.decor.setVisible(to === 'over');
     // 行き先のまわりを作る
@@ -3567,7 +3665,7 @@ export class Game {
     if (splash) {
       const d = new THREE.Vector3(); this.renderer.camera.getWorldDirection(d);
       const p = this.player;
-      this.arrows.throwSplash(p.x + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.z + d.z * 0.5, d.x, d.y, d.z, 14, kind, parseInt((pk.effect ? EFFECT_COLOR[pk.effect] : '#3a6ad0').slice(1), 16));
+      this.arrows.throwSplash(p.eyeX() + d.x * 0.5, p.eyeY() - 0.1 + d.y * 0.5, p.eyeZ() + d.z * 0.5, d.x, d.y, d.z, 14, kind, parseInt((pk.effect ? EFFECT_COLOR[pk.effect] : '#3a6ad0').slice(1), 16));
       if (!this.creative) this.useOne();
       this.hud.renderHotbar();
       return;
@@ -4489,23 +4587,28 @@ export class Game {
     const cam = this.renderer.camera;
     const p = this.player;
     const [sx, sy] = this.effects.shakeOffset(dt);
-    cam.rotation.set(p.pitch, p.yaw, 0);
-    const ex = p.x, ey = p.eyeY(), ez = p.z;
+    // 宇宙の 衛星（106 章）：体の 向きの 回転を なめらかに 追いかける
+    const tq = this.frameQ(this.dim === 'space' ? this.sp.frame : IDENTITY);
+    if (this.dim === 'space') this.camFrameQ.slerp(tq, Math.min(1, dt * B.space.camTurn)); else this.camFrameQ.copy(tq);
+    const fq = this.camFrameQ;
+    cam.quaternion.copy(fq).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p.pitch, p.yaw, 0, 'YXZ')));
+    const ex = p.eyeX(), ey = p.eyeY(), ez = p.eyeZ();
+    const upv = new THREE.Vector3(0, 1, 0).applyQuaternion(fq);
     if (this.settings.view === 'first') {
       cam.position.set(ex + sx, ey + sy, ez);
     } else {
       // 後ろへ 4マス。壁があれば手前まで近づける（14 の 5章）
-      const back = new THREE.Vector3(0, 0, 1).applyEuler(cam.rotation);
-      const want = B.camera.thirdPersonDistance;
-      const hit = this.world.raycast(ex, ey + B.camera.thirdPersonHeight, ez, back.x, back.y, back.z, want);
+      const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
+      const want = B.camera.thirdPersonDistance, th = B.camera.thirdPersonHeight;
+      const hit = this.world.raycast(ex + upv.x * th, ey + upv.y * th, ez + upv.z * th, back.x, back.y, back.z, want);
       const dist = hit ? Math.max(0.3, hit.dist - 0.3) : want;
-      cam.position.set(ex + back.x * dist + sx, ey + B.camera.thirdPersonHeight + back.y * dist + sy, ez + back.z * dist);
+      cam.position.set(ex + upv.x * th + back.x * dist + sx, ey + upv.y * th + back.y * dist + sy, ez + upv.z * th + back.z * dist);
     }
     // キャラの位置と向き・動き
     const a = this.avatar;
     a.root.visible = this.settings.view === 'third';
-    a.root.position.set(p.x, p.y + p.seat, p.z);
-    a.root.rotation.y = p.yaw;
+    a.root.position.set(p.x + upv.x * p.seat, p.y + upv.y * p.seat, p.z + upv.z * p.seat);
+    a.root.quaternion.copy(fq).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw));
     a.head.rotation.x = -p.pitch * 0.6;
     a.root.scale.y = p.sneaking ? 0.93 : 1;
     animateCharacter(a, this.walk, this.walkSpeed, this.swing);
@@ -4579,6 +4682,7 @@ export class Game {
       if (this.dim === 'over') this.vehicles.update(this.world, dt, { forward: inp.forward, yaw: this.player.yaw, up: inp.jump });
       const riding = this.riding;
       if (this.vehicle) { const p = this.player, v = this.vehicle; p.x = v.x; p.y = v.y + (v.kind === 'boat' ? 0.15 : v.kind === 'flying_carpet' ? 0.12 : 0.3); p.z = v.z; p.vx = p.vy = p.vz = 0; p.fallDistance = 0; p.onGround = true; }
+      else if (this.dim === 'space') this.spaceMove({ forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: inp.sneak, sprint }, dt); // 衛星の 重さ（106 章）
       else this.player.update(this.world, { forward: inp.forward, strafe: inp.strafe, jump: inp.jump, sneak: riding ? false : inp.sneak, sprint: riding ? false : sprint }, dt);
       if (riding) {
         const p = this.player;
