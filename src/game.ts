@@ -75,6 +75,7 @@ import { showTalk, talkOpen } from './ui/talk';
 import { IDENTITY, anglesFor, frameOf, frameWorld, lookDir, nearestRock, surfaceDist, toLocal, toWorld, turnWith, upFor, type Frame, type Up } from './gameplay/spaceGravity';
 import type { Rock } from './world/space';
 import { markAllDirty } from './world/remesh';
+import { bandOf, layerKey, sliceSample, underground } from './gameplay/mapLayers';
 import { MOON, RINGS, RING_R, TREASURES, spaceSites, treasureAt } from './world/spaceSites';
 import { OHACHI, STAMPS, STATIONS, isPostBox, stationNear } from './world/fuji';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
@@ -232,6 +233,17 @@ export class Game {
   discovered = new Set<string>();
   /** 歩いた所の地図（38 の 1章） */
   map = new WorldMap();
+  /** 地下・ネザーの 断面の 地図（109 章）。名前は layerKey（C○・N○） */
+  readonly layerMaps = new Map<string, WorldMap>();
+  /** その 層の 地図（地上は this.map） */
+  mapFor(key: string): WorldMap {
+    if (key === '') return this.map;
+    let m = this.layerMaps.get(key);
+    if (!m) { m = new WorldMap(); this.layerMaps.set(key, m); }
+    return m;
+  }
+  /** 宇宙で 行った ことの ある 区画（"rx:rz"） */
+  get spaceSeen(): string[] { return ((this.info as { spaceSeen?: string[] }).spaceSeen ??= []); }
   private mapPalette: Map<number, RGB> | null = null;
   quizSolved = new Set<string>();
   private tips: TipCard[] = [];
@@ -298,7 +310,12 @@ export class Game {
     this.savedAll = saved?.chunks ?? new Map();
     this.map = WorldMap.decode(info.map);
     // 地図の タイルは チャンクと いっしょの 箱に「MAP|」で 入っている（v0.81.1）。古い 保存は info.map
-    for (const [k, v] of [...this.savedAll]) if (k.startsWith(MAP_PREFIX)) { if (v.length === 16 * 16 * 4) this.map.tiles.set(k.slice(MAP_PREFIX.length), v); this.savedAll.delete(k); }
+    for (const [k, v] of [...this.savedAll]) if (k.startsWith(MAP_PREFIX)) {
+      // 「MAP|tx:tz」は 地上、「MAP|C3|tx:tz」は 地下の 断面など（109 章）
+      const rest = k.slice(MAP_PREFIX.length), bar = rest.indexOf('|');
+      if (v.length === 16 * 16 * 4) (bar < 0 ? this.map : this.mapFor(rest.slice(0, bar))).tiles.set(bar < 0 ? rest : rest.slice(bar + 1), v);
+      this.savedAll.delete(k);
+    }
     if (info.map && Object.keys(info.map).length) this.map.markAllDirty();
     this.useDim(this.makeDim('over'));
     for (const [k, v] of Object.entries(info.repeaters ?? {})) this.rs.delays.set(k, v);
@@ -1273,6 +1290,8 @@ export class Game {
     // 地図は 変わった タイルだけ（毎回 ぜんぶ 作りなおすと 重く、スマホが 落ちる 原因に なる）
     const mapTiles = this.map.takeDirty();
     for (const [k, v] of mapTiles) changed.set(MAP_PREFIX + k, v);
+    const layerTiles: [string, Map<string, Uint8Array>][] = [];
+    for (const [lk, m] of this.layerMaps) { const d = m.takeDirty(); if (d.size) { layerTiles.push([lk, d]); for (const [k, v] of d) changed.set(MAP_PREFIX + lk + '|' + k, v); } }
     this.info.map = undefined;
     this.info.quizSolved = [...this.quizSolved];
     this.info.pets = this.mobs.list.filter((m) => m.tamed || m.saddled).map((m) => ({ kind: m.kind, saddled: m.saddled, tamed: m.tamed }));
@@ -1296,6 +1315,7 @@ export class Game {
     } catch (e) {
       for (const c of marked) c.saveDirty = true; // 次の保存でもう一度書く
       for (const k of mapTiles.keys()) this.map.dirty.add(k);
+      for (const [lk, d] of layerTiles) for (const k of d.keys()) this.mapFor(lk).dirty.add(k);
       console.error(e);
       this.hud.toast(t('save.failed'), 3500);
       return false;
@@ -1702,14 +1722,29 @@ export class Game {
     this.bgm.duck(this.paused || this.dead);
   }
 
-  /** 地図：まわりの円を描く（38 の 1章） */
+  /** 地図：まわりの円を描く（38 の 1章）。地下・ネザーは 今の 高さの 断面、宇宙は 行った 区画（109 章） */
   private revealMap() {
     const p = this.player;
     this.mapPalette ??= buildMapPalette(this.renderer.atlasCanvas);
     const pal = this.mapPalette;
+    const loaded = (x: number, z: number) => !!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK));
+    if (this.dim === 'space') {
+      if (this.tickCount % 20 === 0) { const R = B.space.region, k = Math.floor(p.x / R) + ':' + Math.floor(p.z / R); if (!this.spaceSeen.includes(k)) this.spaceSeen.push(k); }
+      return;
+    }
+    if (this.dim !== 'over' && this.dim !== 'nether') return; // エンドは 地図なし
+    const slice = (kind: 'cave' | 'nether', radius: number) => {
+      const band = bandOf(p.y + 0.5);
+      const get = (x: number, y: number, z: number) => this.world.get(x, y, z);
+      this.mapFor(layerKey({ kind, band })).reveal(p.x, p.z, (x, z) => loaded(x, z)
+        ? sliceSample(get, x, z, band, (id) => id === AIR || isPlant(id) || isLiquid(id) || !isSolid(id), (id) => isSolid(id), (id) => pal.get(id) ?? null)
+        : null, radius);
+    };
+    if (this.dim === 'nether') { slice('nether', B.map.netherRadius); return; }
+    if (underground(this.world.surfaceY(Math.floor(p.x), Math.floor(p.z)), p.y)) slice('cave', B.map.caveRadius);
     const top = p.y < B.map.skyPlayerBelow ? B.map.skyAbove - 1 : HEIGHT - 1;
     this.map.reveal(p.x, p.z, (x, z) => {
-      if (!this.world.getChunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK))) return null;
+      if (!loaded(x, z)) return null;
       for (let y = top; y > 0; y--) {
         const id = this.world.get(x, y, z);
         if (id === AIR || isPlant(id) || (!isSolid(id) && !isLiquid(id))) continue;
@@ -1719,6 +1754,11 @@ export class Game {
       }
       return { r: 0, g: 0, b: 0, h: 0 };
     });
+  }
+  /** 掘った・置いた：その 場所の 地図を 描き直す（109 章） */
+  private mapTouched(dim: string, x: number, y: number, z: number) {
+    if (dim === 'over') { this.map.forget(x, z); for (const b of [bandOf(y), bandOf(y + 1)]) this.layerMaps.get(layerKey({ kind: 'cave', band: b }))?.forget(x, z); }
+    else if (dim === 'nether') for (const b of [bandOf(y), bandOf(y + 1)]) this.layerMaps.get(layerKey({ kind: 'nether', band: b }))?.forget(x, z);
   }
 
   /** 捨てる：その枠の物を全部、前に投げる（38 の 3章）。i は allSlots の番号 */
@@ -4024,6 +4064,7 @@ export class Game {
     // どんな理由でもマスが空いたら、水が流れ込むか調べる（13 の 2.3）。流れる水も調べ直す（15 の 3章）
     d.world.onChange = (x, y, z, _old, id) => {
       if (id === AIR) d.water.opened(x, y, z);
+      if (block(_old)?.solid !== block(id)?.solid || id === AIR || _old === AIR) this.mapTouched(dim, x, y, z); // 地図を 描き直す（109 章）
       d.fluid.touch(x, y, z);
       d.lava.touch(x, y, z);
       // サトウキビは 下がなくなると上も こわれる（本家と同じ。65 章）

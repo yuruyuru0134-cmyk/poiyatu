@@ -55,6 +55,16 @@ export class WorldMap {
     return n;
   }
 
+  /** その 点を 忘れる（掘った・置いた ときに 描き直す ため。109 章） */
+  forget(x: number, z: number) {
+    const tx = Math.floor(x / T), tz = Math.floor(z / T);
+    const t = this.tile(tx, tz, false);
+    if (!t) return;
+    const i = ((z - tz * T) * T + (x - tx * T)) * 4;
+    if (!t[i + 3]) return;
+    t[i + 3] = 0; this.lastX = NaN; this.dirty.add(tx + ':' + tz);
+  }
+
   /** 保存する タイル（コピー）を とりだして、しるしを 消す */
   takeDirty(): Map<string, Uint8Array> {
     const o = new Map<string, Uint8Array>();

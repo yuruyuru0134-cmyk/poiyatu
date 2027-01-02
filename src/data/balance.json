@@ -2079,7 +2079,14 @@
     "shade": 0.12,
     "startZoom": 3,
     "fitPad": 24,
-    "redrawMs": 500
+    "redrawMs": 500,
+    "bandH": 8,
+    "caveRoof": 3,
+    "caveRadius": 9,
+    "netherRadius": 11,
+    "wallColor": [30, 28, 34],
+    "pinchMin": 0.25,
+    "pinchMax": 12
   },
   "drop": {
     "throwSpeed": 4,
