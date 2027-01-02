@@ -15,8 +15,8 @@ describe('100 拠点', () => {
     expect(spawnAfterRemove([b('A'), b('B')])?.name).toBe('B');
     expect(spawnAfterRemove([])).toBeNull();
   });
-  it('T-100-3 拠点は 10こまで・言葉が そろっている', () => {
-    expect(B.bases.max).toBe(10);
+  it('T-100-3 拠点は 30こまで・言葉が そろっている', () => {
+    expect(B.bases.max).toBe(30);
     for (const k of ['base.here', 'base.set', 'base.warp', 'base.full', 'base.overOnly', 'map.bases']) expect((ja as Record<string, string>)[k]).toBeTruthy();
   });
 });

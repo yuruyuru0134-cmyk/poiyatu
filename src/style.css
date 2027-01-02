@@ -643,3 +643,4 @@ body.portrait .irow.armor .islot { flex: 0 0 calc((100% - 16px) / 9); }
 #mp-bases[hidden], #mp-floors[hidden] { display: none; }
 #mp-bases .bhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 #mp-bases .bhead .btn { min-width: 40px; padding: 4px 10px; }
+#mp-bases > * { flex-shrink: 0; } /* 30こ ならんでも つぶれず スクロール */
