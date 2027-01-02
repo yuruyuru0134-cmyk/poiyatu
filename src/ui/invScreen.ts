@@ -50,6 +50,7 @@ export class InvScreen {
     this.act = 'normal';
     if (mode === 'trade') { const n = (NPCS as NpcDef[]).find((x) => x.key === key); this.line = n ? n.lines[Math.floor(Math.random() * n.lines.length)] : ''; }
     if (mode === 'enchant' || mode === 'anvil' || mode === 'grindstone' || mode === 'smith') this.target = this.game.selected;
+    if (mode === 'anvil') this.target = this.game.anvilStart(); // 110 章：持ち物が 直せない 物なら 傷んだ 防具を 先に 選ぶ
     this.el.hidden = false;
     this.game.input.releaseAll();
     this.game.cancelHold();
@@ -130,6 +131,14 @@ export class InvScreen {
         bar.appendChild(b);
       }
       this.grid.appendChild(bar);
+    }
+    // 金床・砥石では 着ている 防具も 選べる（110 章）。100 から 上の 番号で 区別する
+    if (this.mode === 'anvil' || this.mode === 'grindstone') {
+      const ar = document.createElement('div');
+      ar.className = 'irow armor';
+      ar.insertAdjacentHTML('beforeend', `<span class="ilabel">${t('inv.armorWorn')}</span>`);
+      g.armor.forEach((s, k) => ar.appendChild(this.slotButton(s, () => { this.target = 100 + k; this.refresh(); }, 'arm' + (this.target === 100 + k ? ' sel' : ''))));
+      this.grid.appendChild(ar);
     }
     // 防具の4枠（23 の 3章）：持ち物画面だけ
     if (this.mode === 'inv') {
@@ -378,8 +387,7 @@ export class InvScreen {
   /** 金床・砥石（70 章）：持ち物から1つ選んで、できることを並べる */
   private renderAnvil() {
     const g = this.game;
-    const all = g.allSlots();
-    const s = all[this.target];
+    const s = this.mode === 'smith' ? g.allSlots()[this.target] : g.pickSlot(this.target);
     const box = document.createElement('div');
     box.className = 'enchant';
     const head = document.createElement('p');

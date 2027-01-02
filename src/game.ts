@@ -72,6 +72,7 @@ import { ALTAR_OFFSET, CITIES, FUJI, cityNear } from './world/japan';
 import { cityPlan, fujiPlan } from './world/villages';
 import { noticeOpen, pushNotice } from './ui/notice';
 import { showTalk, talkOpen } from './ui/talk';
+import { steer, turnSpeed, upForHead } from './gameplay/spaceSteer';
 import { IDENTITY, anglesFor, frameOf, frameWorld, lookDir, nearestRock, surfaceDist, toLocal, toWorld, turnWith, upFor, type Frame, type Up } from './gameplay/spaceGravity';
 import type { Rock } from './world/space';
 import { markAllDirty } from './world/remesh';
@@ -899,14 +900,23 @@ export class Game {
   }
 
   /** 金床・砥石でできること（70 章） */
+  /** 金床を 開いた ときに 選ぶ 枠：手の 物が 直せる 物なら それ、ちがえば いちばん 傷んだ 着ている 防具 */
+  anvilStart(): number {
+    if (maxDur(this.slots[this.selected]?.key ?? '')) return this.selected;
+    let best = -1, br = 1;
+    this.armor.forEach((a, k) => { if (isEmpty(a) || a.dur === undefined) return; const r = a.dur / maxDur(a.key); if (r < br) { br = r; best = k; } });
+    return best >= 0 ? 100 + best : this.selected;
+  }
+  /** 金床などで 選ぶ 枠。100 から 上は 着ている 防具（110 章） */
+  pickSlot(i: number): Slot | undefined { return i >= 100 ? this.armor[i - 100] : this.allSlots()[i]; }
   anvilOptions(i: number, anvil: boolean): { label: string; cost: string; ok: boolean; why?: string; run: () => void }[] {
     const all = this.allSlots();
-    const s = all[i];
+    const s = this.pickSlot(i)!;
     const out: { label: string; cost: string; ok: boolean; why?: string; run: () => void }[] = [];
     if (!s || isEmpty(s) || !maxDur(s.key)) return out;
     const lv = levelOf(this.xp).level;
     const name = item(s.key)?.name ?? s.key;
-    const j = all.findIndex((o, k) => k !== i && !isEmpty(o) && o.key === s.key);
+    const j = all.findIndex((o) => o !== s && !isEmpty(o) && o.key === s.key);
     const done = (msg: string) => { this.sfx.place(); this.hud.toast(msg, 1800); this.hud.renderHotbar(); this.achieve(this.ach.event('anvil')); };
     if (anvil) {
       if (j >= 0) {
@@ -996,6 +1006,22 @@ export class Game {
     const a = anglesFor(sp.frame, look); p.yaw = a.yaw; p.pitch = a.pitch;
     p.up = toWorld(sp.frame, 0, 1, 0);
   }
+  private turnHeld = 0;
+  /** 飛んでいる ときの 向きかえ（110 章）。上や下を 向きすぎたら 体の 上を 切りかえる。速さは そのまま */
+  private flySteer(dYaw: number, dPitch: number) {
+    const p = this.player, sp = this.sp;
+    const r = steer(sp.frame, p.yaw, p.pitch, dYaw, dPitch);
+    const u = upForHead(r.up, sp.up);
+    if (u !== sp.up) {
+      // 画面が ぱっと 回らないように、カメラの 回り方を 今の 見え方から つづける
+      const before = new THREE.Quaternion().copy(this.camFrameQ).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p.pitch, p.yaw, 0, 'YXZ')));
+      const ou = [...p.up] as [number, number, number];
+      sp.up = u; sp.frame = frameOf(u); p.up = toWorld(sp.frame, 0, 1, 0);
+      const a = anglesFor(sp.frame, r.look); p.yaw = a.yaw; p.pitch = a.pitch;
+      this.camFrameQ.copy(before).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p.pitch, p.yaw, 0, 'YXZ')).invert());
+      this.unstick(ou);
+    } else { const a = anglesFor(sp.frame, r.look); p.yaw = a.yaw; p.pitch = a.pitch; }
+  }
   /** まわりの 衛星（いまの 区画と となり） */
   private rocksNear(): Rock[] {
     const sg = this.world.space!, R = B.space.region, p = this.player;
@@ -1052,8 +1078,10 @@ export class Game {
     } else {
       // 衛星の 外：重さ なし。十字で 向き、ジャンプで 見ている 方へ 進む
       p.gravityMul = 0;
-      p.yaw -= inp.strafe * S.turnRate * dt;
-      p.pitch = Math.max(-1.553, Math.min(1.553, p.pitch + inp.forward * S.turnRate * dt));
+      // 110 章：画面の 左右・上下 そのままに 回す。押しはじめは ゆっくり
+      if (inp.strafe || inp.forward) this.turnHeld += dt; else this.turnHeld = 0;
+      const rate = turnSpeed(this.turnHeld) * dt;
+      if (inp.strafe || inp.forward) this.flySteer(-inp.strafe * rate, inp.forward * rate);
       if (inp.jump) {
         const d = lookDir(sp.frame, p.yaw, p.pitch);
         p.vx += d[0] * S.thrust * dt; p.vy += d[1] * S.thrust * dt; p.vz += d[2] * S.thrust * dt;
@@ -1387,6 +1415,7 @@ export class Game {
 
   private look(dx: number, dy: number) {
     const k = (B.touch.lookDegPerPx * Math.PI) / 180;
+    if (this.dim === 'space' && !this.sp.rock) { this.flySteer(-dx * k, -dy * k); this.pitchTarget = null; return; } // 飛んでいる ときは 画面どおりに 回す（110 章）
     this.player.yaw -= dx * k;
     this.player.pitch = Math.max(-1.553, Math.min(1.553, this.player.pitch - dy * k)); // ±89°
     if (dy) this.pitchTarget = null; // 指で動かしたら ボタンの動きは やめる
@@ -1699,7 +1728,7 @@ export class Game {
   private repairAtTable() {
     const s = this.slots[this.selected];
     const def = item(s.key);
-    if (!def?.tool || s.dur === undefined) { this.hud.toast('直したい道具を持って修理台をタップしてね', 2200); return; }
+    if (!def?.tool || s.dur === undefined) { this.repairArmorAtTable(s); return; } // 110 章：防具も 直す
     const max = def.tool.durability;
     if (s.dur >= max) { this.hud.toast(`${def.name}は傷んでいない`); return; }
     const cost = (B.repair as unknown as Record<string, { item: string; count: number; restore: number }>)[def.tool.tier];
@@ -1709,6 +1738,30 @@ export class Game {
     if (!this.creative) removeItem(this.allSlots(), cost.item, cost.count);
     this.restoreTool(s, cost.restore);
     this.hud.toast(`${def.name}を直した（${need}を ${cost.count}個 使った）`, 2200);
+  }
+
+  /** 直せる 防具：手に 持っている 防具か、着ている 防具の うち 傷んでいる 物（110 章） */
+  private damagedArmor(held: Slot): Slot[] {
+    const hurt = (x: Slot) => !isEmpty(x) && !!item(x.key)?.armor && x.dur !== undefined && x.dur < maxDur(x.key);
+    if (hurt(held)) return [held];
+    return this.armor.filter(hurt);
+  }
+  /** 修理台で 防具を 直す：作った 材料（鉄の防具なら 鉄インゴット）を 1つずつ 使う（110 章） */
+  private repairArmorAtTable(held: Slot) {
+    const list = this.damagedArmor(held);
+    if (!list.length) { this.hud.toast(t('repair.pick'), 2400); return; }
+    const C = B.repair.armor, done: string[] = [];
+    let lack = '';
+    for (const a of list) {
+      const mat = repairMaterial(a.key); if (!mat) continue;
+      const mn = item(mat)?.name ?? mat;
+      if (!this.creative && countOf(this.allSlots(), mat) < C.count) { lack ||= t('repair.need', { mat: mn, n: C.count }); continue; }
+      if (!this.creative) removeItem(this.allSlots(), mat, C.count);
+      a.dur = Math.min(maxDur(a.key), (a.dur ?? 0) + Math.ceil(maxDur(a.key) * C.restore)); a.broken = false;
+      done.push(item(a.key)?.name ?? a.key);
+    }
+    if (done.length) { this.sfx.place(); this.hud.toast(t('repair.armorDone', { list: done.join('・') }) + (lack ? ' ' + lack : ''), 2600); this.hud.renderStatus(); this.hud.renderHotbar(); }
+    else this.hud.toast(lack || t('repair.pick'), 2600);
   }
 
   /** 修理キットを使う：選んでいる道具を直す（敵が落とす・宝箱に入っている） */
@@ -1801,7 +1854,15 @@ export class Game {
   useRepairKit() {
     const s = this.slots[this.selected];
     const def = item(s.key);
-    if (!def?.tool || s.dur === undefined) { this.hud.toast('直したい道具をホットバーで選んでから使ってね', 2200); return; }
+    if (!def?.tool || s.dur === undefined) {
+      // 110 章：道具で なければ 防具（持っている 防具か、着ている 中で いちばん 傷んだ 物）を 直す
+      const list = this.damagedArmor(s).sort((a, b) => (a.dur ?? 0) / maxDur(a.key) - (b.dur ?? 0) / maxDur(b.key));
+      if (!list.length) { this.hud.toast(t('repair.pick'), 2400); return; }
+      if (!this.creative && !removeItem(this.allSlots(), 'repair_kit', 1)) { this.hud.toast('修理キットを持っていない'); return; }
+      const a = list[0]; a.dur = maxDur(a.key); a.broken = false; this.sfx.place();
+      this.hud.toast(t('repair.kitArmor', { name: item(a.key)?.name ?? a.key }), 2200); this.hud.renderStatus(); this.hud.renderHotbar();
+      return;
+    }
     if (s.dur >= def.tool.durability) { this.hud.toast(`${def.name}は傷んでいない`); return; }
     if (!this.creative && !removeItem(this.allSlots(), 'repair_kit', 1)) { this.hud.toast('修理キットを持っていない'); return; }
     this.restoreTool(s, B.repair.kitRestore);

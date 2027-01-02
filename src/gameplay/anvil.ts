@@ -3,6 +3,7 @@ import { B } from '../core/balance';
 import { item } from '../core/registry';
 import { ENCHANT_DEFS, type EnchantKey } from './enchant';
 import type { Slot } from './inventory';
+import { RECIPES, needs } from './crafting';
 
 type Ench = Partial<Record<string, number>>;
 
@@ -12,8 +13,17 @@ export function repairMaterial(key: string): string | null {
   if (!it?.tool && !it?.armor) return null;
   if (key === 'elytra') return 'yozora_maku'; // 本家と同じく ファントムの膜で直す
   const pre = key.split('_')[0];
-  const map: Record<string, string> = { wooden: 'planks', stone: 'cobblestone', iron: 'iron_ingot', gold: 'gold_ingot', diamond: 'diamond', leather: 'leather', chain: 'iron_ingot', mithril: 'mithril_ingot', orichalcum: 'orichalcum_ingot', hihiirokane: 'hihiirokane_ingot', kureria: 'kureria', bronze: 'bronze_ingot', plate: 'iron_ingot' };
-  return map[pre] ?? null;
+  const map: Record<string, string> = { wooden: 'planks', stone: 'cobblestone', iron: 'iron_ingot', gold: 'gold_ingot', diamond: 'diamond', leather: 'leather', chain: 'iron_ingot', mithril: 'mithril_ingot', orichalcum: 'orichalcum_ingot', hihiirokane: 'hihiirokane_ingot', kureria: 'kureria', bronze: 'bronze_ingot', plate: 'iron_ingot', netherite: 'netherite_ingot', star: 'star_shard' };
+  if (map[pre]) return map[pre];
+  // 110 章：名前で 決まらない 物は、作り方で いちばん 多く 使う 材料（道具・防具そのものと 棒・糸は のぞく）
+  const r = RECIPES.find((x) => x.result.item === key && x.type !== 'smelt');
+  if (r) {
+    let best: string | null = null, bn = 0;
+    for (const [k, n] of needs(r)) { if (k === 'stick' || k === 'string' || k.startsWith('#') || item(k)?.tool || item(k)?.armor) continue; if (n > bn) { bn = n; best = k; } }
+    if (best && item(best)) return best;
+  }
+  // 作り方が ない 防具（もらい物・宝）は 鉄インゴットで 直せる
+  return it.armor ? 'iron_ingot' : null;
 }
 
 /** 最大の丈夫さ */

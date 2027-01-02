@@ -130,7 +130,8 @@
       "count": 1,
       "restore": 1.0
     },
-    "kitRestore": 1.0
+    "kitRestore": 1.0,
+    "armor": { "_note": "110 章。修理台で 防具を 直す：作った 材料を 1こ で 半分 もどる", "count": 1, "restore": 0.5 }
   },
   "loot": {
     "hut_chest": [
@@ -2676,6 +2677,7 @@
     "maxSpeed": 11,
     "freeDamp": 0.6,
     "turnRate": 1.6,
+    "steer": { "_note": "110 章。飛んでいる ときの 向きの かえ方。min〜max は 1秒に 回る 角度（ラジアン）。rampSec 押しつづけると 速くなる までの 秒。keepCos 頭の 向きが 今の 上から これより ずれたら 上を 切りかえる（0.64 ≒ 50°）", "min": 0.5, "max": 1.7, "rampSec": 0.8, "keepCos": 0.64 },
     "camTurn": 8,
     "topY": 170,
     "_note": "82・83 章。時空の裂け目の先の 宇宙。宇宙服（ヘルメット＋服）が いる。空気は へらない（低学年むけ）",
