@@ -138,6 +138,8 @@ export const isAnimal = (k: MobKind) => k === 'pig' || k === 'chicken' || k in A
 const A = B.animals;
 const PE = B.pets;
 /** 種類ごとの数値（敵は B.mobs、動物は B.animals） */
+/** 体の 高さ（111 章：敵の まん中を ねらう） */
+export const mobHeight = (k: MobKind): number => stat(k)?.height ?? 1.8;
 const stat = (k: MobKind) => (k in ANIMAL_DEFS ? ANIMAL_DEFS[k] : k === 'tomaragon' || k === 'kurotatsu' ? B.dragon : k === 'leviathan' ? B.leviathan : isAnimal(k) ? (A as unknown as Record<string, { hp: number; speed: number; width: number; height: number }>)[k] : (M as unknown as Record<string, { hp: number; speed: number; width: number; height: number; sight?: number }>)[k]);
 
 export interface Mob {

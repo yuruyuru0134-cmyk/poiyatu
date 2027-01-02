@@ -73,6 +73,7 @@ import { cityPlan, fujiPlan } from './world/villages';
 import { noticeOpen, pushNotice } from './ui/notice';
 import { showTalk, talkOpen } from './ui/talk';
 import { steer, turnSpeed, upForHead } from './gameplay/spaceSteer';
+import { aimDir, angleDiff, pickEnemy } from './gameplay/faceEnemy';
 import { IDENTITY, anglesFor, frameOf, frameWorld, lookDir, nearestRock, surfaceDist, toLocal, toWorld, turnWith, upFor, type Frame, type Up } from './gameplay/spaceGravity';
 import type { Rock } from './world/space';
 import { markAllDirty } from './world/remesh';
@@ -82,7 +83,7 @@ import { OHACHI, STAMPS, STATIONS, isPostBox, stationNear } from './world/fuji';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
 import { compostChance, beaconLevel, maceBonus, isGolemT, isWitherT } from './gameplay/extras';
 import { rollLoot, type LootEntry } from './gameplay/loot';
-import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, isAquatic, type Mob, type ShotKind } from './entity/mobs';
+import { ANIMAL_DEFS, Mobs, MOB_NAMES, isAnimal, isMonster, mobHeight, isAquatic, type Mob, type ShotKind } from './entity/mobs';
 import { Arrows } from './entity/arrows';
 import { levelOf, maxHpFor, spendLevels, xpForLevel } from './gameplay/level';
 import { ENCHANT_DEFS, ROMAN, addRank, cost, digMultiplier, guardBonus, powerMultiplier, rankOf, sharpBonus, shouldWear, loyaltyRank, riptideRank, channelingRank, impalingRank, riptideDistance, type EnchantKey } from './gameplay/enchant';
@@ -362,6 +363,7 @@ export class Game {
       look: (dx, dy) => this.look(dx, dy),
       selectSlot: (i) => this.select(i),
       openInventory: () => this.hud.toggleInventory(),
+      faceEnemy: () => this.faceEnemy(),
       pause: () => this.hud.togglePause(),
     });
     this.setControl(this.settings.control);
@@ -1406,6 +1408,19 @@ export class Game {
 
   /** 目線の上げ下げ（81 章）：上・下は 45度ずつ（2回で 真上・真下）、前は まっすぐ */
   private pitchTarget: number | null = null;
+  private yawTarget: number | null = null;
+  /** 敵の ほうを むく（111 章）：見えない 所の 敵でも ボタン 1つで その ほうへ なめらかに 回る */
+  faceEnemy() {
+    if (this.paused || this.dead) return;
+    const p = this.player, m = this.dim === 'space' ? this.sp.frame : IDENTITY;
+    const ex = p.eyeX(), ey = p.eyeY(), ez = p.eyeZ();
+    const list = this.mobs.list.filter((x) => x.hp > 0).map((x) => ({ x: x.x, y: x.y, z: x.z, h: mobHeight(x.kind), hostile: isMonster(x) || x.angry > 0, kind: x.kind }));
+    const tg = pickEnemy(ex, ey, ez, lookDir(m, p.yaw, p.pitch), list);
+    if (!tg) { this.hud.toast(t('face.none'), 1200); return; }
+    const a = anglesFor(m, aimDir(ex, ey, ez, tg));
+    this.yawTarget = p.yaw + angleDiff(p.yaw, a.yaw); this.pitchTarget = a.pitch;
+    this.hud.toast(t('face.turned', { name: MOB_NAMES[tg.kind] ?? tg.kind, d: Math.round(Math.hypot(tg.x - p.x, tg.y - p.y, tg.z - p.z)) }), 1200);
+  }
   lookStep(dir: 'up' | 'down' | 'front') {
     if (this.paused || this.dead) return;
     const L = B.touch.pitchLevels.map((d: number) => (d * Math.PI) / 180);
@@ -1417,6 +1432,7 @@ export class Game {
     const k = (B.touch.lookDegPerPx * Math.PI) / 180;
     if (this.dim === 'space' && !this.sp.rock) { this.flySteer(-dx * k, -dy * k); this.pitchTarget = null; return; } // 飛んでいる ときは 画面どおりに 回す（110 章）
     this.player.yaw -= dx * k;
+    if (dx) this.yawTarget = null; // 指で 回したら 敵むきは やめる
     this.player.pitch = Math.max(-1.553, Math.min(1.553, this.player.pitch - dy * k)); // ±89°
     if (dy) this.pitchTarget = null; // 指で動かしたら ボタンの動きは やめる
   }
@@ -4795,6 +4811,12 @@ export class Game {
       this.turnLeft -= d;
     }
     // 目線ボタンの途中なら、なめらかに 上げ下げ
+    if (this.yawTarget !== null) {
+      // 敵の ほうへ 回る（111 章）。半回転を turnMs で
+      const step = Math.PI * (dt * 1000 / B.faceEnemy.turnMs);
+      const diff = this.yawTarget - this.player.yaw;
+      if (Math.abs(diff) <= step) { this.player.yaw = this.yawTarget; this.yawTarget = null; } else this.player.yaw += Math.sign(diff) * step;
+    }
     if (this.pitchTarget !== null) {
       const step = (Math.PI / 2) * (dt * 1000 / B.touch.turnMs);
       const diff = this.pitchTarget - this.player.pitch;

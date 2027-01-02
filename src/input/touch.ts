@@ -19,6 +19,7 @@ export interface TouchCallbacks {
   look(dxPx: number, dyPx: number): void;
   selectSlot(i: number): void;
   openInventory(): void;
+  faceEnemy?(): void;
   pause(): void;
   /** 十字線＋ボタン方式：[壊す] を押している間 true */
   breakButton(down: boolean): void;
@@ -92,6 +93,7 @@ export class TouchInput {
       this.keys.add(e.code);
       if (/^Digit[1-9]$/.test(e.code)) cb.selectSlot(Number(e.code.slice(5)) - 1);
       if (e.code === 'KeyE') cb.openInventory();
+      if (e.code === 'KeyT') cb.faceEnemy?.(); // 敵の ほうを むく（111 章）
       if (e.code === 'Escape') cb.pause();
       this.fromKeys();
     });

@@ -1712,6 +1712,7 @@
       "loadDistance": 5
     }
   },
+  "faceEnemy": { "_note": "111 章。敵の ほうを むく ボタン。range 何マス 先の 敵まで（かべの 向こうも）。frontDeg 正面と みなす 角度（これより 外の 敵を 先に えらぶ）。turnMs 回りきるまでの 時間（ミリ秒）", "range": 24, "frontDeg": 20, "turnMs": 220 },
   "warn": {
     "range": 8,
     "height": 4,

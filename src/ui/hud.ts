@@ -95,6 +95,7 @@ export class Hud {
     document.getElementById('btn-turn-l')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.turn(1); });
     document.getElementById('btn-turn-r')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.turn(-1); });
     // 目線の上・前・下（81 章）
+    document.getElementById('btn-face-enemy')!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.faceEnemy(); });
     for (const [id, dir] of [['btn-look-up', 'up'], ['btn-look-front', 'front'], ['btn-look-down', 'down']] as const) document.getElementById(id)!.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.lookStep(dir); });
     const ctl = this.pauseEl.querySelector('[data-act="control"]') as HTMLElement;
     const ctlLabel = () => { ctl.textContent = `操作方式：${this.game.settings.control === 'tap' ? 'タップで操作' : '十字線＋ボタン'}`; };

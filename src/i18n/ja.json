@@ -54,6 +54,8 @@
   "repair.armorDone": "{list}を 直した",
   "repair.kitArmor": "修理キットで {name}を 直した",
   "inv.armorWorn": "着ている 防具",
+  "face.turned": "{name}の ほうを むいた（{d}マス）",
+  "face.none": "近くに 敵は いない",
   "inv.armor": "防具（タップで外す）",
   "hud.armor": "守り {n}",
   "inv.withTool": "（{name}が要る・なくならない）",

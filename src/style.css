@@ -644,3 +644,5 @@ body.portrait .irow.armor .islot { flex: 0 0 calc((100% - 16px) / 9); }
 #mp-bases .bhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 #mp-bases .bhead .btn { min-width: 40px; padding: 4px 10px; }
 #mp-bases > * { flex-shrink: 0; } /* 30こ ならんでも つぶれず スクロール */
+.pad.turn.lk.lke { right: calc(22px + var(--safe-r) + var(--u) * 0.62); bottom: calc(44px + var(--safe-b) + var(--u) * 3.05); color: #ffb0a0; }
+body.crosshair .pad.turn.lk.lke { bottom: calc(54px + var(--safe-b) + var(--u) * 4.55); }
