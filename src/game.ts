@@ -74,6 +74,7 @@ import { noticeOpen, pushNotice } from './ui/notice';
 import { showTalk, talkOpen } from './ui/talk';
 import { IDENTITY, anglesFor, frameOf, frameWorld, lookDir, nearestRock, surfaceDist, toLocal, toWorld, turnWith, upFor, type Frame, type Up } from './gameplay/spaceGravity';
 import type { Rock } from './world/space';
+import { markAllDirty } from './world/remesh';
 import { MOON, RINGS, RING_R, TREASURES, spaceSites, treasureAt } from './world/spaceSites';
 import { OHACHI, STAMPS, STATIONS, isPostBox, stationNear } from './world/fuji';
 import { canHoldFire, fireStep, isFlammable, nearFuel } from './gameplay/fire';
@@ -3642,6 +3643,8 @@ export class Game {
     for (const key of [...this.world.chunks.keys()]) this.renderer.removeChunkMesh(key);
     const d = this.makeDim(to);
     this.useDim(d);
+    // 前に 来た ことの ある 世界は、チャンクの データは 残っているが 形（メッシュ）は 上で 消した。ぜんぶ 描き直す（108 章：宇宙から もどると 地面が 消えた）
+    markAllDirty(this.world);
     this.renderer.setSpace(false);
     if (to === 'end') this.renderer.setEnd(true); else if (to === 'space') this.renderer.setSpace(true); else this.renderer.setNether(to === 'nether');
     this.player.gravityMul = to === 'space' ? B.space.gravity : 1;
