@@ -30,6 +30,7 @@ export class MapScreen {
   /** 2本指の つまみ（拡大・縮小） */
   private pts = new Map<number, { x: number; y: number }>();
   private pinch: { d: number; s: number } | null = null;
+  private tapStart: { x: number; y: number } | null = null;
 
   constructor(private game: Game) {
     this.el.querySelector('[data-act="mp-close"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.close(); });
@@ -46,6 +47,7 @@ export class MapScreen {
       e.stopPropagation();
       const btn = (e.target as HTMLElement).closest('button'); if (!btn) return;
       const i = Number(btn.dataset.i), act = btn.dataset.b;
+      if (act === 'close') { this.toggleBases(false); return; } // 110 章：とじる ボタン
       if (act === 'here') { if (this.game.registerBase()) this.renderBases(); this.draw(); return; }
       if (act === 'go') { this.game.baseWarp(i); this.close(); return; }
       if (act === 'name') { const v = window.prompt(t('base.ask'), this.game.bases[i]?.name ?? ''); if (v !== null) this.game.renameBase(i, v); this.renderBases(); this.draw(); return; }
@@ -61,6 +63,7 @@ export class MapScreen {
     this.el.querySelector('[data-act="mp-up"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.step(1); });
     this.el.querySelector('[data-act="mp-down"]')!.addEventListener('click', (e) => { e.stopPropagation(); this.step(-1); });
     this.cv.addEventListener('pointerdown', (e) => {
+      this.tapStart = this.pts.size === 0 ? { x: e.clientX, y: e.clientY } : null;
       this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { this.cv.setPointerCapture(e.pointerId); } catch { /* 合成の 指では できない */ }
       if (this.pts.size === 2) { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: this.scale }; this.drag = null; }
       else this.drag = { x: e.clientX, y: e.clientY, ox: this.offX, oz: this.offZ };
@@ -76,7 +79,12 @@ export class MapScreen {
         this.draw();
       }
     });
-    const lift = (e: PointerEvent) => { this.pts.delete(e.pointerId); if (this.pts.size < 2) this.pinch = null; };
+    const lift = (e: PointerEvent) => {
+      const st = this.tapStart; this.tapStart = null;
+      // 地図を 指で ちょんと さわったら 拠点の 一覧を しまう（110 章。なぞった ときは しまわない）
+      if (st && this.pts.size === 1 && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8 && !this.list.hidden) this.toggleBases(false);
+      this.pts.delete(e.pointerId); if (this.pts.size < 2) this.pinch = null;
+    };
     this.cv.addEventListener('pointerup', lift); this.cv.addEventListener('pointercancel', lift);
     this.cv.addEventListener('pointermove', (e) => {
       if (!this.drag) return;
@@ -115,7 +123,8 @@ export class MapScreen {
   renderBases() {
     const g = this.game, bs = g.bases;
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-    let h = `<h3>${t('base.title')}</h3><button class="btn small here" data-b="here">${t('base.here')}</button>`;
+    let h = `<div class="bhead"><h3>${t('base.title')}</h3><button class="btn small" data-b="close" aria-label="${t('inv.close')}">×</button></div>`;
+    h += `<button class="btn small here" data-b="here">${t('base.here')}</button>`;
     if (!bs.length) h += `<div class="row">${t('base.none')}</div>`;
     bs.forEach((b, i) => {
       h += `<div class="row"><span class="nm">${esc(b.name)} ${g.isSpawnBase(i) ? `<span class="sp">★${t('base.spawn')}</span>` : ''}</span>`

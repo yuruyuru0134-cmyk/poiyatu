@@ -641,3 +641,5 @@ body.portrait .irow.armor .islot { flex: 0 0 calc((100% - 16px) / 9); }
 #mp-layer { font-size: 12px; line-height: 1.3; text-align: center; max-width: 64px; white-space: pre-line; }
 /* hidden の ときは 出さない（display: flex が hidden に 勝って、拠点の 一覧の 空の 箱が 地図に 重なっていた） */
 #mp-bases[hidden], #mp-floors[hidden] { display: none; }
+#mp-bases .bhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#mp-bases .bhead .btn { min-width: 40px; padding: 4px 10px; }
